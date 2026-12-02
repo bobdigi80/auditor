@@ -2,9 +2,29 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** setup. Nothing is built yet; see `docs/PLAN.md` and `specs/`.
+**Status:** early. The project skeleton is in place (spec 001); the agent arrives in later specs. See `docs/PLAN.md` and `specs/`.
+
+## Prerequisites
+- [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
+- Python 3.13, through uv: `uv python install 3.13`
+- Node.js (pyright runs on Node; its Python package fetches it on first use if missing)
+- [gitleaks](https://github.com/gitleaks/gitleaks) for the pre-commit hook (Windows: `winget install Gitleaks.Gitleaks`)
+
+## Getting started
+```
+uv sync                                  # create .venv and install everything from uv.lock
+git config core.hooksPath .githooks      # enable the secret-scanning pre-commit hook (once per clone)
+uv run auditor --version
+```
+
+## Checks
+```
+uv run pytest                # tests
+uv run ruff check            # lint
+uv run ruff format --check   # formatting (drop --check to fix)
+uv run pyright               # type checking, strict
+```
+CI runs all four on every push to `main` and every pull request.
 
 ## How this is built
 Spec-driven, with a human approval gate: plan → spec → review → build → report → hand off (`docs/PLAYBOOK.md`). Claude Code is the lead engineer; every spec is approved by me before it is built.
-
-Prerequisites and run steps arrive with spec 001.

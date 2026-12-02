@@ -1,5 +1,5 @@
 # 001: Project skeleton
-Status: Draft
+Status: Built (2026-12-02). Approved 2026-12-02
 
 ## Goal
 Create a runnable, tested, type-checked Python skeleton with CI and secret scanning: an installable `auditor` package with a CLI that prints its version. This is also the pilot for the spec → build → report loop on a Python project.
@@ -105,8 +105,8 @@ None.
 - No fixtures needed.
 
 ## Risks and open questions
-1. **Q1 Installing uv.** Options: (a) `winget install astral-sh.uv`; (b) Astral's PowerShell install script; (c) `pip install uv` (needs a Python first). **Recommend (a)**: same route as gitleaks, easy to update, no script piped to a shell.
-2. **Q2 Type checker.** Options: (a) pyright, strict; (b) mypy, strict; (c) basedpyright (a stricter community fork). **Recommend (a)**: it's what VS Code's Pylance uses, so editor and CI agree.
-3. **Q3 CLI framework.** Options: (a) typer, built on type hints; (b) click; (c) the standard library's argparse. **Recommend (a)**: typer reads like ASP.NET minimal-API parameter binding (types in the signature drive parsing) and is common in modern Python tools. argparse would avoid a dependency but teaches less of the ecosystem.
-4. **Q4 Python version.** 3.13 is the current stable line with mature library support. 3.14 may be newer but less battle-tested with typer and pydantic. **Recommend 3.13**, revisit in a later spec.
+1. ~~Q1 Installing uv~~ **Resolved: (a) winget.** Options: (a) `winget install astral-sh.uv`; (b) Astral's PowerShell install script; (c) `pip install uv` (needs a Python first). **Recommend (a)**: same route as gitleaks, easy to update, no script piped to a shell.
+2. ~~Q2 Type checker~~ **Resolved: (a) pyright, strict.** Options: (a) pyright, strict; (b) mypy, strict; (c) basedpyright (a stricter community fork). **Recommend (a)**: it's what VS Code's Pylance uses, so editor and CI agree.
+3. ~~Q3 CLI framework~~ **Resolved: (a) typer.** Options: (a) typer, built on type hints; (b) click; (c) the standard library's argparse. **Recommend (a)**: typer reads like ASP.NET minimal-API parameter binding (types in the signature drive parsing) and is common in modern Python tools. argparse would avoid a dependency but teaches less of the ecosystem.
+4. ~~Q4 Python version~~ **Resolved: 3.13.** 3.13 is the current stable line with mature library support. 3.14 may be newer but less battle-tested with typer and pydantic. **Recommend 3.13**, revisit in a later spec.
 5. Risk: pyright's PyPI wrapper downloads its Node package on first run; CI uses the same wrapper, so the first CI run is slightly slower. Acceptable.
