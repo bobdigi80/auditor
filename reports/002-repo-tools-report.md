@@ -42,7 +42,7 @@ Writing the tests caught one real bug: results came back in a different order on
 - [x] **`read_file` behaves as specified.** It handles 1-based inclusive ranges, caps at 400 lines, cuts long lines, strips CRLF, and replaces invalid UTF-8. It refuses binary files, files over the size limit and directories, and rejects bad ranges. See all of `test_read_file.py`.
 - [x] **`grep` behaves as specified.** It does literal search: `a.b(` matches only itself. It supports `ignore_case`, `path` and `pattern`. It skips binaries and ignored directories, caps at 200 matches, skips and counts files over the size limit, and rejects empty text. See all of `test_grep.py`.
 - [x] **Every result type is a frozen dataclass** (D1).
-- [x] **`ruff check`, `ruff format --check`, `pyright` (strict) and `pytest` pass locally.** CI is shown on the PR.
+- [x] **`ruff check`, `ruff format --check`, `pyright` (strict) and `pytest` pass** locally (66 passed, 5 skipped) and in CI run 46978921060 on Linux (70 passed, 1 skipped: the Windows-only junction test). All five symlink tests ran and passed in CI.
 
 ## Review findings
 Checked against `REVIEW_CHECKLIST.md`:
