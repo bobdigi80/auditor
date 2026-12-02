@@ -65,6 +65,7 @@ The repo is private but kept public-ready (history is permanent):
 ```
 uv sync                      # create .venv and install everything from uv.lock (CI: uv sync --locked)
 uv run auditor --version     # the CLI
+uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.json   # try the checker
 uv run pytest                # tests (warnings are errors)
 uv run ruff check            # lint
 uv run ruff format --check   # formatting (drop --check to fix)

@@ -44,3 +44,13 @@ The first real code: the three tools the agent will explore a repo with (`list_f
 **The bug the tests found was about ordering, not security.** `grep` sorted `Path` objects; on Windows, `Path` comparisons ignore case, so `src/app/` came before `src/Program.cs`, the opposite of Linux. Harmless today, but spec 006 replays recorded runs in CI on Linux, and a tool whose output order depends on the OS would make those recordings flaky. Now everything sorts by the plain string.
 
 **Blog angle:** "the path is the attack surface". What it takes to let a model ask for any file by name safely, and how many of the escape routes are Windows-specific (drive-relative paths, device names, junctions).
+
+## 2026-12-02: Spec 003 built, the checker
+
+This is the spec the whole project rests on: plain code that refuses to believe the model. A finding survives only if its quote is in the file, within 3 lines of where the model says it is. I took all five recommendations: six categories, a ±3 window, a 6-character minimum quote (short enough to keep `except:`, long enough to reject `}`), a `verify` command now, and dropping bad findings one at a time rather than throwing away the whole response.
+
+**The demo is the best explanation of the idea.** A 22-line app with four deliberate bugs, and nine findings about it. `auditor verify` keeps the four real ones (including one quoted without its indent and cited a line late) and drops the other five, each with a reason: an invented quote, a real quote at the wrong line ("it appears at line 10"), an invalid finding, a duplicate, and a path outside the repo.
+
+**Every test passed first time, and that was the problem.** So I broke the checker on purpose, one change at a time, to see whether the tests noticed. Two breaks got through. Widening the window from 3 to 4 lines didn't fail anything, because the tests worked out their line numbers from the same constant, so they moved with it. And loosening multi-line matching to "each line contains a fragment" passed too, because no test quoted a fragment from the middle of a block. Both are fixed: tests now use literal line numbers, and there are cases for broken multi-line quotes. After that, every one of the eight deliberate breaks failed a test.
+
+**Blog angle:** "your tests passed, so what?" Hand-rolled mutation testing in ten minutes, and why a test that shares a constant with the code it checks can't catch a change to that constant. The .NET equivalent is Stryker.NET.

@@ -57,3 +57,18 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
 - Options considered: typer, click or argparse; uv_build or hatchling.
 - Decision: typer, accepting pydantic as a runtime dependency from now on (it was due in spec 003). `uv_build` as the build backend.
 - Consequences: pydantic is available to every later spec without a separate approval. One toolchain (uv) handles environments, locking and building.
+
+## ADR-008: The checker's matching rules
+- Date: 2026-12-02
+- Status: Accepted
+- Context: ADR-005 says every finding needs a verified quote, but not what "verified" means. The eval's numbers (006, 008) depend on the exact rules, so they need recording.
+- Options considered: exact line only, or a window of ±3 or ±10 lines; whitespace normalising or exact text; a minimum quote length of none, 6 or 10 characters; rejecting the whole response for one invalid finding, or dropping only that finding.
+- Decision:
+  - The quote must start within ±3 lines of the cited line; the nearest match wins.
+  - Only whitespace is normalised: lines are stripped and runs of whitespace collapsed. Case and punctuation must match.
+  - A multi-line quote must be a contiguous block.
+  - A quote needs at least 6 non-space characters.
+  - Each invalid finding is dropped on its own, with reason `invalid`, never repaired.
+  - A second finding with the same file, matched line and category is a duplicate.
+  - `ScanResult` moves from 003 to 005, because its numbers come from the agent loop.
+- Consequences: The constants live in `checker.py`. Changing them changes eval results, so it needs a spec and a new ADR. The eval should report how often `matched_line` differs from the cited line, to show whether the window is right.
