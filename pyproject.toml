@@ -28,6 +28,8 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+# Deliberately buggy code for demos and evals (samples/ arrives in 004).
+extend-exclude = ["examples", "samples"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
