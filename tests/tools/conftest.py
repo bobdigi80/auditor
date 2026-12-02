@@ -1,0 +1,48 @@
+"""A small fake repository, built fresh in pytest's tmp_path for each test."""
+
+from pathlib import Path
+
+import pytest
+
+from auditor.tools import RepoRoot
+
+LONG_FILE_LINES = 1_200
+
+
+def _write(path: Path, content: str | bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(content, bytes):
+        path.write_bytes(content)
+    else:
+        path.write_text(content, encoding="utf-8", newline="\n")
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> RepoRoot:
+    """A repo at tmp_path/repo, with a file just outside it at tmp_path/outside.txt."""
+    root = tmp_path / "repo"
+    _write(tmp_path / "outside.txt", "secret outside the repo\n")
+
+    _write(root / "README.md", "# Sample\nA sample repo.\n")
+    _write(root / "src/app/main.py", "import os\n\n\ndef main():\n    print('hello')\n")
+    _write(root / "src/app/util.py", "def add(a, b):\n    return a + b  # TODO check types\n")
+    _write(root / "src/Program.cs", "class Program {\n    // TODO: tidy\n}\n")
+    _write(root / "lib/Service.cs", "class Service { }\n")
+    _write(root / "long.py", "".join(f"line {n}\n" for n in range(1, LONG_FILE_LINES + 1)))
+    _write(root / "bad_utf8.txt", b"ok\nbad \xff\xfe byte\n")
+    _write(root / "image.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00binary")
+    _write(root / "empty.txt", "")
+
+    _write(root / ".git/config", "[core]\n\tTODO = secret-ish\n")
+    _write(root / "node_modules/pkg/index.js", "// TODO in a dependency\n")
+    _write(root / "bin/Debug/app.txt", "TODO build output\n")
+    return RepoRoot(root)
+
+
+def make_symlink(link: Path, target: Path, *, is_dir: bool = False) -> None:
+    """Create a symlink, or skip the test where the OS won't allow it (Windows without
+    Developer Mode)."""
+    try:
+        link.symlink_to(target, target_is_directory=is_dir)
+    except OSError as err:
+        pytest.skip(f"can't create symlinks here: {err}")

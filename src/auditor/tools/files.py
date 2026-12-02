@@ -1,0 +1,201 @@
+"""The agent's three read-only tools: list_files, read_file and grep."""
+
+import os
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+from auditor.tools.sandbox import RepoRoot, ToolError, is_binary, is_ignored_dir
+
+MAX_PATHS = 1_000
+MAX_LINES = 400
+MAX_FILE_BYTES = 1_048_576
+MAX_MATCHES = 200
+MAX_LINE_CHARS = 1_000
+ELLIPSIS = "…"
+
+
+@dataclass(frozen=True)
+class FileList:
+    paths: tuple[str, ...]
+    total: int
+    truncated: bool
+
+
+@dataclass(frozen=True)
+class FileExcerpt:
+    path: str
+    start: int
+    end: int
+    total_lines: int
+    lines: tuple[str, ...]
+    truncated: bool
+
+
+@dataclass(frozen=True)
+class GrepMatch:
+    path: str
+    line: int
+    text: str
+
+
+@dataclass(frozen=True)
+class GrepResult:
+    matches: tuple[GrepMatch, ...]
+    files_searched: int
+    files_skipped: int
+    truncated: bool
+
+
+def list_files(root: RepoRoot, path: str = ".", pattern: str | None = None) -> FileList:
+    """Text files under `path`, sorted, optionally filtered by a glob `pattern`."""
+    try:
+        found = sorted(
+            root.display(file)
+            for file in _walk(root, path, pattern)
+            if not _is_binary_or_unreadable(file)
+        )
+    except OSError:
+        raise ToolError(f"Couldn't list '{path}'.") from None
+    return FileList(
+        paths=tuple(found[:MAX_PATHS]), total=len(found), truncated=len(found) > MAX_PATHS
+    )
+
+
+def read_file(root: RepoRoot, path: str, start: int = 1, end: int | None = None) -> FileExcerpt:
+    """Lines `start` to `end` of one text file, 1-based and inclusive."""
+    target = root.resolve(path)
+    if not target.exists():
+        raise ToolError(f"'{path}' does not exist.")
+    if target.is_dir():
+        raise ToolError(f"'{path}' is a directory. Use list_files to see what's in it.")
+    if start < 1:
+        raise ToolError("start must be 1 or more.")
+    if end is not None and end < start:
+        raise ToolError(f"end ({end}) is before start ({start}).")
+    try:
+        if target.stat().st_size > MAX_FILE_BYTES:
+            raise ToolError(f"'{path}' is too large to read (over {MAX_FILE_BYTES:,} bytes).")
+        data = target.read_bytes()
+    except OSError:
+        raise ToolError(f"Couldn't read '{path}'.") from None
+    if b"\x00" in data[:8_192]:
+        raise ToolError(f"'{path}' is a binary file.")
+
+    lines = split_lines(data.decode("utf-8", errors="replace"))
+    total = len(lines)
+    if total == 0:
+        return FileExcerpt(root.display(target), 1, 0, 0, (), truncated=False)
+    if start > total:
+        raise ToolError(f"start ({start}) is past the end of '{path}' ({total} lines).")
+
+    wanted_end = total if end is None else min(end, total)
+    last = min(wanted_end, start + MAX_LINES - 1)
+    return FileExcerpt(
+        path=root.display(target),
+        start=start,
+        end=last,
+        total_lines=total,
+        lines=tuple(_cut(line) for line in lines[start - 1 : last]),
+        truncated=last < wanted_end,
+    )
+
+
+def grep(
+    root: RepoRoot,
+    text: str,
+    path: str = ".",
+    pattern: str | None = None,
+    ignore_case: bool = False,
+) -> GrepResult:
+    """Lines containing `text` (literal, not a regex) in text files under `path`."""
+    if not text:
+        raise ToolError("Search text is empty.")
+    needle = text.casefold() if ignore_case else text
+    matches: list[GrepMatch] = []
+    searched = skipped = 0
+    try:
+        for file in sorted(_walk(root, path, pattern), key=root.display):
+            if file.stat().st_size > MAX_FILE_BYTES:
+                skipped += 1
+                continue
+            data = file.read_bytes()
+            if b"\x00" in data[:8_192]:
+                continue
+            searched += 1
+            for number, line in enumerate(split_lines(data.decode("utf-8", errors="replace")), 1):
+                haystack = line.casefold() if ignore_case else line
+                if needle in haystack:
+                    if len(matches) == MAX_MATCHES:
+                        return GrepResult(tuple(matches), searched, skipped, truncated=True)
+                    matches.append(GrepMatch(root.display(file), number, _cut(line)))
+    except OSError:
+        raise ToolError(f"Couldn't search '{path}'.") from None
+    return GrepResult(tuple(matches), searched, skipped, truncated=False)
+
+
+def split_lines(text: str) -> list[str]:
+    """Split on newlines only (not form feeds or Unicode separators, which `str.splitlines`
+    also splits on), so line numbers match editors and the checker."""
+    lines = text.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    return [line.removesuffix("\r") for line in lines]
+
+
+def _cut(line: str) -> str:
+    return line if len(line) <= MAX_LINE_CHARS else line[:MAX_LINE_CHARS] + ELLIPSIS
+
+
+def _matches(relative: str, pattern: str | None) -> bool:
+    if pattern is None:
+        return True
+    candidate = PurePosixPath(relative)
+    if "/" not in pattern:
+        candidate = PurePosixPath(candidate.name)
+    return candidate.full_match(pattern)
+
+
+def _is_binary_or_unreadable(file: Path) -> bool:
+    try:
+        return is_binary(file)
+    except OSError:
+        return True
+
+
+def _walk(root: RepoRoot, path: str, pattern: str | None) -> Iterator[Path]:
+    """Files under `path` that are inside the root, not ignored, and match `pattern`.
+
+    Symlinked and junctioned directories aren't entered. Symlinked files are only kept if
+    they resolve to somewhere `root.resolve` accepts.
+    """
+    start = root.resolve(path)
+    if not start.exists():
+        raise ToolError(f"'{path}' does not exist.")
+    if start.is_file():
+        if _matches(root.display(start), pattern):
+            yield start
+        return
+
+    for directory, subdirs, names in os.walk(start):
+        here = Path(directory)
+        subdirs[:] = [
+            name
+            for name in subdirs
+            if not is_ignored_dir(name)
+            and not (here / name).is_symlink()
+            and not (here / name).is_junction()
+        ]
+        for name in names:
+            file = here / name
+            relative = root.display(file)
+            if file.is_symlink():
+                try:
+                    if not root.resolve(relative).is_file():
+                        continue
+                except ToolError:
+                    continue
+            elif not file.is_file():
+                continue
+            if _matches(relative, pattern):
+                yield file
