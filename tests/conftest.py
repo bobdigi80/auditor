@@ -46,3 +46,19 @@ def make_symlink(link: Path, target: Path, *, is_dir: bool = False) -> None:
         link.symlink_to(target, target_is_directory=is_dir)
     except OSError as err:
         pytest.skip(f"can't create symlinks here: {err}")
+
+
+def finding_data(**overrides: object) -> dict[str, object]:
+    """A valid finding as the model would send it (a plain dict), with fields overridden."""
+    data: dict[str, object] = {
+        "file": "src/app.py",
+        "line": 20,
+        "category": "security",
+        "severity": "high",
+        "title": "Secret loaded inline",
+        "evidence": "password = load_secret('db')",
+        "explanation": "The secret name is hard-coded.",
+        "suggested_fix": "Read the secret name from configuration.",
+    }
+    data.update(overrides)
+    return data

@@ -5,7 +5,7 @@ import pytest
 from auditor.tools import GrepMatch, RepoRoot, ToolError, grep
 from auditor.tools.files import MAX_FILE_BYTES, MAX_MATCHES
 
-from .conftest import make_symlink
+from ..conftest import make_symlink
 
 
 def test_finds_literal_text_with_line_numbers(repo: RepoRoot) -> None:
