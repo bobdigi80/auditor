@@ -70,7 +70,7 @@ There are 124 tests. The checker's tests were checked by deliberately breaking t
   - a missing repo, broken JSON and a non-list each exit with 1.
 
   Tests: `test_verify_the_demo`, `test_verify_json_parses_back_into_a_check_result`, `test_verify_a_missing_repo_fails`, `test_verify_a_bad_findings_file_fails`.
-- [x] **The checks pass locally:** ruff, ruff format, pyright strict (0 errors) and pytest (124 passed, 5 symlink tests skipped on Windows). CI results are on the PR.
+- [x] **The checks pass locally:** ruff, ruff format, pyright strict (0 errors) and pytest. Locally: 124 passed, 5 symlink tests skipped on Windows. CI run 46980890277 on Linux: 128 passed, 1 skipped (the Windows-only junction test).
 
 ## Review findings
 - **Caught while testing: the tests didn't pin the checker's rules.** I broke the checker on purpose, one change at a time, to see whether the tests noticed. In the first round, two breaks passed unnoticed:
