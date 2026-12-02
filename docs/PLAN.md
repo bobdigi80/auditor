@@ -58,6 +58,7 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 
 ## 8. Later / maybe
 - Let the agent run the target's tests in a network-less Docker sandbox to confirm a suspected bug.
+- **Harden the tools for untrusted repos (before 010).** A hard link inside a repo can point at a file outside it, and a path can be swapped for a symlink between `resolve` and the read. Neither matters for our own sample repos. Likely fix: run scans of untrusted repos in the network-less Docker sandbox. (From the 002 report, decision 2.)
 - Suggested fixes as a patch, verified by the tests passing.
 - Prompt caching for the system prompt and tool definitions once runs get longer.
 - More languages for sample repos (TypeScript).
