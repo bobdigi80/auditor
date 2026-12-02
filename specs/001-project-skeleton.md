@@ -1,5 +1,5 @@
 # 001: Project skeleton
-Status: Approved (2026-12-02)
+Status: Built (2026-12-02). Approved 2026-12-02
 
 ## Goal
 Create a runnable, tested, type-checked Python skeleton with CI and secret scanning: an installable `auditor` package with a CLI that prints its version. This is also the pilot for the spec → build → report loop on a Python project.

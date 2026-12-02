@@ -20,3 +20,15 @@ Candidate series: *"Learning Python by building an AI agent, spec first"*. A .NE
 **Machine check before the spec:** `gh` logged in, gitleaks and Node installed, but **no uv and no real Python**: `python` is the Windows Store stub. That became Q1 in spec 001 rather than an assumption.
 
 **Blog angle:** starting a Python project as a .NET developer: what the equivalents of `dotnet new`, NuGet, `TreatWarningsAsErrors` and nullable reference types turn out to be (uv, PyPI, pytest's `filterwarnings = error`, strict pyright).
+
+## 2026-12-02: Spec 001 built, the Python skeleton
+
+I took all four recommendations (winget for uv, strict pyright, typer, Python 3.13) and approved the spec. The build was quick: uv installed itself and then Python 3.13.18 in seconds, and the whole check suite (ruff, pyright strict, pytest) was green on the first run.
+
+**The first surprise was a dependency.** The spec said typer pulls in click. typer 0.29.3 pulls in **pydantic** instead. It's harmless (pydantic was due in spec 003 anyway), but it's exactly what the "new dependencies" table is for: the plan is written from memory, the lockfile is the truth. Logged as a deviation, for my approval.
+
+**Proving the safety nets, not assuming them.** Two checks were deliberately broken to see them fail: a throwaway test that raises a warning (pytest failed it, so warnings really are errors), and a fake AWS key staged for commit (gitleaks blocked it). Same habit as JobFit: a check that's never been seen failing isn't proven.
+
+**A push blocked by my own email setting.** The first push of the setup commit was refused: GitHub's email privacy setting rejected a commit carrying my personal address. My other repos set the noreply address locally; this new one didn't yet. One `git config`, an amended commit, and it went through.
+
+**Blog angle:** the Python notes in the report. Mapping uv, `pyproject.toml`, `__main__.py`, pytest and typer onto `dotnet`, `.csproj`, `Program.cs`, xUnit and minimal APIs made the new ecosystem click faster than any tutorial.

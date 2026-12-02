@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **target design**. Nothing is built yet. Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **mostly target design**. Built so far: the package skeleton and CLI entry point (001). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,7 +9,7 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `scan`, `eval`, `--version`                         001, 005, 006
+  cli.py                 typer app: `--version` (built, 001); `scan`, `eval` (005, 006)
   tools/                 read-only repo tools, confined to one root                      002
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(pattern)
@@ -49,3 +49,9 @@ For each sample repo: run the scan (live, or replaying recordings), match kept f
 ## Configuration
 - `ANTHROPIC_API_KEY` from the environment or a gitignored `.env`.
 - Model, caps (turns, tokens, cost) as CLI options with safe defaults.
+
+## Build and CI (built, 001)
+- uv project, `src/` layout, built with `uv_build`; `uv.lock` committed. Python 3.13 managed by uv.
+- `auditor` console script → `auditor.cli:app`; `python -m auditor` also works.
+- Checks: ruff (lint and format), pyright strict, pytest with warnings as errors. GitHub Actions runs all four on pushes to `main` and on PRs, with read-only permissions and SHA-pinned actions.
+- `.githooks/pre-commit` runs gitleaks on staged changes and fails closed.
