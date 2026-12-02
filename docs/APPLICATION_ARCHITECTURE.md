@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **mostly target design**. Built so far: the package skeleton and CLI entry point (001). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **mostly target design**. Built so far: the package skeleton and CLI entry point (001), and the repo tools (002). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -10,9 +10,9 @@ A CLI agent that audits a code repository and reports findings that have been ch
 ```
 auditor/                 (Python package, src layout: src/auditor/)
   cli.py                 typer app: `--version` (built, 001); `scan`, `eval` (005, 006)
-  tools/                 read-only repo tools, confined to one root                      002
+  tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
-    files.py             list_files, read_file(path, start, end), grep(pattern)
+    files.py             list_files, read_file(path, start, end), grep(text): literal search
   findings.py            pydantic models: Finding, Category, Severity, ScanResult        003
   checker.py             verify(findings, repo) -> kept + dropped-with-reason             003
   agent/                 the hand-written agent loop                                      005
@@ -55,3 +55,16 @@ For each sample repo: run the scan (live, or replaying recordings), match kept f
 - `auditor` console script → `auditor.cli:app`; `python -m auditor` also works.
 - Checks: ruff (lint and format), pyright strict, pytest with warnings as errors. GitHub Actions runs all four on pushes to `main` and on PRs, with read-only permissions and SHA-pinned actions.
 - `.githooks/pre-commit` runs gitleaks on staged changes and fails closed.
+
+## Repo tools (built, 002)
+- `RepoRoot(path)` resolves the root once. `resolve(relative)` is the only way a tool turns a requested path into a real one. It rejects:
+  - absolute paths, drive letters, UNC paths, NUL characters and Windows device names, before touching the disk;
+  - anything that resolves outside the root (`..`, symlinks, junctions);
+  - anything inside an ignored directory.
+- Ignored directories are a fixed set (`.git`, `node_modules`, `bin`, `obj`, `.venv` and others), matched by name at any depth and case-insensitively. A file is binary if its first 8 KB contain a NUL byte.
+- `list_files(root, path, pattern)`, `read_file(root, path, start, end)` and `grep(root, text, path, pattern, ignore_case)` return frozen dataclasses (`FileList`, `FileExcerpt`, `GrepResult` of `GrepMatch`).
+- Paths in results are repo-relative POSIX strings, sorted by string, so results are in the same order on Windows and Linux.
+- Limits are module constants in `tools/files.py`: 1,000 paths, 400 lines per read, 1 MiB per file, 200 matches, 1,000 characters per line.
+- `split_lines` splits on `\n` only and strips `\r`. The checker (003) should use the same function, so line numbers agree.
+- Walking never enters symlinked or junctioned directories. A symlinked file is kept only if `resolve` accepts its target.
+- Every failure is a `ToolError` whose message is written for the model, and never contains an absolute path.
