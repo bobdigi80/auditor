@@ -54,3 +54,16 @@ This is the spec the whole project rests on: plain code that refuses to believe 
 **Every test passed first time, and that was the problem.** So I broke the checker on purpose, one change at a time, to see whether the tests noticed. Two breaks got through. Widening the window from 3 to 4 lines didn't fail anything, because the tests worked out their line numbers from the same constant, so they moved with it. And loosening multi-line matching to "each line contains a fragment" passed too, because no test quoted a fragment from the middle of a block. Both are fixed: tests now use literal line numbers, and there are cases for broken multi-line quotes. After that, every one of the eight deliberate breaks failed a test.
 
 **Blog angle:** "your tests passed, so what?" Hand-rolled mutation testing in ten minutes, and why a test that shares a constant with the code it checks can't catch a change to that constant. The .NET equivalent is Stryker.NET.
+
+## 2026-12-02: End of session 1
+
+**One evening, three specs.** It started with "sketch a Python project" and ended with a working toolchain, sandboxed repo tools and the checker, each through the full loop: spec, my approval, build, report, PR. That's 128 tests in CI, and no model calls yet: deliberately, the parts that decide whether to trust the model came first.
+
+**What the process caught that I wouldn't have:**
+- typer quietly swapping click for pydantic;
+- an ordering bug that only showed up on Windows;
+- two checker tests that couldn't fail.
+
+None of these were dramatic. All of them would have been confusing to find later, inside an agent run.
+
+**Next session:** spec 004, the first sample repo with planted bugs and an answer key. Then the agent can finally meet some code.
