@@ -1,0 +1,45 @@
+[project]
+name = "auditor"
+version = "0.1.0"
+description = "An AI agent that audits a code repository and reports findings checked against the code."
+readme = "README.md"
+authors = [
+    { name = "Ian Potts", email = "5314851+bobdigi80@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+]
+
+[project.scripts]
+auditor = "auditor.cli:app"
+
+[dependency-groups]
+dev = [
+    "pyright",
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra"]
+filterwarnings = ["error"]
