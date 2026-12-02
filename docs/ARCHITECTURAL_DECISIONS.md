@@ -49,3 +49,11 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
 - Options considered: live calls in CI with a key; mocks only; recorded responses replayed.
 - Decision: Unit tests use a fake client. The eval in CI replays recorded responses from `tests/recordings/`. Live runs happen locally, on demand, with approval.
 - Consequences: Recordings must be refreshed when the prompt or tools change, and checked for secrets before they're committed.
+
+## ADR-007: typer for the CLI, uv_build as the build backend
+- Date: 2026-12-02
+- Status: Accepted
+- Context: Spec 001 chose typer (Q3); building it showed typer 0.29 depends on pydantic, and `uv init` set `uv_build` as the backend.
+- Options considered: typer, click or argparse; uv_build or hatchling.
+- Decision: typer, accepting pydantic as a runtime dependency from now on (it was due in spec 003). `uv_build` as the build backend.
+- Consequences: pydantic is available to every later spec without a separate approval. One toolchain (uv) handles environments, locking and building.

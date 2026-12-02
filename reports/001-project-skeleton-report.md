@@ -61,6 +61,7 @@ How the pieces map to what you know from .NET:
 - Windows line endings: git warns about LF → CRLF in the working copy; the repo stores LF, and CI runs on Linux, so this is harmless. A `.gitattributes` can make it explicit later if it ever bites.
 
 ## Decisions needing approval
+**Answered 2026-12-02: all four recommendations accepted.**
 1. **Accept pydantic arriving now via typer** (deviation 1). Options: (a) accept; it's MIT and spec 003 would add it anyway; (b) pin an older typer that used click. **Recommend (a).**
 2. **Accept `uv_build` as the build backend** (deviation 2). Options: (a) accept; (b) switch to hatchling, the more common backend. **Recommend (a)**: it's part of uv, so one fewer tool.
 3. **Coding conventions (C1).** The playbook suggests a conventions pass after the pilot. Nothing to add yet from my side; is there anything you'd like as a house rule now (e.g. docstrings on every public function, max function length)? **Recommend** leaving C1 empty until a review comment gives a real rule.
