@@ -30,7 +30,7 @@ The Python toolchain is installed and the project skeleton is in place: an insta
 - [x] `uv run ruff check` and `uv run ruff format --check` pass.
 - [x] `uv run pyright`: 0 errors, 0 warnings in strict mode.
 - [x] A warning fails the run: a temporary `test_warning_fails` raising a `UserWarning` failed with "1 failed, 2 passed"; the file was deleted before committing.
-- [ ] GitHub Actions CI passes on the PR: **check the PR's status** (the first run starts when the PR opens).
+- [x] GitHub Actions CI passes on the PR: run 46976923888, all steps green (install, lint, format, type check, test).
 - [x] With the hook enabled, staging a file with a fake AWS key was blocked: gitleaks reported "leaks found: 1" and no commit was made.
 - [x] `git status` clean after sync, test and lint: `.venv`, `.pytest_cache`, `.ruff_cache` and `__pycache__` are all ignored.
 - [x] README has prerequisites and run steps; CLAUDE.md has the real commands.
