@@ -5,8 +5,10 @@ from auditor.tools.files import (
     FileList,
     GrepMatch,
     GrepResult,
+    TextFile,
     grep,
     list_files,
+    load_text_lines,
     read_file,
 )
 from auditor.tools.sandbox import RepoRoot, ToolError
@@ -17,8 +19,10 @@ __all__ = [
     "GrepMatch",
     "GrepResult",
     "RepoRoot",
+    "TextFile",
     "ToolError",
     "grep",
     "list_files",
+    "load_text_lines",
     "read_file",
 ]

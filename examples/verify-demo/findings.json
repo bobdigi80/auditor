@@ -1,0 +1,92 @@
+[
+  {
+    "file": "app.py",
+    "line": 5,
+    "category": "security",
+    "severity": "high",
+    "title": "Hard-coded database password",
+    "evidence": "DB_PASSWORD = \"admin123\"",
+    "explanation": "The password is in source control and the same in every environment.",
+    "suggested_fix": "Read it from an environment variable or a secret store."
+  },
+  {
+    "file": "app.py",
+    "line": 10,
+    "category": "security",
+    "severity": "high",
+    "title": "SQL built from user input",
+    "evidence": "query = f\"SELECT * FROM users WHERE name = '{name}'\"",
+    "explanation": "A crafted name can change the query (SQL injection). Quoted without its indent, and cited one line late: both are tolerated.",
+    "suggested_fix": "Use a parameterised query: conn.execute(\"... WHERE name = ?\", (name,))."
+  },
+  {
+    "file": "app.py",
+    "line": 14,
+    "category": "resource_leak",
+    "severity": "medium",
+    "title": "File opened without being closed",
+    "evidence": "f = open(path)\n    return f.read()",
+    "explanation": "The file handle is never closed.",
+    "suggested_fix": "Use `with open(path) as f:`."
+  },
+  {
+    "file": "app.py",
+    "line": 21,
+    "category": "error_handling",
+    "severity": "medium",
+    "title": "Bare except hides every error",
+    "evidence": "except:\n        return 0",
+    "explanation": "Any error, including KeyboardInterrupt, silently becomes port 0.",
+    "suggested_fix": "Catch ValueError only, and don't default to an invalid port."
+  },
+  {
+    "file": "app.py",
+    "line": 20,
+    "category": "bug",
+    "severity": "low",
+    "title": "Invented: the model misremembers the code",
+    "evidence": "return int(value, base=10)",
+    "explanation": "This quote isn't in the file, so the checker drops it.",
+    "suggested_fix": "n/a"
+  },
+  {
+    "file": "app.py",
+    "line": 3,
+    "category": "bug",
+    "severity": "low",
+    "title": "Real quote, wrong place",
+    "evidence": "return conn.execute(query).fetchone()",
+    "explanation": "The quote is real but at line 10, seven lines from the cited line 3.",
+    "suggested_fix": "n/a"
+  },
+  {
+    "file": "app.py",
+    "line": "12",
+    "category": "Bug",
+    "severity": "low",
+    "title": "Invalid: line is a string and the category is capitalised",
+    "evidence": "def read_config(path: str) -> str:",
+    "explanation": "Fails the schema, so it never reaches the checker.",
+    "suggested_fix": "n/a"
+  },
+  {
+    "file": "app.py",
+    "line": 6,
+    "category": "security",
+    "severity": "high",
+    "title": "Duplicate of the first finding",
+    "evidence": "DB_PASSWORD = \"admin123\"",
+    "explanation": "Same file, line and category as finding 0.",
+    "suggested_fix": "n/a"
+  },
+  {
+    "file": "../../../README.md",
+    "line": 1,
+    "category": "bug",
+    "severity": "low",
+    "title": "Path outside the repository",
+    "evidence": "# Auditor",
+    "explanation": "The checker never reads outside the repo root.",
+    "suggested_fix": "n/a"
+  }
+]

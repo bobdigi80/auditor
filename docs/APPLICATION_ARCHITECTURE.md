@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **mostly target design**. Built so far: the package skeleton and CLI entry point (001), and the repo tools (002). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **mostly target design**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), and the findings schema, checker and `verify` command (003). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,12 +9,12 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `--version` (built, 001); `scan`, `eval` (005, 006)
+  cli.py                 typer app: `--version` (001), `verify` (003); `scan`, `eval` (005, 006)
   tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(text): literal search
-  findings.py            pydantic models: Finding, Category, Severity, ScanResult        003
-  checker.py             verify(findings, repo) -> kept + dropped-with-reason             003
+  findings.py            pydantic models: Finding, Category, Severity, CheckResult       003 (built)
+  checker.py             check(root, raw) -> CheckResult: kept + dropped-with-reason     003 (built)
   agent/                 the hand-written agent loop                                      005
     loop.py              Messages API tool-use loop; caps on turns, tokens, cost
     client.py            thin wrapper over `anthropic`, swappable for a fake or replay
@@ -38,9 +38,10 @@ tests/                   pytest; tests/recordings/ holds recorded model response
 ### Data flow: `auditor eval`
 For each sample repo: run the scan (live, or replaying recordings), match kept findings to the answer key by file, line range and category, then report precision, recall, invented findings dropped by the checker, tokens, cost and time.
 
-## Data model (target, settled in spec 003)
-- **Finding**: `file` (repo-relative path), `line` (1-based), `category`, `severity` (low / medium / high), `evidence` (exact quote from the code), `explanation`, `suggested_fix`.
-- **ScanResult**: kept findings, dropped findings with reasons, model, turns, tokens in/out, cost, duration.
+## Data model (Finding and CheckResult built, 003)
+- **Finding**: `file` (repo-relative path), `line` (1-based, strict integer), `category` (bug, security, error_handling, resource_leak, dead_code, test_gap), `severity` (low, medium, high), `title` (one line), `evidence` (exact quote, at most 20 lines), `explanation`, `suggested_fix`. Frozen; unknown fields rejected. Its JSON schema is snapshotted in `tests/snapshots/finding.schema.json` and becomes the `report_findings` tool schema in 005.
+- **CheckResult**: `kept` (`VerifiedFinding`: the finding, normalised `file`, `matched_line`) and `dropped` (`DroppedFinding`: `index`, `reason`, `detail`, the finding or None if invalid). Reasons: invalid, file_rejected, line_out_of_range, evidence_too_short, evidence_not_found, duplicate.
+- **ScanResult** (005): the CheckResult plus model, turns, tokens in/out, cost, duration. Moved from 003, because those numbers come from the agent loop.
 - **AnswerKey entry**: id, file, line range, category, description.
 
 ## External dependencies
@@ -68,3 +69,17 @@ For each sample repo: run the scan (live, or replaying recordings), match kept f
 - `split_lines` splits on `\n` only and strips `\r`. The checker (003) should use the same function, so line numbers agree.
 - Walking never enters symlinked or junctioned directories. A symlinked file is kept only if `resolve` accepts its target.
 - Every failure is a `ToolError` whose message is written for the model, and never contains an absolute path.
+
+## Checker (built, 003)
+- `check(root, raw)` validates each raw item as a `Finding` (invalid ones are dropped, never repaired), then verifies each valid one. Kept and dropped findings both stay in input order.
+- **Verification:**
+  1. The file is loaded with `load_text_lines`, the same function `read_file` uses, so line numbers always agree.
+  2. Evidence and code are normalised: each line stripped, and runs of whitespace collapsed to one space.
+  3. Evidence with fewer than 6 non-space characters is dropped as too short.
+  4. The quote must start within ±3 lines of the cited line; the nearest match wins.
+     - A one-line quote may be part of a line.
+     - In a multi-line quote, the first line may be the end of a code line and the last the start of one, but every line between must match whole.
+  5. A second finding with the same file, matched line and category is dropped as a duplicate.
+- An `evidence_not_found` detail says where else in the file the quote appears, if anywhere. That's for spec 008's checker-feedback experiment.
+- `WINDOW = 3` and `MIN_EVIDENCE_CHARS = 6` are module constants in `checker.py`.
+- `auditor verify REPO FINDINGS [--json]` runs the checker on a JSON list of findings. `examples/verify-demo/` is a tiny buggy app with a findings file that exercises every reason. `examples/` and `samples/` are excluded from ruff, because their bugs are deliberate.

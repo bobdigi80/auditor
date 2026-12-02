@@ -3,7 +3,7 @@ import pytest
 from auditor.tools import RepoRoot, ToolError, read_file
 from auditor.tools.files import MAX_FILE_BYTES, MAX_LINE_CHARS, MAX_LINES
 
-from .conftest import LONG_FILE_LINES
+from ..conftest import LONG_FILE_LINES
 
 
 def test_reads_a_whole_small_file(repo: RepoRoot) -> None:

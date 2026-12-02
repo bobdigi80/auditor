@@ -5,7 +5,7 @@ import pytest
 from auditor.tools import RepoRoot, ToolError, list_files
 from auditor.tools.files import MAX_PATHS
 
-from .conftest import make_symlink
+from ..conftest import make_symlink
 
 ALL_TEXT_FILES = (
     "README.md",

@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "Category": {
+      "enum": [
+        "bug",
+        "security",
+        "error_handling",
+        "resource_leak",
+        "dead_code",
+        "test_gap"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One problem in the code, as the model reports it.",
+  "properties": {
+    "file": {
+      "description": "Repo-relative path of the file, e.g. src/app/db.py.",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "File",
+      "type": "string"
+    },
+    "line": {
+      "description": "1-based line number where the evidence starts.",
+      "minimum": 1,
+      "title": "Line",
+      "type": "integer"
+    },
+    "category": {
+      "$ref": "#/$defs/Category",
+      "description": "The kind of problem."
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity",
+      "description": "How much it matters."
+    },
+    "title": {
+      "description": "One-line summary.",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "evidence": {
+      "description": "The code this finding is about, copied exactly from the file: whole lines, at most 20, without line numbers.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Evidence",
+      "type": "string"
+    },
+    "explanation": {
+      "description": "Why this is a problem.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Explanation",
+      "type": "string"
+    },
+    "suggested_fix": {
+      "description": "How to fix it.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Suggested Fix",
+      "type": "string"
+    }
+  },
+  "required": [
+    "file",
+    "line",
+    "category",
+    "severity",
+    "title",
+    "evidence",
+    "explanation",
+    "suggested_fix"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

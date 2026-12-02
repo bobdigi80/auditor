@@ -2,7 +2,7 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. The project skeleton is in place (spec 001); the agent arrives in later specs. See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), and the findings schema and checker (003). The agent itself arrives in spec 005. See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
@@ -16,6 +16,14 @@ uv sync                                  # create .venv and install everything f
 git config core.hooksPath .githooks      # enable the secret-scanning pre-commit hook (once per clone)
 uv run auditor --version
 ```
+
+## Try the checker
+The checker keeps a finding only if its evidence quote is really in the code, within 3 lines of the line it cites. The demo has real, misquoted, invented and invalid findings against a tiny deliberately buggy app:
+```
+uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.json
+uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.json --json
+```
+The first prints one line per finding (`KEPT` or `DROPPED` with the reason) and ends with "4 kept, 5 dropped."
 
 ## Checks
 ```

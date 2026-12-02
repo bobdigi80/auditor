@@ -62,6 +62,7 @@ Checked against `REVIEW_CHECKLIST.md`:
 - **Every file is opened to check whether it's binary.** `list_files` opens each file to read its first 8 KB. That's fine for the sample repos, but slower on very large ones.
 
 ## Decisions needing approval
+**Answered 2026-12-02: both recommendations accepted.**
 1. **Accept the six deviations above.** Options: (a) accept them all; (b) reject individual ones; the likeliest is case-insensitive ignore matching (2). **Recommend (a).**
 2. **Hard links and the check-then-read race.** Options:
    - (a) add both to `docs/PLAN.md` "Later / maybe" against spec 010 (untrusted repos), with the network-less Docker sandbox as the likely fix;

@@ -5,7 +5,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from auditor.tools.sandbox import RepoRoot, ToolError, is_binary, is_ignored_dir
+from auditor.tools.sandbox import (
+    BINARY_SNIFF_BYTES,
+    RepoRoot,
+    ToolError,
+    is_binary,
+    is_ignored_dir,
+)
 
 MAX_PATHS = 1_000
 MAX_LINES = 400
@@ -13,6 +19,12 @@ MAX_FILE_BYTES = 1_048_576
 MAX_MATCHES = 200
 MAX_LINE_CHARS = 1_000
 ELLIPSIS = "…"
+
+
+@dataclass(frozen=True)
+class TextFile:
+    path: str
+    lines: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -62,37 +74,44 @@ def list_files(root: RepoRoot, path: str = ".", pattern: str | None = None) -> F
     )
 
 
-def read_file(root: RepoRoot, path: str, start: int = 1, end: int | None = None) -> FileExcerpt:
-    """Lines `start` to `end` of one text file, 1-based and inclusive."""
+def load_text_lines(root: RepoRoot, path: str) -> TextFile:
+    """Every line of one text file, uncut. The single place files are turned into numbered
+    lines, so read_file and the checker always agree on line numbers."""
     target = root.resolve(path)
     if not target.exists():
         raise ToolError(f"'{path}' does not exist.")
     if target.is_dir():
         raise ToolError(f"'{path}' is a directory. Use list_files to see what's in it.")
-    if start < 1:
-        raise ToolError("start must be 1 or more.")
-    if end is not None and end < start:
-        raise ToolError(f"end ({end}) is before start ({start}).")
     try:
         if target.stat().st_size > MAX_FILE_BYTES:
             raise ToolError(f"'{path}' is too large to read (over {MAX_FILE_BYTES:,} bytes).")
         data = target.read_bytes()
     except OSError:
         raise ToolError(f"Couldn't read '{path}'.") from None
-    if b"\x00" in data[:8_192]:
+    if b"\x00" in data[:BINARY_SNIFF_BYTES]:
         raise ToolError(f"'{path}' is a binary file.")
-
     lines = split_lines(data.decode("utf-8", errors="replace"))
+    return TextFile(path=root.display(target), lines=tuple(lines))
+
+
+def read_file(root: RepoRoot, path: str, start: int = 1, end: int | None = None) -> FileExcerpt:
+    """Lines `start` to `end` of one text file, 1-based and inclusive."""
+    if start < 1:
+        raise ToolError("start must be 1 or more.")
+    if end is not None and end < start:
+        raise ToolError(f"end ({end}) is before start ({start}).")
+    text = load_text_lines(root, path)
+    lines = text.lines
     total = len(lines)
     if total == 0:
-        return FileExcerpt(root.display(target), 1, 0, 0, (), truncated=False)
+        return FileExcerpt(text.path, 1, 0, 0, (), truncated=False)
     if start > total:
         raise ToolError(f"start ({start}) is past the end of '{path}' ({total} lines).")
 
     wanted_end = total if end is None else min(end, total)
     last = min(wanted_end, start + MAX_LINES - 1)
     return FileExcerpt(
-        path=root.display(target),
+        path=text.path,
         start=start,
         end=last,
         total_lines=total,
@@ -120,7 +139,7 @@ def grep(
                 skipped += 1
                 continue
             data = file.read_bytes()
-            if b"\x00" in data[:8_192]:
+            if b"\x00" in data[:BINARY_SNIFF_BYTES]:
                 continue
             searched += 1
             for number, line in enumerate(split_lines(data.decode("utf-8", errors="replace")), 1):

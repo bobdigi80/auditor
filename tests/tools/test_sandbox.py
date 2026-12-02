@@ -6,7 +6,7 @@ import pytest
 
 from auditor.tools import RepoRoot, ToolError, grep, list_files
 
-from .conftest import make_symlink
+from ..conftest import make_symlink
 
 
 def test_missing_root_is_refused(tmp_path: Path) -> None:
