@@ -1,5 +1,5 @@
 # 002: Repo tools
-Status: Draft
+Status: Approved (2026-12-02). Q1–Q3: recommendations accepted (literal grep, fixed ignore list, proposed limits).
 
 ## Goal
 Build the three read-only tools the agent will use to explore a repository (`list_files`, `read_file` and `grep`), all confined to one root directory, with tests that try hard to escape it. No AI in this spec: the tools are plain functions, and spec 005 exposes them to the model.
