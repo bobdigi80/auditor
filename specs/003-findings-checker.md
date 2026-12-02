@@ -1,5 +1,5 @@
 # 003: Findings schema and checker
-Status: Draft
+Status: Approved (2026-12-02). Q1–Q5: recommendations accepted (six categories, ±3 window, 6-character minimum, verify command now, drop invalid findings one by one).
 
 ## Goal
 Define what a finding is (a pydantic schema), and build the plain, deterministic checker that keeps a finding only if its evidence quote really is at the cited place in the code (ADR-005). There's no AI in this spec. The checker is the piece that makes the model's output trustworthy, so it's built and tested before any model exists.
