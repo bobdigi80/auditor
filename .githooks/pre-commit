@@ -1,0 +1,18 @@
+#!/bin/sh
+# Blocks commits that contain secrets (checklist S7). Enable once per clone:
+#   git config core.hooksPath .githooks
+# Fails closed: if gitleaks isn't installed, the commit is refused.
+
+GITLEAKS="$(command -v gitleaks 2>/dev/null)"
+if [ -z "$GITLEAKS" ] && [ -n "$LOCALAPPDATA" ]; then
+  # winget installs into a per-user folder that older shells may not have on PATH yet.
+  GITLEAKS="$(ls "$LOCALAPPDATA"/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_*/gitleaks.exe 2>/dev/null | head -n 1)"
+fi
+
+if [ -z "$GITLEAKS" ]; then
+  echo "pre-commit: gitleaks not found, so the commit is blocked." >&2
+  echo "Install it (Windows: winget install Gitleaks.Gitleaks; macOS: brew install gitleaks), then retry." >&2
+  exit 1
+fi
+
+exec "$GITLEAKS" git --staged --redact --no-banner .
