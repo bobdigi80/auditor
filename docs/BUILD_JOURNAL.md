@@ -32,3 +32,15 @@ I took all four recommendations (winget for uv, strict pyright, typer, Python 3.
 **A push blocked by my own email setting.** The first push of the setup commit was refused: GitHub's email privacy setting rejected a commit carrying my personal address. My other repos set the noreply address locally; this new one didn't yet. One `git config`, an amended commit, and it went through.
 
 **Blog angle:** the Python notes in the report. Mapping uv, `pyproject.toml`, `__main__.py`, pytest and typer onto `dotnet`, `.csproj`, `Program.cs`, xUnit and minimal APIs made the new ecosystem click faster than any tutorial.
+
+## 2026-12-02: Spec 002 built, the repo tools
+
+The first real code: the three tools the agent will explore a repo with (`list_files`, `read_file` and `grep`), and the `RepoRoot` they all go through. I took the three recommendations: plain-text search only (Python's regex has no timeout, and the model picks the pattern), a fixed list of folders to ignore, and the proposed size limits.
+
+**Most of the tests are attacks.** 18 ways of asking for a path outside the repo: `..`, absolute paths, `C:Windows` (no backslash), `\server\share`, `nul.txt`, `aux ` with a trailing space, `.GIT` in capitals, `src/../.git/config`. All are rejected, and none of the error messages gives away where the repo lives on disk.
+
+**Windows wouldn't let the tests make symlinks** without Developer Mode, so those tests skip here and run on Linux in CI. But a Windows *junction* needs no special rights, so I added a junction escape test, then deleted the line that guards against junctions to watch the test fail. A test I haven't seen fail isn't proving anything.
+
+**The bug the tests found was about ordering, not security.** `grep` sorted `Path` objects; on Windows, `Path` comparisons ignore case, so `src/app/` came before `src/Program.cs`, the opposite of Linux. Harmless today, but spec 006 replays recorded runs in CI on Linux, and a tool whose output order depends on the OS would make those recordings flaky. Now everything sorts by the plain string.
+
+**Blog angle:** "the path is the attack surface". What it takes to let a model ask for any file by name safely, and how many of the escape routes are Windows-specific (drive-relative paths, device names, junctions).
