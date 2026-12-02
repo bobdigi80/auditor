@@ -62,14 +62,16 @@ The repo is private but kept public-ready (history is permanent):
 - If a secret or personal data is about to be committed, stop and tell me.
 
 ## Commands
-To be filled in by spec 001. Planned:
 ```
-uv sync                      # create .venv and install dependencies
-uv run auditor --help        # the CLI
-uv run pytest                # tests
+uv sync                      # create .venv and install everything from uv.lock (CI: uv sync --locked)
+uv run auditor --version     # the CLI
+uv run pytest                # tests (warnings are errors)
 uv run ruff check            # lint
-uv run ruff format --check   # formatting
-uv run pyright               # type checking (strict)
+uv run ruff format --check   # formatting (drop --check to fix)
+uv run pyright               # type checking, strict
+uv add <pkg> / uv add --dev <pkg>   # add a dependency, only once a spec approves it
 ```
+- uv was installed with winget. If `uv` isn't found in a shell opened before the install, open a new terminal (the shell tool here may need `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_*` on PATH).
+- `python` on this machine is the Windows Store stub. Always go through `uv run`.
 
 <!-- Second pass, once stable: add a "Coding conventions" section with only the rules I actually care about. -->
