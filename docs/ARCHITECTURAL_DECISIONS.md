@@ -1,0 +1,51 @@
+# Architectural decisions
+
+Append-only. To reverse a decision, add a new entry that supersedes it.
+
+## ADR-001: Python 3.13 with uv, ruff, pyright and pytest
+- Date: 2026-12-02
+- Status: Accepted
+- Context: The project exists to learn Python for AI work, so the toolchain should be the modern default a Python team would expect, not a legacy setup.
+- Options considered: pip + venv + requirements.txt; Poetry; uv. Type checking with mypy or pyright.
+- Decision: Python 3.13, uv for environments, dependencies and the lockfile; ruff for lint and format; pyright in strict mode; pytest.
+- Consequences: One fast tool (uv) replaces pip, venv and pip-tools. Strict pyright gives C#-like type safety, at the cost of some annotation work. uv and Python must be installed on this machine (neither is yet).
+
+## ADR-002: Claude API, paid, with a spend cap
+- Date: 2026-12-02
+- Status: Accepted
+- Context: JobFit avoided paid AI. Here the model is the subject of the project, and the Claude API is the most relevant skill for AI engineering roles.
+- Options considered: a free tier (Gemini, as JobFit uses); a local model; the Claude API with a cap.
+- Decision: The Claude API, with a monthly spend limit set in the Claude Console before the first live call. Start with the cheapest current model (Haiku) and compare it with Sonnet in the evals. Model IDs and prices are confirmed when spec 005 is written.
+- Consequences: Real but small cost. Every live call needs my approval with an estimate (CLAUDE.md). Cost is measured and reported on every run.
+
+## ADR-003: Hand-written agent loop first, Agent SDK later
+- Date: 2026-12-02
+- Status: Accepted
+- Context: The point is to understand how agents work, not just use one.
+- Options considered: Claude Agent SDK from the start; a framework (LangChain etc.); a hand-written loop on the Messages API.
+- Decision: Write the tool-use loop by hand on the Messages API (spec 005). Rebuild the same task on the Claude Agent SDK in spec 009 and compare the two.
+- Consequences: More code early, but every part of the loop is understood and tested. The comparison becomes a blog post with numbers.
+
+## ADR-004: Read-only tools confined to the target repo
+- Date: 2026-12-02
+- Status: Accepted
+- Context: The agent is driven by model output, which can ask for anything. An audit tool must not change or leak what it audits.
+- Options considered: give the agent a shell; give it file and search tools; read-only tools with path confinement.
+- Decision: The agent only gets `list_files`, `read_file` and `grep`, all resolved against a fixed root with `..` and symlink escapes rejected. Any tool that writes, executes or reaches the network needs a new ADR and my approval.
+- Consequences: Some bugs can't be confirmed by running code yet (backlog: a network-less Docker sandbox).
+
+## ADR-005: Every finding needs a verified evidence quote
+- Date: 2026-12-02
+- Status: Accepted
+- Context: Models invent plausible findings. JobFit's rule, "the model writes, a dumb check reads", worked there and applies even more here.
+- Options considered: trust the model; ask a second model to review; deterministic verification.
+- Decision: Each finding must quote the code it refers to. The checker confirms the quote appears at (or within a small window of) the cited line in the cited file, and drops the finding otherwise, with the reason recorded. The checker is plain, unit-tested code.
+- Consequences: Some true findings without a good quote are lost; the eval measures how many. Invented findings never reach the report.
+
+## ADR-006: CI and tests never call the API
+- Date: 2026-12-02
+- Status: Accepted
+- Context: Tests must be free, fast and deterministic, and CI should hold no API key.
+- Options considered: live calls in CI with a key; mocks only; recorded responses replayed.
+- Decision: Unit tests use a fake client. The eval in CI replays recorded responses from `tests/recordings/`. Live runs happen locally, on demand, with approval.
+- Consequences: Recordings must be refreshed when the prompt or tools change, and checked for secrets before they're committed.

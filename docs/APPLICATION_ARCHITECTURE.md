@@ -1,0 +1,51 @@
+# Application architecture
+
+Status: **target design**. Nothing is built yet. Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+
+## Purpose
+A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
+
+## Components
+
+```
+auditor/                 (Python package, src layout: src/auditor/)
+  cli.py                 typer app: `scan`, `eval`, `--version`                         001, 005, 006
+  tools/                 read-only repo tools, confined to one root                      002
+    sandbox.py           RepoRoot: resolves and checks every path against the root
+    files.py             list_files, read_file(path, start, end), grep(pattern)
+  findings.py            pydantic models: Finding, Category, Severity, ScanResult        003
+  checker.py             verify(findings, repo) -> kept + dropped-with-reason             003
+  agent/                 the hand-written agent loop                                      005
+    loop.py              Messages API tool-use loop; caps on turns, tokens, cost
+    client.py            thin wrapper over `anthropic`, swappable for a fake or replay
+    prompts.py           system prompt and tool definitions
+    usage.py             token counting and cost per run
+  evals/                 evaluation harness                                               006
+    answer_key.py        load and validate a sample repo's YAML key
+    score.py             match findings to planted bugs; precision, recall
+    recordings.py        record live responses; replay them in tests and CI
+samples/                 planted-bug repos, each with answer_key.yaml                     004, 007
+tests/                   pytest; tests/recordings/ holds recorded model responses         001+
+```
+
+### Data flow: `auditor scan <path>`
+1. `RepoRoot(path)` fixes the root. Every tool call goes through it.
+2. The agent loop sends the system prompt and tool definitions to Claude, executes the tool calls it asks for, and repeats until the model calls `report_findings` or a cap is hit.
+3. `report_findings` input is parsed into `Finding` models (pydantic). Invalid output is rejected, not repaired.
+4. `checker.verify` keeps findings whose evidence quote is at the cited file and line, and drops the rest with a reason.
+5. The CLI writes a Markdown and JSON report to `runs/<timestamp>/` and prints tokens and cost.
+
+### Data flow: `auditor eval`
+For each sample repo: run the scan (live, or replaying recordings), match kept findings to the answer key by file, line range and category, then report precision, recall, invented findings dropped by the checker, tokens, cost and time.
+
+## Data model (target, settled in spec 003)
+- **Finding**: `file` (repo-relative path), `line` (1-based), `category`, `severity` (low / medium / high), `evidence` (exact quote from the code), `explanation`, `suggested_fix`.
+- **ScanResult**: kept findings, dropped findings with reasons, model, turns, tokens in/out, cost, duration.
+- **AnswerKey entry**: id, file, line range, category, description.
+
+## External dependencies
+- **Claude API** (Anthropic): the only external service. Used only by `scan` and live `eval` runs, never in tests or CI.
+
+## Configuration
+- `ANTHROPIC_API_KEY` from the environment or a gitignored `.env`.
+- Model, caps (turns, tokens, cost) as CLI options with safe defaults.
