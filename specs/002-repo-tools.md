@@ -54,7 +54,7 @@ All three are functions taking a `RepoRoot` first (D6: passed in, no globals). R
 
 **`list_files(root, path=".", pattern=None) -> FileList`**
 - Recursively lists files under `path`, as sorted repo-relative paths.
-- `pattern` is an optional glob matched against the repo-relative path (`*.py`, `src/**/*.cs`), using `PurePosixPath.full_match` (new in Python 3.13).
+- `pattern` is an optional glob. A pattern with no `/` matches the file name at any depth (`*.py` finds `a/b/c.py`), as in git and ripgrep. A pattern containing `/` matches the whole repo-relative path (`src/**/*.cs`), using `PurePosixPath.full_match` (new in Python 3.13). Checked while writing this spec: on its own, `full_match("*.py")` does *not* match `a/x.py`, hence the rule.
 - Limit: 1,000 paths. `FileList` has `paths: tuple[str, ...]`, `truncated: bool` and `total: int`, so the model knows when to narrow its search.
 
 **`read_file(root, path, start=1, end=None) -> FileExcerpt`**
@@ -85,7 +85,7 @@ None.
 - [ ] `RepoRoot` refuses a missing root and a root that is a file.
 - [ ] `resolve` rejects each of: `../outside.txt`, `src/../../outside.txt`, an absolute path, `C:\Windows`, `\\server\share`, a path with a NUL, `CON`, and a path inside `.git`. Each case has a parametrized test, and none of the error messages contains the absolute path of the root.
 - [ ] A symlink inside the repo that points outside it is rejected by `read_file` and skipped by `list_files` and `grep`. The test is skipped where the OS won't let it create symlinks (Windows without Developer Mode) and runs in CI on Linux.
-- [ ] `list_files` returns sorted POSIX paths, skips ignored directories and binary files, applies `pattern`, and reports `truncated` and `total` past 1,000 files.
+- [ ] `list_files` returns sorted POSIX paths, skips ignored directories and binary files, applies `pattern` (a name-only `*.py` matches nested files, and a path pattern `src/**/*.cs` matches only under `src`), and reports `truncated` and `total` past 1,000 files.
 - [ ] `read_file` returns the right 1-based, inclusive line range with `total_lines`; caps at 400 lines with `truncated`; cuts long lines; refuses binary files, files over 1 MB and directories; handles invalid UTF-8 without crashing; rejects out-of-range `start` and `end`.
 - [ ] `grep` finds literal text (including regex metacharacters such as `a.b(`, matched literally) with correct line numbers, supports `ignore_case` and `pattern`, skips binary and ignored files, caps at 200 matches with `truncated`, and rejects empty text.
 - [ ] Every result type is a frozen dataclass, and nothing returns a bare dict or tuple of mixed values (D1).
