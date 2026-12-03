@@ -62,3 +62,5 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - Suggested fixes as a patch, verified by the tests passing.
 - Prompt caching for the system prompt and tool definitions once runs get longer.
 - More languages for sample repos (TypeScript).
+- Subtler, domain-specific planted bugs (logic that's only wrong once you've read the surrounding code) for the C# sample in 007. The loans sample's bugs are textbook ones, so it measures the easy end. (From spec 004, Risk 5.)
+- A "re-anchor" helper that finds each answer-key anchor and proposes updated line ranges after a sample is edited. (From the spec 004 report.)

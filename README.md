@@ -2,7 +2,7 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), and the findings schema and checker (003). The agent itself arrives in spec 005. See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), and the first planted-bug sample repo with its answer key (004). The agent itself arrives in spec 005. See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
@@ -24,6 +24,10 @@ uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.js
 uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.json --json
 ```
 The first prints one line per finding (`KEPT` or `DROPPED` with the reason) and ends with "4 kept, 5 dropped."
+
+
+## Sample repos
+`samples/loans/repo/` is a small lending-library service with 10 deliberately planted bugs and 3 decoys (code that looks wrong but isn't). Its answer key, `samples/loans/answer_key.toml`, sits beside the repo rather than inside it, so the agent's sandboxed tools can't read it. The tests check that the key still points at the right lines, and that the sample's own test suite passes despite the bugs.
 
 ## Checks
 ```
