@@ -80,7 +80,7 @@ There are 180 tests now. Breaking things on purpose found one weak rule, which i
 - [x] **No give-aways:** none of `bug`, `planted`, `fixme`, `todo`, `intentional`, `decoy` or `answer` appear in any file or file name, case-insensitively. `test_the_sample_gives_nothing_away`.
 - [x] **The sample is valid code.** It compiles (`test_the_sample_compiles`), and its own 14 tests pass in a subprocess (`test_the_samples_own_tests_pass`).
 - [x] **The checker agrees with the key.** `test_the_checker_keeps_a_finding_quoting_each_anchor`, 13 cases.
-- [x] **The checks pass locally:** ruff, ruff format, pyright strict (0 errors) and pytest. Locally: 180 passed, 5 skipped (the Windows symlink tests). CI: see the PR.
+- [x] **The checks pass locally:** ruff, ruff format, pyright strict (0 errors) and pytest. Locally: 180 passed, 5 skipped (the Windows symlink tests). CI run 47201328360 on Linux: 184 passed, 1 skipped (the Windows-only junction test).
 
 ## Review findings
 Checked against `REVIEW_CHECKLIST.md`:

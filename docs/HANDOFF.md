@@ -3,7 +3,7 @@ Updated: 2026-12-03
 
 ## Just completed
 - **Spec 003 decisions recorded** (both recommendations accepted) in `reports/003-findings-checker-report.md`.
-- **Spec 004 (first planted-bug sample repo and answer key): built, PR open, not merged.** On `spec/004-planted-bug-sample`:
+- **Spec 004 (first planted-bug sample repo and answer key): built, PR #4 open, not merged.** CI is green: run 47201328360, 184 passed, 1 skipped. On `spec/004-planted-bug-sample`:
   - `samples/loans/repo/`: a lending-library service, 10 planted bugs (all six categories) and 3 decoys; its own 14 tests pass;
   - `samples/loans/answer_key.toml`, beside the repo so the sandbox hides it;
   - `src/auditor/evals/answer_key.py`: the validated loader;
