@@ -1,5 +1,5 @@
 # 004: First planted-bug sample repo and answer key
-Status: Draft
+Status: Approved (2026-12-03). Q1–Q3: recommendations accepted (loader in src/auditor/evals now, anchor required, sample tests run in our suite).
 
 ## Goal
 Write the first sample repo for the eval: a small, believable Python service with 10 deliberately planted bugs and 3 decoys, plus a TOML answer key that records each one. The agent will scan the repo in 005 and be scored against the key in 006. Nothing in this spec calls a model.
