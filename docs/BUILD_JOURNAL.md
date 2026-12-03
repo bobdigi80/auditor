@@ -67,3 +67,20 @@ This is the spec the whole project rests on: plain code that refuses to believe 
 None of these were dramatic. All of them would have been confusing to find later, inside an agent run.
 
 **Next session:** spec 004, the first sample repo with planted bugs and an answer key. Then the agent can finally meet some code.
+
+## 2026-12-03: Spec 004 built, the first sample repo
+
+The agent finally has something to read: a small lending-library service (catalogue, members, loans, fines, a CSV export), about 330 lines of plain Python and SQLite. It has 10 bugs planted in it, two per category except one each of resource leaks and dead code. The answer key sits next to the repo, not in it. The sandbox from spec 002 already stops the agent reading anything outside the folder it scans, so hiding the key needed no new code, just one test to prove it.
+
+**Decoys are what make precision honest.** Three bits of the sample look wrong but aren't:
+- an `ORDER BY {sort_by}` that's checked against an allow-list first;
+- a migration that ignores only SQLite's "duplicate column" error;
+- a constant called `API_KEY_HEADER` that holds a header name, not a key.
+
+Without them, a false positive is only whatever the model happens to make up. With them, there are three known traps, and the eval can say whether the model walked into them. Writing the second decoy changed my mind about it. The spec had `except OperationalError: pass`, but that would also hide a locked database, so it's arguably a real finding. A decoy you'd flag in code review yourself isn't a decoy.
+
+**The sample's own tests pass, bugs and all.** That was a rule from the start, and it's the realistic part: the fine calculation is off by one, and the test for late returns calls it and asserts nothing. That test is one of the planted bugs too.
+
+**Breaking it on purpose caught a loose rule again.** Every key entry has an "anchor", a short quote that must be in its line range, so an edit to the sample can't silently leave the key pointing at the wrong code. I inserted one line at the top of a file to check. Only one of the three entries below it failed; the other two had two-line ranges, and their anchors slid down into the second line, still technically "in range". The rule is now "on the first line", and the same break fails all three. It's the same lesson as spec 003: a test passing tells you nothing until you've seen it fail.
+
+**Blog angle:** "how to write a fair test for an AI". Planted bugs, decoys, a hidden answer key and anchors that stop it drifting. Most of the work in evaluating a model is making sure the exam is marked correctly.

@@ -1,0 +1,9 @@
+[project]
+name = "lending-library"
+version = "0.3.0"
+description = "Catalogue, members, loans and fines for a community lending library."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

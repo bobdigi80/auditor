@@ -95,6 +95,7 @@ There are 124 tests. The checker's tests were checked by deliberately breaking t
 - **The schema snapshot can be regenerated without thinking.** Any schema change will show in the PR diff as a change to `tests/snapshots/finding.schema.json`, so review is the safeguard.
 
 ## Decisions needing approval
+**Answered 2026-12-03: both recommendations accepted (deviations accepted; ADR-008 kept as Accepted).**
 1. **Accept the four deviations above.** **Recommend accepting them.**
 2. **Record the checker's rules as an ADR.** Options: (a) add ADR-008 now, covering ±3 lines, whitespace-only normalising, the 6-character minimum, invalid findings dropped individually, and `ScanResult` moving to 005; (b) leave them in the spec only. **Recommend (a).** They're the rules the eval numbers will depend on, so changing them later should be a recorded decision. I've drafted ADR-008 in this PR as "Accepted", on the basis of your approval of the spec; reject it if you'd rather it said otherwise.
 

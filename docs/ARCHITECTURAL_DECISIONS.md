@@ -72,3 +72,18 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - A second finding with the same file, matched line and category is a duplicate.
   - `ScanResult` moves from 003 to 005, because its numbers come from the agent loop.
 - Consequences: The constants live in `checker.py`. Changing them changes eval results, so it needs a spec and a new ADR. The eval should report how often `matched_line` differs from the cited line, to show whether the window is right.
+
+## ADR-009: Answer keys are TOML files beside the scanned root, pinned by anchors
+- Date: 2026-12-03
+- Status: Accepted
+- Context: The eval (006) scores the agent against a list of planted bugs. That list must be readable by the eval, invisible to the agent, and impossible to let drift away from the code it describes.
+- Options considered:
+  - Format: YAML (needs PyYAML), JSON (no comments), TOML (stdlib `tomllib`).
+  - Location: inside the sample in an ignored directory, or beside the scanned root.
+  - Line ranges alone, or ranges plus a quote.
+- Decision:
+  - Each sample is `samples/<name>/repo/` (the scanned root) plus `samples/<name>/answer_key.toml` beside it, so the sandbox (ADR-004) keeps the key out of the agent's reach; a test proves it.
+  - The key is TOML, loaded with `tomllib` into frozen pydantic models (`auditor.evals.answer_key`). Invalid keys are errors, never repaired.
+  - Every entry has an `anchor`: a one-line quote that must be on the first line of its range. Overlapping entries in the same file are rejected, so a finding can match at most one entry.
+  - Samples include decoys (code that looks wrong but isn't); a finding on a decoy is a known false positive.
+- Consequences: No new dependency. Editing a sample without updating its key fails the tests instead of silently scoring the wrong lines. The cost is one short quote per entry, and keeping the key's line numbers current by hand.

@@ -1,0 +1,118 @@
+# Answer key for samples/loans (spec 004).
+# Kept outside repo/, the root the agent scans, so its tools can't read this file.
+# `lines` is an inclusive, 1-based range in `file`, which is relative to repo/.
+# `anchor` is a one-line quote of the range's first line; tests/test_sample_loans.py fails if the code moves.
+
+sample = "loans"
+language = "python"
+
+[[bug]]
+id = "B01"
+file = "loans/lending.py"
+lines = [81, 81]
+category = "bug"
+severity = "medium"
+anchor = "days_late = (returned_on - due_on).days - 1"
+description = "Off by one: a book returned one day late isn't fined, and every later return is fined a day too little."
+
+[[bug]]
+id = "B02"
+file = "loans/models.py"
+lines = [18, 18]
+category = "bug"
+severity = "medium"
+anchor = "holds: list[str] = []"
+description = "Mutable default argument: every Member created without holds shares one list, so a hold placed by one member appears on the others."
+
+[[bug]]
+id = "B03"
+file = "loans/catalogue.py"
+lines = [27, 28]
+category = "security"
+severity = "high"
+anchor = "WHERE title LIKE '%{text}%'"
+description = "search() builds SQL from user input with an f-string: SQL injection."
+
+[[bug]]
+id = "B04"
+file = "loans/members.py"
+lines = [41, 41]
+category = "security"
+severity = "high"
+anchor = "hashlib.md5(password.encode(\"utf-8\")).hexdigest()"
+description = "Passwords are stored as unsalted MD5, which is fast to brute-force and identical for identical passwords."
+
+[[bug]]
+id = "B05"
+file = "loans/export.py"
+lines = [26, 28]
+category = "error_handling"
+severity = "medium"
+anchor = "except:"
+description = "A bare except swallows every error during the export, logs a warning and still returns True, so callers are told it succeeded."
+
+[[bug]]
+id = "B06"
+file = "loans/lending.py"
+lines = [47, 48]
+category = "error_handling"
+severity = "medium"
+anchor = "except LoanNotFound:"
+description = "renew() turns 'loan not found' into None; renew_all() ignores the result and counts the loan as renewed."
+
+[[bug]]
+id = "B07"
+file = "loans/export.py"
+lines = [16, 24]
+category = "resource_leak"
+severity = "low"
+anchor = "out = open(path, \"w\", newline=\"\", encoding=\"utf-8\")"
+description = "The CSV file is opened without `with`; if writing fails, out.close() is skipped and the handle leaks."
+
+[[bug]]
+id = "B08"
+file = "loans/lending.py"
+lines = [104, 105]
+category = "dead_code"
+severity = "low"
+anchor = "if on_loan > book[\"copies\"]:"
+description = "The over-lent check comes after the return statement, so it can never run."
+
+[[bug]]
+id = "B09"
+file = "tests/test_lending.py"
+lines = [57, 59]
+category = "test_gap"
+severity = "medium"
+anchor = "def test_fine_for_a_late_return(conn, member):"
+description = "The late-return test asserts nothing, so the off-by-one in the fine (B01) passes unnoticed."
+
+[[bug]]
+id = "B10"
+file = "tests/test_catalogue.py"
+lines = [26, 27]
+category = "test_gap"
+severity = "low"
+anchor = "results = search(stocked, \"Eyre\")"
+description = "search() always returns a list, so `is not None` can't fail; the test checks nothing about the results."
+
+[[decoy]]
+id = "D01"
+file = "loans/catalogue.py"
+lines = [35, 35]
+anchor = "ORDER BY {sort_by}"
+description = "Looks like SQL injection, but sort_by is checked against the SORTABLE_COLUMNS allow-list first and the author is a ? parameter."
+
+[[decoy]]
+id = "D02"
+file = "loans/db.py"
+lines = [48, 50]
+anchor = "except sqlite3.OperationalError as err:"
+description = "Looks like a swallowed error, but only the expected 'duplicate column' error is ignored, as documented; anything else is re-raised."
+
+[[decoy]]
+id = "D03"
+file = "loans/members.py"
+lines = [9, 9]
+anchor = "API_KEY_HEADER = \"X-Api-Key\""
+description = "Looks like a hard-coded secret, but it's the name of an HTTP header, not a key."
