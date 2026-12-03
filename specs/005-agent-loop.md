@@ -1,240 +1,216 @@
-# 005: Agent loop and `auditor scan`
-Status: Draft
+# 005: The agent, on the Claude Agent SDK, and `auditor scan`
+Status: Draft (revised 2026-12-03: no API key and no extra spend, so it runs on the Claude Agent SDK under my Claude Code login)
 
 ## Goal
-Build the agent: a hand-written tool-use loop on the Claude Messages API (ADR-003). It explores a repository with the three read-only tools from spec 002, reports findings through a `report_findings` tool, and passes them through the spec 003 checker. `auditor scan <path>` runs it, with hard caps on turns and cost, and reports tokens and cost on every run. This spec also makes the project's **first live API call**: one scan of `samples/loans/repo`, with your approval.
+Build the agent. It explores a repository using only the three read-only tools from spec 002, reports findings through a `report_findings` tool, and passes them through the spec 003 checker. `auditor scan <path>` runs it, with caps on turns and usage, and reports tokens and (estimated) cost on every run.
+
+It runs on the **Claude Agent SDK**, through my existing Claude Code login (Claude Pro). There's no API key, and nothing is spent beyond the subscription I already pay for. That replaces two earlier decisions: ADR-002 (a paid API with a spend cap) and ADR-003 (a hand-written loop first). The new ADR-010 records why.
+
+This spec also makes the first live run: one scan of `samples/loans/repo`, with my approval.
+
+## Why the change (for ADR-010)
+- **I don't want an API key or any spend beyond my Claude Pro subscription.** The Agent SDK runs the Claude Code CLI, which is bundled with the package. That CLI uses whatever Claude Code is logged in with, so runs count against my Pro usage limits instead of a bill.
+- **Anthropic's docs say third-party developers must not *offer* claude.ai login in products built on the SDK.** This is a personal tool, run by me on my own login. So:
+  - the public README won't present a subscription as the way to run it;
+  - the README says it authenticates however the user's Claude Code is set up, and points anyone else to an API key, as Anthropic's terms ask.
+- **What's lost:** the hand-written Messages API loop (ADR-003's "learn how agents work" goal). The SDK owns the loop. That lesson moves to PLAN "Later / maybe", for if API access ever makes sense. The old 009 (rebuild on the Agent SDK and compare) is now this spec.
+- **What stays exactly as it was:** the sandboxed tools (ADR-004), "the model writes, a dumb check reads" (ADR-005, ADR-008), and tests that never call a model (ADR-006). The eval (006) and the samples are unaffected.
 
 ## Scope
-- `src/auditor/agent/`:
-  - **`client.py`:** a `MessagesClient` protocol. `AnthropicClient` wraps the SDK; tests use a fake.
-  - **`prompts.py`:** the system prompt and the four tool definitions.
-  - **`tools.py`:** runs one `tool_use` block against `RepoRoot` and formats the result for the model.
-  - **`pricing.py`:** per-model prices and the cost of one response's `usage`.
-  - **`loop.py`:** `run_scan(...) -> ScanResult`, with the caps.
-- **`ScanResult`** (moved here from 003, per ADR-008) in `findings.py`.
-- **`auditor scan`:** writes `runs/<timestamp>-<repo>/` (gitignored) and prints a summary.
-- **One live run,** recorded in the report: Haiku 5.5 on `samples/loans/repo`. See "Live API use and cost".
-- **Dependency:** the `anthropic` SDK. See "New dependencies".
+- **`src/auditor/agent/`:**
+  - **`tools.py`:** the four tools as SDK tools. They're thin wrappers over `auditor.tools`, formatted for the model.
+  - **`prompts.py`:** the system prompt.
+  - **`options.py`:** builds `ClaudeAgentOptions` (the isolation rules below).
+  - **`run.py`:** `run_scan(...) -> ScanResult`. It runs the query, collects the messages, and applies the checker.
+- **`ScanResult`** in `findings.py`. It moved here from 003, per ADR-008.
+- **`auditor scan`,** which writes `runs/<timestamp>-<repo>/` (gitignored).
+- **The dependency** `claude-agent-sdk`.
+- **ADR-010,** plus the matching edits to `docs/PLAN.md` (§4 Models and cost, the 005 and 009 rows, "Later / maybe"), `CLAUDE.md` (the ask-before list) and the README.
 
 ## Out of scope
-- Scoring against the answer key, and record/replay of responses in CI. Both are 006. This spec saves each run's raw responses so 006 can turn them into recordings, but no test replays them.
-- Comparing Haiku with Sonnet, or running with and without checker feedback. That's 008. `--model` exists so 008 can use it, but this spec makes only the one live Haiku run.
+- Scoring against the answer key, and recordings replayed in CI (006). This spec saves each run's messages so 006 can build on them, but no test replays them.
+- Model or setting comparisons (008).
 - Telling the model why a finding was dropped and letting it retry (008).
-- Streaming, the tool runner, the Agent SDK (009), and server-side tools.
+- A hand-written Messages API loop. It goes to "Later / maybe".
 
 ## Design
 
-### Models and prices
-I confirmed these on the Anthropic pricing page on 2026-12-03, per ADR-002. They live in `pricing.py`, with that date.
+### Isolation: the agent sees only our tools and the target repo
+Built in `options.py` and pinned by tests:
 
-| Model | ID | Input | Output | Cache read | Cache write (5 min) |
-|---|---|---|---|---|---|
-| Claude Haiku 5.5, prompt ≤ 100K tokens | `claude-haiku-5-5` | $0.10 | $0.50 | $0.01 | $0.125 |
-| Claude Haiku 5.5, prompt > 100K tokens | `claude-haiku-5-5` | $0.50 | $2.50 | $0.05 | $0.625 |
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | $2.00 | $10.00 | $0.10 | $2.50 |
+| Option | Value | Why |
+|---|---|---|
+| `tools` | `[]` | Removes every built-in Claude Code tool (Read, Bash, Edit, Grep, WebFetch…). Only our MCP tools remain (ADR-004, P5). |
+| `mcp_servers` | `{"auditor": <in-process server with the 4 tools>}` | Our sandboxed tools, served from inside this process. No separate server is running. |
+| `allowed_tools` | `mcp__auditor__list_files`, `…read_file`, `…grep`, `…report_findings` | Our tools run without asking. |
+| `permission_mode` | `"dontAsk"` | Anything not allowed is denied, with no prompt. |
+| `setting_sources` | `[]` | Ignores my user, project and local settings: CLAUDE.md, hooks (including my RTK hook) and plugins. A scan must not inherit how *I* use Claude Code. |
+| `cwd` | the target root | Belt and braces; the tools don't use it. |
+| `system_prompt` | our prompt only, no Claude Code preset | The agent is an auditor, not a coding assistant. |
+| `model` | `claude-haiku-5-5` by default (Q1) | |
+| `effort` | `medium` by default | |
+| `max_turns` | 40 by default | |
+| `max_budget_usd` | 0.50 by default | See "Caps". |
 
-All prices are USD per million tokens.
-- A request's prompt length is its input tokens, cache reads and cache writes added together. On Haiku, that length decides which tier the whole request is billed at.
-- `--model` accepts `haiku` or `sonnet`, or one of these two IDs. Any other model is refused, because its cost couldn't be reported (P4).
+- **Each tool handler** is an `async def` that calls the existing synchronous function from `auditor.tools` with a `RepoRoot` bound when the server is built.
+- **Results go back as text,** `{"content": [{"type": "text", "text": ...}]}`.
+- **A `ToolError` comes back as `is_error: True`** with its message, which never contains an absolute path.
+- **Tool output** is formatted as in the earlier draft:
+  - `read_file` shows the line number in a gutter, `  81 | code` (Q2), under a header like `loans/lending.py, lines 79-83 of 125`;
+  - `list_files` prints one path per line, then "(showing N of M)";
+  - `grep` prints `path:line: text`.
 
-API rules that shape the design. I checked them against the current API reference, not from memory:
-- **Thinking.** Both models think adaptively by default. Thinking can't be given a budget (`budget_tokens` returns a 400); `output_config.effort` controls it instead. The responses' `thinking` blocks are passed back unchanged, so the loop appends `response.content` whole.
-- **Sampling.** `temperature`, `top_p` and `top_k` aren't sent: on these models, non-default values return a 400.
-- **Tool choice.** Sonnet 5.5 rejects forced tool choice (`any` or a named tool) with a 400, so both models use `tool_choice: auto`. The prompt says when to call `report_findings`.
-- **Content blocks.** These are read by `type`, never by position. A response can start with a `thinking` block.
+### Reporting findings
+`report_findings({"findings": [...]})` is a fourth tool. Its schema wraps `Finding.model_json_schema()` from the 003 snapshot. The handler:
+- stores the raw `findings` list for the checker, without validating it here;
+- replies "Recorded N findings. You're done; stop now."
 
-### The loop (`loop.py`)
-`run_scan(root, client, settings) -> ScanResult`:
-1. **First request.** The system prompt, the four tools, and one user message: "Audit this repository." It sends no path, so no absolute path leaks (O2), and nothing about samples or answer keys (spec 004, Q4).
-2. **Each turn:**
-   - call `client.create(...)`;
-   - add the response's `usage` to the running totals, and price it (`pricing.py`);
-   - append `response.content` as an assistant message.
-3. **Branch on `stop_reason`:**
-   - **`tool_use`:** run every `tool_use` block, then send all the results in one user message (parallel calls are allowed).
-     - If one of the blocks is `report_findings`, its `findings` array becomes the raw findings and the loop ends with status `completed`. Navigation calls in the same turn are ignored.
-     - A `ToolError` becomes a `tool_result` with `is_error: true` and the error's message. That message never contains an absolute path (ADR-004).
-   - **`end_turn` without a report:** send one nudge, "Call report_findings with your findings, or with an empty list if you found none." If the next turn also ends without a report, stop with status `no_report`.
-   - **`max_tokens`:** stop with `truncated`.
-   - **`refusal`:** stop with `refused`, recording `stop_details.category`.
-   - **`pause_turn`:** append the response and continue. It doesn't happen without server-side tools, but it's handled.
-   - **Anything else:** stop with `api_error`.
-4. **Caps,** checked before every request. Every cap ends the run cleanly, with the findings so far, which is none until `report_findings` is called:
-   - `max_turns` (default 40) ends the run with `turn_cap`.
-   - `max_cost_usd` (default $0.50) ends it with `cost_cap`. Before each request, the loop works out the worst case for that request: the last request's prompt length plus 4,000 tokens of growth, at the full uncached input price, plus `max_tokens` of output. If the spend so far plus that worst case would pass the cap, it stops. So a run cannot go over its cap.
-   - `max_prompt_tokens` (default 100,000) ends the run with `context_cap` if the last request's prompt reached it. That keeps Haiku in its cheaper tier, and stops a run that's reading too much.
-   - Every request sets `max_tokens` = 16,000, non-streaming.
-5. **API errors.** The SDK already retries 429, 5xx and connection errors twice (D4: bounded). A typed `anthropic.APIError` that survives that stops the run with `api_error` and a one-line reason. A missing API key stops it before any request (D5).
-6. **The checker.** Finally, `checker.check(root, raw_findings)` runs, giving kept and dropped findings (P3).
+The prompt says to call it once, at the end. If the model calls it more than once, the last call wins and the extra calls are counted.
 
-### Tools shown to the model (`prompts.py`, `agent/tools.py`)
-The three navigation tools map directly onto spec 002:
-- `list_files(path?, pattern?)`;
-- `read_file(path, start?, end?)`;
-- `grep(text, path?, pattern?, ignore_case?)`.
+This uses a tool rather than the SDK's `output_format` JSON-schema option (Q3). With `output_format`, the SDK retries until the output is valid, which would hide how often the model produces malformed findings. Spec 003 drops those one at a time, and the eval counts them.
 
-Their input schemas are written by hand, with `additionalProperties: false`.
+### The run (`run.py`)
+1. **Before starting,** check that `ANTHROPIC_API_KEY` isn't set. If it is, the SDK would bill that key, which is exactly the spend I don't want. A set key stops the run with exit 1, unless `--allow-api-key` is passed. This puts "no extra spend" in code, not just in a habit.
+2. **Run `query(prompt="Audit this repository.", options=...)`.** The prompt contains no path and nothing about samples or answer keys (spec 004, Q4).
+3. **Collect every message,** for `messages.jsonl`. Count the tool calls per tool from the `AssistantMessage` tool-use blocks.
+4. **From the final `ResultMessage`,** take:
+   - `subtype`, `num_turns`, `duration_ms` and `usage`;
+   - `total_cost_usd` (the SDK's estimate);
+   - `model_usage`, `stop_reason` and `is_error`.
+5. **Set the status:**
 
-`report_findings({"findings": [Finding, ...]})` uses `Finding.model_json_schema()` from the spec 003 snapshot, wrapped in an object (Q3 covers `strict`).
+   | Outcome | Status |
+   |---|---|
+   | `success` and `report_findings` was called | `completed` |
+   | `success`, no report | `no_report` |
+   | `error_max_turns` | `turn_cap` |
+   | `error_max_budget_usd` | `budget_cap` |
+   | `stop_reason == "refusal"` | `refused` |
+   | anything else | `error`, with a one-line detail |
+6. **Run `checker.check(root, raw_findings)`** (P3). It runs on whatever was reported, even when a cap ended the run.
 
-**Tool results are plain text,** formatted for the model:
-- **`read_file`** puts line numbers in a gutter that is visibly separate from the code (Q2). It ends with how many lines the file has, and whether the excerpt was cut:
-  ```
-  loans/lending.py, lines 79-83 of 125
-    79 | def overdue_fine(due_on: date, returned_on: date) -> int:
-    80 |     """The fine for a book returned on `returned_on`, capped at MAX_FINE_PENCE."""
-  ```
-- **`list_files`:** one path per line, then "(showing N of M)" when the list is cut.
-- **`grep`:** `path:line: text` per match, then counts.
+The SDK is async, so `run_scan` is `async`. The CLI calls it with `anyio.run`, and anyio arrives as one of the SDK's dependencies.
 
-### The prompt
-The system prompt is fixed text, so it's the same on every request and can be cached. It covers:
-- **The role:** an auditor of an unfamiliar repository, using read-only tools.
-- **The six categories,** each with one line on what counts.
-- **The evidence rules, written from ADR-008:**
-  - quote the code exactly, whole lines where possible;
-  - never include the `NN | ` gutter;
-  - at least 6 non-space characters;
-  - cite the line where the quote starts.
-- **What to report:** real problems with a concrete consequence; no style nits; no speculation without evidence.
-- **How to finish:** call `report_findings` once, at the end.
+### Caps (P4)
+- **`max_turns`.** The SDK stops the run at this many turns.
+- **`max_budget_usd`.** The SDK stops when its *client-side* cost estimate reaches this. On my subscription, that estimate isn't a charge. It's the closest measure of how much of my Pro allowance a run uses, so it works as a usage cap.
+  - The SDK says the estimate can go past the cap by one turn, so the default leaves headroom ($0.50 notional; a typical Haiku scan should be a few cents).
+  - The earlier draft's "never pass the cap" guard isn't possible here, because the SDK owns the loop. I'm accepting that for a cap on notional money.
+- **The run summary always prints turns, tokens and the estimated cost,** marked "(estimate; no charge on a subscription)".
 
-### Prompt caching
-The request sets top-level `cache_control: {"type": "ephemeral"}` (Q4). This is automatic caching: each turn reuses the previous turn's prefix (tools, system prompt and history). `usage.cache_read_input_tokens` and `usage.cache_creation_input_tokens` are priced as above.
-
-### Client seam (`client.py`, D3)
-```python
-class MessagesClient(Protocol):
-    def create(self, **params: Any) -> anthropic.types.Message: ...
-```
-- `AnthropicClient` calls `anthropic.Anthropic().messages.create(**params)`.
-- `FakeClient(responses)` in `tests/` returns pre-built `Message` objects (built with `Message.model_validate`) and records every request, so tests can check what was sent.
-- No test reaches the network (P2), and CI has no key.
+### Model choice under Pro (Q1)
+- **The default is `claude-haiku-5-5`:** the lightest on my usage limits, and ADR-002's "start cheapest" carried over.
+- **`--model sonnet`** maps to `claude-sonnet-5-5`; a full model ID is also accepted.
+- **If my plan can't use the requested model,** the run fails with the SDK's error, and the message suggests trying the other one.
 
 ### `ScanResult` (`findings.py`)
 A frozen pydantic model:
-- `check: CheckResult`;
-- `status` (`completed`, `no_report`, `turn_cap`, `cost_cap`, `context_cap`, `truncated`, `refused`, `api_error`) and `status_detail`;
+- `check` (`CheckResult`);
+- `status` and `status_detail`;
 - `model` and `effort`;
-- `turns`;
+- `turns` and `duration_s`;
 - `usage`: input, output, cache-read and cache-write tokens;
-- `cost_usd`;
-- `duration_s`;
-- `started_at`;
+- `estimated_cost_usd`;
 - `tool_calls`: a count per tool;
-- `invalid_tool_inputs`: navigation calls whose input failed the schema.
+- `report_calls`;
+- `started_at`.
 
 ### CLI: `auditor scan PATH`
 ```
 auditor scan PATH [--model haiku|sonnet|<id>] [--effort low|medium|high]
-                  [--max-turns 40] [--max-cost 0.50] [--max-prompt-tokens 100000]
-                  [--out runs] [--json]
+                  [--max-turns 40] [--max-budget 0.50] [--out runs] [--json]
+                  [--allow-api-key]
 ```
-- `--effort` defaults to `medium`.
-- The API key comes from `ANTHROPIC_API_KEY`. With a gitignored `.env`, run `uv run --env-file .env auditor scan ...`, which needs no new package (Q5). A missing key exits with 1 and says how to set it, before any request is made.
-- **Progress:** one line per turn on stderr, giving the turn, the tool calls and the running cost.
-- **The summary:**
+- **Progress:** one line per tool call on stderr.
+- **Summary:**
   ```
   completed in 14 turns, 1m 52s
-  tokens: 182,340 in (141,200 cached), 9,810 out   cost: $0.0213 (claude-haiku-5-5, effort medium)
+  tokens: 182,340 in (141,200 cached), 9,810 out   est. cost $0.02 (no charge on a subscription)
   findings: 9 kept, 2 dropped   report: runs/20261203-2140-loans/report.md
   ```
-- **Writes to `runs/<UTC yyyymmdd-HHMM>-<repo folder name>/`:**
-  - `result.json`, the `ScanResult`;
-  - `report.md`: the kept findings grouped by severity, then the dropped findings with their reasons, then the numbers;
-  - `responses.jsonl`: each raw response, in order, for 006 to turn into recordings.
+- **Writes to `runs/<UTC yyyymmdd-HHMM>-<repo folder>/`:**
+  - `result.json` (the `ScanResult`);
+  - `report.md`: kept findings by severity, dropped findings with their reasons, and the numbers;
+  - `messages.jsonl`: every SDK message, serialised.
 - **Exit codes:**
-  - 0 when the run completes, whatever was found;
-  - 2 when a cap or `no_report` ends the run (the result files are still written);
-  - 1 for a bad path, a missing key or an API error.
+  - 0 when the run completes;
+  - 2 when it ends on a cap or `no_report` (the files are still written);
+  - 1 for a bad path, an API key that's set, not being logged in, or an SDK error.
+
+### Testing seam (D3, D6)
+- `run_scan` takes a `query` function, defaulting to the SDK's `query`.
+- Tests pass a fake: an async generator that yields scripted `AssistantMessage`/`ResultMessage` objects. It can also call the tool handlers, to simulate the model using the tools.
+- The tool handlers are plain async functions and are tested directly.
+- No test starts the Claude Code CLI or reaches the network (P2). A test fails if the real `query` is called.
 
 ## New dependencies needing approval
 | Package | Version | Licence | Why |
 |---|---|---|---|
-| `anthropic` | latest 2.x at build time (2.17.0 on PyPI today) | Apache-2.0 per PyPI today; re-checked from the installed package's metadata at build (D7) | The official SDK for the Messages API: typed requests and responses, typed errors, bounded retries. Required by ADR-002 and ADR-003. |
+| `claude-agent-sdk` | latest at build time (0.2.189 on PyPI today) | MIT (PyPI metadata; re-checked from the installed package, D7). PyPI also says use is governed by Anthropic's Commercial Terms of Service. | Runs the agent through Claude Code, with custom in-process tools. It bundles the Claude Code CLI, so nothing else needs installing on Windows x64. |
 
-Its dependencies (httpx and others) come in with it. The build lists them and their licences in the report. No `python-dotenv` (Q5).
+It brings in anyio, jsonschema, mcp (the Model Context Protocol library) and sniffio. The build lists their licences in the report. There's no `anthropic` package and no API key.
 
-## Live API use and cost
-**What:** one `auditor scan samples/loans/repo` on `claude-haiku-5-5`, at effort `medium`, with the cap at `--max-cost 0.25`. It runs only after this spec is approved and once these are in place:
-- the API key is in `.env`;
-- the monthly spend limit is set in the Claude Console.
+## Live use and cost
+**What:**
+- one `auditor scan samples/loans/repo` on `claude-haiku-5-5`, at effort `medium`, with `--max-budget 0.25`;
+- through my logged-in Claude Code;
+- run by hand, after approval, with `ANTHROPIC_API_KEY` unset (the run checks this).
 
-**Estimate.** The sample is about 450 lines, roughly 6,000 tokens of code. A plausible run looks like this:
-- 10–20 turns;
-- prompts growing from about 3,000 to 30,000 tokens;
-- about 250,000 input tokens in total across the turns, mostly cache reads after the first few;
-- 10,000–25,000 output tokens, counting thinking.
+**Cost:** **no extra money.** It uses part of my Claude Pro usage allowance. The SDK's notional estimate for a run like this is about $0.01–0.04. The sample is about 450 lines, so I expect 10–20 turns and a few hundred thousand input tokens, mostly cached.
 
-| Case | Cost |
-|---|---|
-| No cache hits at all | 250K × $0.10/M + 25K × $0.50/M ≈ **$0.04** |
-| Expected, with caching | **about $0.01–0.02** |
-| Hard limit | $0.25 cap; the run can't spend more |
-
-For comparison, the same run on Sonnet 5.5 would cost about $0.30–0.75. It isn't part of this spec.
+**Pro limits:** one scan should be a small slice of a usage window. Later, 006 and 008 need several runs, so those specs will say how many and spread them out.
 
 ## Acceptance criteria
-- [ ] **`pricing.py` prices a response correctly** from its `usage`:
-  - the Haiku tier switches at exactly 100,000 prompt tokens, counting cache reads and writes;
-  - cache reads, cache writes and output are each priced at their own rate;
-  - Sonnet is priced at its rates;
-  - an unknown model is refused.
-- [ ] **Request shape.** Using `FakeClient`:
-  - every request carries the system prompt, the four tools, `tool_choice` auto, top-level `cache_control`, `max_tokens` 16,000 and the chosen model and effort;
-  - no request carries `temperature`, `top_p`, `top_k` or `thinking.budget_tokens`;
-  - the first user message contains no absolute path, and none of the words "sample", "planted" or "answer".
-- [ ] **The loop handles each stop reason:**
+- [ ] **The options are isolated.** `options.py` builds options with:
+  - `tools=[]`, `setting_sources=[]` and `permission_mode="dontAsk"`;
+  - `allowed_tools` equal to exactly the four `mcp__auditor__*` names;
+  - our system prompt, with no preset;
+  - the model, effort, `max_turns` and `max_budget_usd` from the CLI options.
 
-  | Scripted conversation | Expected status |
-  |---|---|
-  | A tool call, then `report_findings` | `completed`, with the findings checked |
-  | Parallel tool calls | one user message carrying all the results, in order |
-  | A `ToolError` (escape path, missing file) | `is_error` result, no absolute path |
-  | `end_turn` without a report | one nudge, then `no_report` |
-  | `max_tokens` | `truncated` |
-  | `refusal` | `refused`, with its category |
-  | `pause_turn` | continues |
-- [ ] **The caps work, and none is passed:**
-  - the turn cap ends the run on the turn limit;
-  - the cost cap stops before a request whose worst case would pass it;
-  - the context cap stops after a prompt reaches the limit.
-
-  In each case the totals reported equal the sum of the scripted `usage`.
-- [ ] **Thinking blocks are passed back unchanged.** A scripted response that starts with a `thinking` block is appended whole and then handled by `type`.
-- [ ] **Tool output formats are pinned.** `read_file`'s gutter format and `list_files`/`grep` output are fixed by tests.
+  A test pins each one.
+- [ ] **The tool handlers:**
+  - return the formats above (pinned);
+  - turn `ToolError` into `is_error: True` with no absolute path;
+  - can't reach `../answer_key.toml` from `samples/loans/repo`;
+  - and `report_findings` stores the raw list and counts calls.
 - [ ] **The report schema matches.** `report_findings`'s schema contains `Finding.model_json_schema()` and matches the 003 snapshot.
-- [ ] **`auditor scan` with a fake client:**
-  - writes `result.json` (which parses back into a `ScanResult`), `report.md` and `responses.jsonl`;
-  - prints the summary;
+- [ ] **`run_scan` with a fake `query` maps every outcome:**
+  - `completed` (the findings are checked, so some are kept and some dropped);
+  - `no_report`;
+  - `turn_cap`;
+  - `budget_cap`;
+  - `refused`;
+  - `error`.
+
+  The totals are taken from the scripted `ResultMessage`.
+- [ ] **The prompt and first message** contain no absolute path, and none of "sample", "planted" or "answer".
+- [ ] **A set key stops the run.** With `ANTHROPIC_API_KEY` set, `auditor scan` exits with 1 before the query starts, unless `--allow-api-key` is given. A test covers both.
+- [ ] **`auditor scan` with a fake `query`:**
+  - writes `result.json` (parses back into a `ScanResult`), `report.md` and `messages.jsonl`;
+  - prints the summary, with the estimate marked as such;
   - exits with 0, 2 or 1 as above.
-- [ ] **Missing key.** `auditor scan` with no key exits with 1 before any request, with a message saying how to set the key.
-- [ ] **No network in tests.** No test reaches the network. A test fails if `anthropic.Anthropic` is constructed during the run (P2).
+- [ ] **No test starts the CLI or reaches the network.** A test fails if the SDK's real `query` is called.
+- [ ] **The docs are updated:** ADR-010, and the PLAN §4/§5 and "Later / maybe" edits. CLAUDE.md's ask-before line becomes: "Any live model run, or anything that uses my Claude usage or costs money. Say roughly how much first."
 - [ ] **All checks pass.** `ruff check`, `ruff format --check`, `pyright` (strict) and `pytest` pass locally and in CI.
 - [ ] **The live run is recorded** in the report, after approval:
-  - status, turns, tokens, cost and duration;
+  - status, turns, tokens, the estimate and duration;
   - kept and dropped findings;
-  - a note of which planted bugs it appears to have found. That note is by eye; scoring is 006.
+  - which planted bugs it seems to have found, by eye (scoring is 006).
 
 ## Test plan
-- **Unit tests** for `pricing.py`, the tool formatting, and `prompts.py` (its schema).
-- **Loop tests** with `FakeClient`, using a small helper that builds `Message` objects (text, `tool_use`, `thinking` and `usage`). They run against the `repo` fixture from spec 002 and against `samples/loans/repo`.
-- **CLI tests** with typer's `CliRunner`, injecting `FakeClient` through a module-level factory that the test replaces (D6).
-- No recordings yet (006). The live run happens by hand, once, after approval.
+- **Unit tests** for `options.py`, the tool handlers (using the `repo` fixture and `samples/loans/repo`), the prompt, and status mapping.
+- **Run tests** with a fake `query`: scripted message sequences built from the SDK's own message dataclasses.
+- **CLI tests** with typer's `CliRunner`, and the fake `query` injected.
+- The tests are async. Use `anyio`'s pytest plugin, which comes with anyio (no new package), or wrap each test in `anyio.run`; the build picks the simpler of the two and says which.
 
 ## Risks and open questions
-1. **Q1: The default model.** Options: (a) Haiku 5.5, with Sonnet 5.5 through `--model`; (b) Sonnet 5.5 as the default. **Recommend (a).** ADR-002 says to start cheapest. Haiku is 20× cheaper on both input and output, and 008 measures whether Sonnet is worth the difference.
-2. **Q2: How `read_file` shows line numbers.** Options:
-   - (a) a right-aligned gutter, `  81 | code`, plus the prompt rule;
-   - (b) JSON (`{"start": 79, "lines": [...]}`);
-   - (c) no numbers, only "lines 79–83" in the header.
-
-   **Recommend (a).** The model needs line numbers to cite lines, and (c) makes it count. A gutter is what models see most often. The checker will drop any quote that includes `81 | `, and 006 can count how often that happens. I'm not proposing a checker rule that strips gutters: changing the checker's rules needs its own spec.
-3. **Q3: `strict: true` on the tools.** Options: (a) off; (b) on for every tool. **Recommend (a) for now.** With strict mode on, the API guarantees schema-valid tool input, so invalid findings would never reach our validation. The number of malformed findings the model produces is itself worth measuring (spec 003 drops them one at a time, and the eval counts them). Strict mode also limits which schema keywords can be used (lengths and patterns), so the `Finding` schema might need changes. Revisit in 008 as one of the compared settings.
-4. **Q4: Prompt caching now.** Options: (a) automatic caching from the start; (b) leave it in PLAN "Later / maybe". **Recommend (a).** An agent loop resends the whole history every turn, so without caching, input cost grows with the square of the number of turns. With caching, most of each prompt is a cache read at a tenth of the price. It's one request field, the cost code has to price the cache fields anyway, and the backlog item comes off PLAN.
-5. **Q5: Loading `.env`.** Options: (a) `uv run --env-file .env`, with no new package; (b) the `python-dotenv` package (BSD-3-Clause). **Recommend (a).** uv already does it, and the key never passes through our code. The README documents the command.
-6. **Q6: Effort.** The default is `medium`, Haiku 5.5's own default, set explicitly. `low` is cheaper but may skim; `high` costs more thinking tokens. 008 is where to sweep it; `--effort` exists for that.
-7. **Q7: A turn with both navigation calls and `report_findings`.** Options: (a) end the run on `report_findings` and ignore the navigation calls; (b) run the navigation calls and send their results back first. **Recommend (a).** Reporting means the model is done, and (b) adds a turn just to say "stop". It's rare, and `tool_calls` counts it.
-8. **Risk: the worst-case cost guard may stop a run early** if the cap is tight, because it assumes the whole prompt is uncached and the whole `max_tokens` is used. That's deliberate (P4: a cap that can be passed isn't a cap). The run says which cap stopped it, and the cap is an option.
-9. **Risk: price drift.** Prices are constants with the date they were checked. If the API's billing changes, the reported cost will be wrong, not the run's actual spend. Before each comparison (008), check `pricing.py` against the pricing page again.
-10. **Risk: refusals.** "Find security weaknesses in this code" is ordinary defensive work, but safety classifiers could still occasionally refuse. A refusal is recorded with its category and the run stops. If it happens on the samples, we'll look at the prompt wording before considering a fallback model.
+1. **Q1: The default model.** Options: (a) Haiku 5.5; (b) Sonnet 5.5. **Recommend (a).** It's the lightest on Pro limits. If Haiku isn't available to Claude Code on my plan, the first run will say so, and the default becomes Sonnet as a recorded deviation.
+2. **Q2: How `read_file` shows line numbers.** Options: (a) a `  81 | code` gutter, with the prompt saying never to copy it; (b) JSON; (c) no numbers. **Recommend (a)**, unchanged from the first draft. The checker drops quotes that include the gutter, and 006 can count them.
+3. **Q3: How findings come back.** Options: (a) a `report_findings` tool, validated by us; (b) the SDK's `output_format` JSON schema. **Recommend (a).** (b) makes the SDK retry until the output is valid, which hides malformed findings. Spec 003 deliberately drops and counts those. Revisit in 008.
+4. **Q4: The API-key guard.** Options: (a) refuse to run when `ANTHROPIC_API_KEY` is set, unless `--allow-api-key`; (b) no check. **Recommend (a).** A stray key in the environment would quietly turn "no extra spend" into a bill, and the guard costs a few lines.
+5. **Q5: Effort.** The default is `medium`. `--effort` exists for 008.
+6. **Risk: the terms.** Anthropic's note is about *offering* claude.ai login in products. I'm running a personal tool on my own login, and the README won't present subscription login as the way to run it. If I want to share the tool for others to run, they use an API key, per the terms. I've accepted this (decision 2026-12-03).
+7. **Risk: Pro limits.** A scan uses part of my Pro allowance. If a run hits a usage limit, the SDK errors, and the run ends with `error` and the SDK's message. Mitigations: Haiku by default, `--max-budget`, and the eval specs spreading out their runs.
+8. **Risk: the SDK owns the loop.** There's less control than with a hand-written loop. Caps can be overshot by a turn, and context handling is the SDK's. That's acceptable for this project's goal, which is the checker and the eval. The hand-written loop lesson is on the backlog.
+9. **Risk: the SDK is pre-1.0 (0.2.x), and its API may change.** The version is pinned in `uv.lock`, and SDK use is kept to `options.py` and `run.py`.
+10. **Risk: CLI-subprocess behaviour on Windows.** The SDK starts the bundled CLI. If that misbehaves on this machine (for example, Windows Application Control blocking a new binary, as it blocks fresh .NET builds), the live run is where it shows. The fallback is pointing `cli_path` at my installed Claude Code.
