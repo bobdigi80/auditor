@@ -1,41 +1,68 @@
 # Handoff
-Updated: 2026-12-03
+Updated: 2026-12-03 (late)
 
 ## Just completed
-- **Spec 003 decisions recorded** (both recommendations accepted) in `reports/003-findings-checker-report.md`.
-- **Spec 004 (first planted-bug sample repo and answer key): built, PR #4 open, not merged.** CI is green: run 47201328360, 184 passed, 1 skipped. On `spec/004-planted-bug-sample`:
-  - `samples/loans/repo/`: a lending-library service, 10 planted bugs (all six categories) and 3 decoys; its own 14 tests pass;
-  - `samples/loans/answer_key.toml`, beside the repo so the sandbox hides it;
-  - `src/auditor/evals/answer_key.py`: the validated loader;
-  - integrity tests, ADR-009, the report and a journal entry.
+- **Spec 004 merged** (PR #4). Its decisions are recorded in the 004 report: all five deviations accepted, and B06's range kept.
+- **Spec 005 revised and approved:** the agent runs on the **Claude Agent SDK**, using my Claude Code login (Claude Pro). There's no API key and no spend beyond the subscription. Q1–Q5 were accepted: Haiku is the default, line numbers go in a gutter, findings come back through a `report_findings` tool, the API-key guard is in, and effort is `medium`.
+- **Build in progress** on `spec/005-agent-loop`. A WIP commit is pushed. Not built yet: the CLI, the tests and the docs.
 
-## Current state
-- `main` has specs 001–003. Spec 004 lives on its branch until I merge the PR.
-- Locally: 180 passed, 5 skipped (the symlink tests need Developer Mode on Windows).
-- No API key yet and no live calls made. The Console spend cap must be set before the first live call (spec 005).
+## Current state of the build
+Written, but not yet run through ruff, pyright or the tests:
+- `claude-agent-sdk` 0.2.189 is added to `pyproject.toml` and `uv.lock`. Every licence in its dependency tree is permissive (MIT, BSD-3, Apache-2.0, PSF). For the report, regenerate the list by walking `importlib.metadata` from `claude-agent-sdk`.
+- `findings.py`: `ScanStatus`, `TokenUsage` and `ScanResult`.
+- `agent/prompts.py`: the system prompt (no paths, no "sample", "planted" or "answer").
+- `agent/tools.py`:
+  - `AuditTools`, the four SDK tools bound to a `RepoRoot`;
+  - the output formats (`  81 | code` gutter);
+  - `report_findings_schema()`, the Finding schema with `$defs` moved to the root;
+  - `qualified()` and `short_name()`.
+- `agent/options.py`: `ScanSettings`, `resolve_model`, and `build_options`. The options are `tools=[]`, `setting_sources=[]` and `permission_mode="dontAsk"`, with `allowed_tools` set to the four `mcp__auditor__*` names.
+- `agent/run.py`:
+  - `run_scan(root, settings, query=..., on_tool=...) -> ScanRun`;
+  - the `QueryFn` seam, which takes `(prompt, options, tools)`;
+  - `api_key_variables()`;
+  - the status mapping.
+- `reporting.py`: `run_folder`, `write_run` (result.json, report.md, messages.jsonl), `summary_lines` and `render_report`.
 
 ## Next step
-1. I review and merge the 004 PR, and answer the two decisions in `reports/004-planted-bug-sample-report.md`. The recommendations: accept the five deviations, and keep B06's range as it is until 006 gives near-miss numbers.
-2. Record the answers on the next spec's branch, then **write spec 005: the agent loop** (PLAN §5). It needs:
-   - current Claude model IDs and prices, confirmed when the spec is written, not assumed (ADR-002);
-   - a hand-written Messages API tool-use loop with caps on turns, tokens and cost;
-   - a `report_findings` tool built from `Finding.model_json_schema()`;
-   - a `read_file` output format that keeps line numbers visibly separate from the code (risk carried from 003);
-   - a prompt that says nothing about planted bugs (spec 004, Q4);
-   - a fake client for tests, plus my approval and a cost estimate before the first live `auditor scan` of `samples/loans/repo`.
+1. **`cli.py`: add the `scan` command.** Read the file first; the last edit failed because it hadn't been read in that session.
+   - Imports: `anyio`, `datetime`, `ScanSettings`/`Effort`/`resolve_model`, `run_scan`/`QueryFn`/`api_key_variables`/`sdk_query_fn`, `ScanStatus`, and `run_folder`/`summary_lines`/`write_run`.
+   - Options: `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50`, `--out runs`, `--json` and `--allow-api-key`.
+   - A module-level `scan_query: QueryFn = sdk_query_fn` that tests replace.
+   - Exit codes: 1 for errors, 2 when a cap or `no_report` ends the run, 0 when it completes.
+2. **Tests** (spec 005 acceptance criteria):
+   - `test_agent_options.py` and `test_agent_tools.py`, using the `repo` fixture and `samples/loans/repo`. Include `jsonschema.validate` against `report_findings_schema()`, with a good report and a bad one.
+   - `test_agent_run.py`: a fake `QueryFn` that yields `AssistantMessage`/`UserMessage`/`ResultMessage` (SDK dataclasses) and calls `tools.handlers[...]`. Cover every status.
+   - CLI tests: monkeypatch `auditor.cli.scan_query`, check the API-key guard, the run files and the exit codes.
+   - A test that fails if `claude_agent_sdk.query` is ever called.
+   - For async tests, use anyio's pytest plugin (`@pytest.mark.anyio`; it needs an `anyio_backend` fixture returning "asyncio") or `anyio.run`.
+3. **Run** ruff, ruff format, pyright strict and pytest.
+4. **Docs:**
+   - ADR-010, superseding ADR-002 and ADR-003;
+   - PLAN §4 and §5 (005 retitled; 009 becomes "hand-written Messages API loop", moved to "Later / maybe"; prompt caching comes off the backlog);
+   - the CLAUDE.md ask-before line;
+   - the README (`auditor scan`; it authenticates however Claude Code is set up; others use an API key, per Anthropic's terms);
+   - the architecture doc, the report and the journal.
+5. **Ask me before the live run.** One `uv run auditor scan samples/loans/repo --max-budget 0.25`, with `ANTHROPIC_API_KEY` unset. It costs no extra money and uses a small slice of my Pro allowance. Then open the PR.
+
+## Deviation to record in the 005 report (found while building)
+**The SDK validates every tool call's arguments against the tool's JSON schema before the handler runs** (`jsonschema.validate` in `create_sdk_mcp_server`). One malformed finding therefore rejects the whole `report_findings` call with "Input validation error", and the model resubmits. So we can't count individual malformed findings the way Q3 intended. Instead:
+- `ScanResult.report_rejections` counts the rejected report calls, taken from the error `ToolResultBlock`s in the transcript;
+- our `parse_findings` and checker still run on whatever was accepted.
+
+This needs my approval in the report. The alternative is a loose `items: object` schema, which keeps per-finding counting but hides the structure from the model.
 
 ## Open questions / awaiting approval
-- The 004 PR decisions above.
-- Before 005's first live call: an Anthropic API key in `.env`, and the monthly spend limit set in the Claude Console.
+- The live run (step 5).
+- The deviation above.
 
 ## Gotchas discovered
-- **uv isn't on PATH in the Claude Code bash shell.** Prefix commands with `export PATH="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/astral-sh.uv_*):$PATH"`. A new terminal is fine.
+- **uv isn't on PATH in the Claude Code bash shell.** Prefix commands with `export PATH="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/astral-sh.uv_*):$PATH"`.
 - **`python` is the Windows Store stub.** Always use `uv run python`.
-- **Windows needs Developer Mode for symlinks,** so those tests skip locally. Junctions need no privilege, and a Windows-only junction test covers that escape.
-- **Windows `Path` comparisons ignore case,** so sorting `Path` objects gives a different order than on Linux. Sort by the repo-relative string.
-- **Prove tests by breaking the code.** It found gaps in both 003 and 004. A test that reads the same constant as the code can't catch a change to it. An "anywhere in the range" check can't catch a one-line shift.
-- **Shell edits of Python strings containing `\n` are fragile** (sed, awk `-v` and `python -c` all mangled them). Use the Edit tool, or a script file in the scratchpad. A `sed '2i\'` that was meant to insert a line silently did nothing in 004.
-- **The CRLF warnings on commit are harmless:** the repo stores LF, and CI runs on Linux.
-- **The schema snapshot** regenerates with `UPDATE_SNAPSHOTS=1` (see `tests/test_findings.py`). Only do that inside a spec that changes the schema.
-- **Running the sample's tests by hand** (`uv run --project ../../.. python -m pytest` from `samples/loans/repo`) leaves `__pycache__` folders. They're gitignored and the tools skip them, but delete them anyway. The test suite runs the sample with `PYTHONDONTWRITEBYTECODE=1` and no cache, so it leaves nothing behind.
-- **A sample needs its own `pyproject.toml`.** Otherwise pytest inside it picks up auditor's config.
+- **Windows needs Developer Mode for symlinks,** so those tests skip locally.
+- **Prove tests by breaking the code;** it found gaps in both 003 and 004.
+- **Shell edits of Python strings containing `\n` are fragile,** and so are long bash heredocs with quotes. Use the Edit and Write tools.
+- **The CRLF warnings on commit are harmless.**
+- **The Agent SDK bundles `claude.exe`** in `.venv/Lib/site-packages/claude_agent_sdk/_bundled/`. If Windows Application Control blocks it, set `cli_path` to the installed Claude Code.
+- **A plain-string `system_prompt` replaces Claude Code's own prompt** (the SDK passes it as `--system-prompt`). `tools=[]` becomes `--tools ""`.
+- **The SDK raises `ResultError` after yielding an error `ResultMessage`.** `run_scan` catches `ClaudeSDKError` and keeps the result.

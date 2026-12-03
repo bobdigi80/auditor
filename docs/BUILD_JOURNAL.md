@@ -84,3 +84,15 @@ Without them, a false positive is only whatever the model happens to make up. Wi
 **Breaking it on purpose caught a loose rule again.** Every key entry has an "anchor", a short quote that must be in its line range, so an edit to the sample can't silently leave the key pointing at the wrong code. I inserted one line at the top of a file to check. Only one of the three entries below it failed; the other two had two-line ranges, and their anchors slid down into the second line, still technically "in range". The rule is now "on the first line", and the same break fails all three. It's the same lesson as spec 003: a test passing tells you nothing until you've seen it fail.
 
 **Blog angle:** "how to write a fair test for an AI". Planted bugs, decoys, a hidden answer key and anchors that stop it drifting. Most of the work in evaluating a model is making sure the exam is marked correctly.
+
+## 2026-12-03: No API key, so the agent moves to the Agent SDK
+
+Spec 005 was drafted around the paid Claude API: Haiku at $0.10 per million input tokens, with a cost guard that could never overspend. Then I decided I didn't want an API key, or any spend beyond the Claude Pro subscription I already pay for. That changed the plan more than any spec so far. The Claude Agent SDK runs the Claude Code CLI, which is bundled in the package, and that uses whatever Claude Code is logged in with. So scans come out of my Pro allowance, and the money question goes away.
+
+**What it cost:** the hand-written agent loop, which was half the point of ADR-003. The SDK owns the loop now, so caps can overshoot by a turn, and the "cost" is the SDK's estimate rather than a bill. The lesson of writing the loop by hand moves to the backlog. The parts that make this project worth anything don't change: the sandboxed tools, the checker and the eval.
+
+**Small print worth reading:** Anthropic's docs say third-party developers mustn't *offer* claude.ai login in products built on the SDK. A personal tool on my own login is a different thing. Even so, the public README will point other people to an API key, not to their subscription.
+
+**A surprise from reading the SDK's source rather than its docs:** it validates every tool call's arguments against the tool's JSON schema before my handler runs. One bad finding rejects the whole report, and the model tries again. That's good for the model, but it means I can't count malformed findings one by one, as spec 003 was designed to. I'll count rejected reports instead.
+
+**Blog angle:** "running an agent on a subscription". What changes when the meter is your usage allowance rather than a bill, and why `setting_sources=[]` matters: without it, my own CLAUDE.md and hooks would have quietly joined every scan.
