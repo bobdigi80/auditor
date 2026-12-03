@@ -111,6 +111,7 @@ Checked against `REVIEW_CHECKLIST.md`:
 - **B06 is about the error handling in `renew`, but its consequence shows up in `renew_all`.** A model might cite the `renewed += 1` line instead (lines 63–65). In 006 that would be a near miss rather than a hit. The eval report should show near misses, so the range can be widened with evidence if it's too strict.
 
 ## Decisions needing approval
+**Answered 2026-12-03: both recommendations accepted (all five deviations accepted; B06 range kept at lines 47–48 until 006 gives near-miss numbers).**
 1. **Accept the five deviations above.** **Recommend accepting them all.** The most important is the stricter anchor rule (1), which came straight from a failed break.
 2. **B06's range.** Options:
    - (a) keep `except LoanNotFound:` / `return None` (lines 47–48) only;
