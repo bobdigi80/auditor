@@ -1,0 +1,141 @@
+"""The answer key of a sample repo: its planted bugs and decoys (spec 004, ADR-009).
+
+A sample lives at `samples/<name>/`, with the code the agent scans in `repo/` and the key in
+`answer_key.toml` beside it. The key is outside the scanned root, so the sandbox (ADR-004) keeps
+it out of the agent's reach.
+"""
+
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Annotated, Self
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from auditor.findings import Category, Severity
+
+REPO_DIR = "repo"
+KEY_FILE = "answer_key.toml"
+
+LineNumber = Annotated[int, Field(ge=1, strict=True)]
+Text = Annotated[str, Field(min_length=1, max_length=1_000)]
+
+
+class AnswerKeyError(ValueError):
+    """The answer key can't be read or isn't valid."""
+
+
+class _Entry(BaseModel):
+    """What planted bugs and decoys share: a place in the code, and a quote that pins it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    file: Annotated[str, Field(min_length=1, max_length=500)]
+    lines: tuple[LineNumber, LineNumber]
+    anchor: Annotated[
+        str,
+        Field(min_length=1, max_length=500, description="A quote from the range's first line."),
+    ]
+    description: Text
+
+    @field_validator("anchor")
+    @classmethod
+    def _one_line(cls, value: str) -> str:
+        if "\n" in value or "\r" in value:
+            raise ValueError("must be a single line")
+        return value
+
+    @field_validator("file")
+    @classmethod
+    def _repo_relative_posix(cls, value: str) -> str:
+        path = PurePosixPath(value)
+        if "\\" in value or path.is_absolute() or ".." in path.parts or ":" in value:
+            raise ValueError("must be a repo-relative path with / separators")
+        return value
+
+    @field_validator("lines")
+    @classmethod
+    def _start_not_after_end(cls, value: tuple[int, int]) -> tuple[int, int]:
+        if value[0] > value[1]:
+            raise ValueError("start line must not be after end line")
+        return value
+
+    @property
+    def start(self) -> int:
+        return self.lines[0]
+
+    @property
+    def end(self) -> int:
+        return self.lines[1]
+
+    def overlaps(self, other: "_Entry") -> bool:
+        return self.file == other.file and self.start <= other.end and other.start <= self.end
+
+
+class PlantedBug(_Entry):
+    """A bug put into the sample on purpose. The agent should find it."""
+
+    id: Annotated[str, Field(pattern=r"^B\d{2}$")]
+    category: Category
+    severity: Severity
+
+
+class Decoy(_Entry):
+    """Code that looks wrong but isn't. A finding here is a known false positive."""
+
+    id: Annotated[str, Field(pattern=r"^D\d{2}$")]
+
+
+class AnswerKey(BaseModel):
+    """One sample's key. In TOML, `[[bug]]` and `[[decoy]]` tables become `bugs` and `decoys`."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    sample: Annotated[str, Field(min_length=1, max_length=100)]
+    language: Annotated[str, Field(min_length=1, max_length=50)]
+    bugs: Annotated[tuple[PlantedBug, ...], Field(alias="bug", min_length=1)]
+    decoys: Annotated[tuple[Decoy, ...], Field(alias="decoy")] = ()
+
+    @model_validator(mode="after")
+    def _ids_unique_and_entries_apart(self) -> Self:
+        entries: list[_Entry] = [*self.bugs, *self.decoys]
+        seen: set[str] = set()
+        for entry in entries:
+            if entry.id in seen:
+                raise ValueError(f"duplicate id {entry.id}")
+            seen.add(entry.id)
+        for i, first in enumerate(entries):
+            for second in entries[i + 1 :]:
+                if first.overlaps(second):
+                    raise ValueError(
+                        f"{first.id} and {second.id} overlap in {first.file}; "
+                        "a finding must match at most one entry"
+                    )
+        return self
+
+
+@dataclass(frozen=True)
+class SamplePaths:
+    repo: Path
+    key: Path
+
+
+def sample_paths(sample_dir: Path) -> SamplePaths:
+    """Where a sample's scanned code and its answer key live."""
+    return SamplePaths(repo=sample_dir / REPO_DIR, key=sample_dir / KEY_FILE)
+
+
+def load_answer_key(path: Path) -> AnswerKey:
+    """Read and validate an answer key. Anything invalid is an error, never repaired."""
+    try:
+        with path.open("rb") as source:
+            data = tomllib.load(source)
+    except OSError as err:
+        raise AnswerKeyError(f"can't read {path.name}: {err.strerror}") from err
+    except tomllib.TOMLDecodeError as err:
+        raise AnswerKeyError(f"{path.name} isn't valid TOML: {err}") from err
+    try:
+        return AnswerKey.model_validate(data)
+    except ValidationError as err:
+        raise AnswerKeyError(f"{path.name} isn't a valid answer key: {err}") from err

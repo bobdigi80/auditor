@@ -1,0 +1,153 @@
+from pathlib import Path
+
+import pytest
+
+from auditor.evals.answer_key import (
+    AnswerKeyError,
+    load_answer_key,
+    sample_paths,
+)
+from auditor.findings import Category, Severity
+
+BUG = """
+[[bug]]
+id = "B01"
+file = "app/core.py"
+lines = [10, 12]
+category = "bug"
+severity = "high"
+anchor = "total = total - 1"
+description = "Off by one."
+"""
+
+DECOY = """
+[[decoy]]
+id = "D01"
+file = "app/core.py"
+lines = [20, 20]
+anchor = "except KeyError:"
+description = "Expected and handled."
+"""
+
+HEADER = 'sample = "demo"\nlanguage = "python"\n'
+
+
+def _write(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / "answer_key.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_a_valid_key_loads(tmp_path: Path) -> None:
+    key = load_answer_key(_write(tmp_path, HEADER + BUG + DECOY))
+
+    assert key.sample == "demo"
+    assert key.language == "python"
+    assert len(key.bugs) == 1
+    bug = key.bugs[0]
+    assert (bug.id, bug.file, bug.lines) == ("B01", "app/core.py", (10, 12))
+    assert (bug.category, bug.severity) == (Category.BUG, Severity.HIGH)
+    assert (bug.start, bug.end) == (10, 12)
+    assert [decoy.id for decoy in key.decoys] == ["D01"]
+
+
+def test_decoys_are_optional(tmp_path: Path) -> None:
+    assert load_answer_key(_write(tmp_path, HEADER + BUG)).decoys == ()
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(HEADER + DECOY, "bug", id="no bugs"),
+        pytest.param('language = "python"\n' + BUG, "sample", id="missing sample"),
+        pytest.param(
+            HEADER + BUG.replace('anchor = "total = total - 1"\n', ""),
+            "anchor",
+            id="missing anchor",
+        ),
+        pytest.param(HEADER + BUG + 'extra = "x"\n', "extra", id="unknown field"),
+        pytest.param(
+            HEADER + BUG.replace('"bug"\nseverity', '"style"\nseverity'),
+            "category",
+            id="unknown category",
+        ),
+        pytest.param(
+            HEADER + BUG.replace('"bug"\nseverity', '"Bug"\nseverity'),
+            "category",
+            id="wrong-case category",
+        ),
+        pytest.param(
+            HEADER + BUG.replace("[10, 12]", "[12, 10]"), "start line", id="inverted range"
+        ),
+        pytest.param(
+            HEADER + BUG.replace('"total = total - 1"', '"total = 0\\ntotal -= 1"'),
+            "single line",
+            id="multi-line anchor",
+        ),
+        pytest.param(HEADER + BUG.replace("[10, 12]", "[0, 2]"), "lines", id="line zero"),
+        pytest.param(HEADER + BUG.replace("[10, 12]", "[10]"), "lines", id="one number"),
+        pytest.param(
+            HEADER + BUG.replace("[10, 12]", '["10", "12"]'), "lines", id="strings for lines"
+        ),
+        pytest.param(
+            HEADER + BUG + BUG.replace("[10, 12]", "[40, 41]"),
+            "duplicate id B01",
+            id="duplicate id",
+        ),
+        pytest.param(HEADER + BUG.replace('"B01"', '"D01"'), "id", id="D prefix on a bug"),
+        pytest.param(
+            HEADER + BUG + DECOY.replace('"D01"', '"B02"'), "id", id="B prefix on a decoy"
+        ),
+        pytest.param(
+            HEADER + BUG + DECOY.replace("[20, 20]", "[12, 14]"),
+            "overlap",
+            id="overlapping entries",
+        ),
+        pytest.param(
+            HEADER + BUG.replace('"app/core.py"', '"app\\\\core.py"'),
+            "repo-relative",
+            id="backslash path",
+        ),
+        pytest.param(
+            HEADER + BUG.replace('"app/core.py"', '"../core.py"'),
+            "repo-relative",
+            id="escaping path",
+        ),
+        pytest.param(
+            HEADER + BUG.replace('"app/core.py"', '"/app/core.py"'),
+            "repo-relative",
+            id="absolute path",
+        ),
+        pytest.param(
+            HEADER + BUG.replace('"app/core.py"', '"C:/app/core.py"'),
+            "repo-relative",
+            id="drive path",
+        ),
+    ],
+)
+def test_invalid_keys_are_rejected(tmp_path: Path, text: str, expected: str) -> None:
+    with pytest.raises(AnswerKeyError, match="isn't a valid answer key") as err:
+        load_answer_key(_write(tmp_path, text))
+    assert expected in str(err.value)
+
+
+def test_entries_in_different_files_may_share_lines(tmp_path: Path) -> None:
+    other_file = DECOY.replace('"app/core.py"', '"app/other.py"').replace("[20, 20]", "[10, 12]")
+    assert len(load_answer_key(_write(tmp_path, HEADER + BUG + other_file)).decoys) == 1
+
+
+def test_malformed_toml_is_an_answer_key_error(tmp_path: Path) -> None:
+    with pytest.raises(AnswerKeyError, match="isn't valid TOML"):
+        load_answer_key(_write(tmp_path, "sample = \n"))
+
+
+def test_a_missing_file_is_an_answer_key_error(tmp_path: Path) -> None:
+    with pytest.raises(AnswerKeyError, match=r"can't read answer_key.toml"):
+        load_answer_key(tmp_path / "answer_key.toml")
+
+
+def test_sample_paths_puts_the_key_beside_the_repo(tmp_path: Path) -> None:
+    paths = sample_paths(tmp_path / "demo")
+    assert paths.repo == tmp_path / "demo" / "repo"
+    assert paths.key == tmp_path / "demo" / "answer_key.toml"
+    assert paths.key.parent == paths.repo.parent
