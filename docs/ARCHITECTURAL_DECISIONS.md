@@ -87,3 +87,20 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - Every entry has an `anchor`: a one-line quote that must be on the first line of its range. Overlapping entries in the same file are rejected, so a finding can match at most one entry.
   - Samples include decoys (code that looks wrong but isn't); a finding on a decoy is a known false positive.
 - Consequences: No new dependency. Editing a sample without updating its key fails the tests instead of silently scoring the wrong lines. The cost is one short quote per entry, and keeping the key's line numbers current by hand.
+
+## ADR-010: The agent runs on the Claude Agent SDK, under my Claude Code login
+- Date: 2026-12-08 (decided 2026-12-03, in the revision of spec 005)
+- Status: Accepted. Supersedes ADR-002 and ADR-003.
+- Context: I don't want an API key, or any spend beyond the Claude Pro subscription I already pay for. The Claude Agent SDK runs the Claude Code CLI (bundled in the package), which uses whatever Claude Code is logged in with, so runs count against my Pro usage limits instead of a bill. Anthropic's docs say third-party developers must not *offer* claude.ai login in products built on the SDK; this is a personal tool, run by me on my own login.
+- Options considered: the paid Claude API with a hand-written Messages API loop (ADR-002, ADR-003); the Claude Agent SDK on a subscription login; the Agent SDK on an API key.
+- Decision:
+  - The agent runs on `claude-agent-sdk`, authenticated however the local Claude Code is set up. There is no `anthropic` package and no API key in this project.
+  - `auditor scan` refuses to run when `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, unless `--allow-api-key` is passed, so a stray key can't quietly turn "no extra spend" into a bill.
+  - The agent is isolated in its options: no built-in Claude Code tools (`tools=[]`), none of my settings, CLAUDE.md, hooks or plugins (`setting_sources=[]`), no MCP servers but ours (`strict_mcp_config=True`) and none of my account's claude.ai connectors (`ENABLE_CLAUDEAI_MCP_SERVERS=false`; the first live run showed `setting_sources=[]` doesn't cover them), no skills listed (`skills=[]`), `permission_mode="dontAsk"`, our system prompt only, and only our four in-process MCP tools allowed.
+  - The caps are the SDK's: `max_turns`, and `max_budget_usd` on its client-side cost estimate, which on a subscription is a usage measure rather than a charge.
+  - The public README points anyone else to an API key, as Anthropic's terms ask, and doesn't present subscription login as the way to run it.
+- Consequences:
+  - No money is spent; runs use part of my Pro allowance, so eval specs (006, 008) must say how many runs they make and spread them out.
+  - The SDK owns the loop: caps can overshoot by a turn, context handling is the SDK's, and "cost" is an estimate. The hand-written loop (ADR-003's learning goal) moves to PLAN "Later / maybe"; the old spec 009 (rebuild on the SDK and compare) is now spec 005.
+  - The SDK validates each tool call's input against the tool's JSON schema before our handler runs, so a malformed `report_findings` call is rejected whole and the model resubmits. Scans count rejected report calls rather than individual malformed findings (spec 005 report, deviation 1).
+  - Unchanged: the sandboxed read-only tools (ADR-004), verified evidence (ADR-005, ADR-008) and tests that never call a model (ADR-006). The SDK version is pinned in `uv.lock` and its use is kept to `agent/options.py`, `agent/run.py` and `agent/tools.py`.

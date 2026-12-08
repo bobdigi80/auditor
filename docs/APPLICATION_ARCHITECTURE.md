@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **mostly target design**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), and the first sample repo with its answer key (004). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), and the agent with `scan` (005). The eval runner (006) is still target design. Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,17 +9,18 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `--version` (001), `verify` (003); `scan`, `eval` (005, 006)
+  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005); `eval` (006)
   tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(text): literal search
   findings.py            pydantic models: Finding, Category, Severity, CheckResult       003 (built)
   checker.py             check(root, raw) -> CheckResult: kept + dropped-with-reason     003 (built)
-  agent/                 the hand-written agent loop                                      005
-    loop.py              Messages API tool-use loop; caps on turns, tokens, cost
-    client.py            thin wrapper over `anthropic`, swappable for a fake or replay
-    prompts.py           system prompt and tool definitions
-    usage.py             token counting and cost per run
+  agent/                 the agent, on the Claude Agent SDK (ADR-010)                005 (built)
+    tools.py             AuditTools: the 4 tools as in-process SDK MCP tools; output formats
+    options.py           ScanSettings, resolve_model, build_options (the isolation rules)
+    prompts.py           SYSTEM_PROMPT and USER_PROMPT
+    run.py               run_scan(root, settings, query=...) -> ScanRun; the QueryFn seam
+  reporting.py           run_folder, write_run, summary_lines, render_report        005 (built)
   evals/                 evaluation harness                                               004, 006
     answer_key.py        AnswerKey, PlantedBug, Decoy; load_answer_key (TOML)       004 (built)
     score.py             match findings to planted bugs; precision, recall
@@ -29,11 +30,11 @@ tests/                   pytest; tests/recordings/ holds recorded model response
 ```
 
 ### Data flow: `auditor scan <path>`
-1. `RepoRoot(path)` fixes the root. Every tool call goes through it.
-2. The agent loop sends the system prompt and tool definitions to Claude, executes the tool calls it asks for, and repeats until the model calls `report_findings` or a cap is hit.
-3. `report_findings` input is parsed into `Finding` models (pydantic). Invalid output is rejected, not repaired.
-4. `checker.verify` keeps findings whose evidence quote is at the cited file and line, and drops the rest with a reason.
-5. The CLI writes a Markdown and JSON report to `runs/<timestamp>/` and prints tokens and cost.
+1. `RepoRoot(path)` fixes the root. Every tool call goes through it. If `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, the CLI stops with exit 1 unless `--allow-api-key` is given.
+2. `run_scan` builds the options and calls the `QueryFn` (by default the SDK's `query`, which starts the bundled Claude Code CLI on the local login) with the prompt "Audit this repository.". The SDK owns the loop: it runs our tool handlers in-process and stops when the model finishes or `max_turns` / `max_budget_usd` is hit.
+3. The SDK checks each tool call's input against its JSON schema; a `report_findings` call that fails is rejected whole and counted (`report_rejections`). An accepted call stores the raw list (the last call wins).
+4. From the final `ResultMessage`: status, turns, token usage and the estimated cost. `checker.check` then validates each raw finding against `Finding` (invalid ones dropped, never repaired) and verifies its quote, even when a cap ended the run.
+5. The CLI writes `result.json`, `report.md` and `messages.jsonl` to `runs/<UTC yyyymmdd-HHMM>-<folder>/`, prints the summary and exits 0 (completed), 2 (cap, refusal or no report) or 1 (error).
 
 ### Data flow: `auditor eval`
 For each sample repo: run the scan (live, or replaying recordings), match kept findings to the answer key by file, line range and category, then report precision, recall, invented findings dropped by the checker, tokens, cost and time.
@@ -41,15 +42,15 @@ For each sample repo: run the scan (live, or replaying recordings), match kept f
 ## Data model (Finding and CheckResult built, 003)
 - **Finding**: `file` (repo-relative path), `line` (1-based, strict integer), `category` (bug, security, error_handling, resource_leak, dead_code, test_gap), `severity` (low, medium, high), `title` (one line), `evidence` (exact quote, at most 20 lines), `explanation`, `suggested_fix`. Frozen; unknown fields rejected. Its JSON schema is snapshotted in `tests/snapshots/finding.schema.json` and becomes the `report_findings` tool schema in 005.
 - **CheckResult**: `kept` (`VerifiedFinding`: the finding, normalised `file`, `matched_line`) and `dropped` (`DroppedFinding`: `index`, `reason`, `detail`, the finding or None if invalid). Reasons: invalid, file_rejected, line_out_of_range, evidence_too_short, evidence_not_found, duplicate.
-- **ScanResult** (005): the CheckResult plus model, turns, tokens in/out, cost, duration. Moved from 003, because those numbers come from the agent loop.
+- **ScanResult** (built, 005): `check` (the CheckResult), `status` (`ScanStatus`: completed, no_report, turn_cap, budget_cap, refused, error) and `status_detail`, `model`, `effort`, `turns`, `duration_s`, `usage` (`TokenUsage`: input, output, cache-read, cache-write), `estimated_cost_usd` (the SDK's estimate, not a charge on a subscription), `tool_calls` (per tool), `tool_errors`, `report_rejections`, `started_at` (UTC ISO 8601).
 - **AnswerKey** (built, 004): `sample`, `language`, `bugs` (`PlantedBug`: `id` B01.., `file`, `lines` (inclusive range), `anchor`, `category`, `severity`, `description`) and `decoys` (`Decoy`: the same without category and severity). In TOML they are `[[bug]]` and `[[decoy]]` tables. Ids are unique and entries in the same file may not overlap. See "Sample repos" below and ADR-009.
 
 ## External dependencies
-- **Claude API** (Anthropic): the only external service. Used only by `scan` and live `eval` runs, never in tests or CI.
+- **Claude, through the Claude Agent SDK** (`claude-agent-sdk`, MIT; ADR-010). The SDK runs its bundled Claude Code CLI as a subprocess, authenticated by the local Claude Code login. It's the only external service, used only by `scan` and live `eval` runs, never in tests or CI.
 
 ## Configuration
-- `ANTHROPIC_API_KEY` from the environment or a gitignored `.env`.
-- Model, caps (turns, tokens, cost) as CLI options with safe defaults.
+- No API key: the SDK uses the local Claude Code login. A set `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` stops a scan unless `--allow-api-key`.
+- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--out runs`, `--json`.
 
 ## Build and CI (built, 001)
 - uv project, `src/` layout, built with `uv_build`; `uv.lock` committed. Python 3.13 managed by uv.
@@ -93,3 +94,10 @@ For each sample repo: run the scan (live, or replaying recordings), match kept f
   - no comment, name or file in the sample contains a give-away word (`bug`, `todo`, `planted`…);
   - the sample compiles, and its own test suite passes in a subprocess. The planted bugs are the kind tests miss.
 - Samples are excluded from ruff and are outside pyright's `include` and pytest's `testpaths`. Each sample has its own `pyproject.toml`, so its tests run in isolation.
+
+## Agent (built, 005)
+- **Isolation, in `build_options`** (pinned by tests): `tools=[]` (no built-in Claude Code tools), `mcp_servers={"auditor": <in-process server>}`, `allowed_tools` = exactly the four `mcp__auditor__*` names, `permission_mode="dontAsk"`, `setting_sources=[]` (none of the user's settings, CLAUDE.md, hooks or plugins), `strict_mcp_config=True` and `env={"ENABLE_CLAUDEAI_MCP_SERVERS": "false"}` (no other MCP servers, and none of the account's claude.ai connectors, which `setting_sources=[]` doesn't cover), `skills=[]`, our plain-string system prompt (no Claude Code preset), `cwd` = the root, and the model, effort and caps from `ScanSettings`.
+- **Tools** (`AuditTools`, bound to one `RepoRoot`): async handlers over the 002 functions, returning text. `read_file` shows `  81 | code` under a header like `loans/lending.py, lines 79-83 of 125`; `list_files` prints one path per line; `grep` prints `path:line: text` and a summary. A `ToolError` comes back with `is_error: True`; its message never has an absolute path. `report_findings` takes `{"findings": [Finding, ...]}`, whose schema is the snapshotted Finding schema with `$defs` moved to the root.
+- **Prompts:** no paths and nothing about samples, planted bugs or answer keys; tests check the prompt, the first message and the tool descriptions.
+- **Statuses** from the final `ResultMessage`: `stop_reason == "refusal"` gives refused; `error_max_turns` turn_cap; `error_max_budget_usd` budget_cap; `success` with a report completed, without no_report; anything else, or no result at all, error with a one-line detail. The SDK raises after yielding an error result; `run_scan` keeps the result.
+- **Testing seam:** `QueryFn = (prompt, options, tools) -> AsyncIterator[Message]`. Tests pass `tests/agent/fakes.py:FakeQuery`, which yields the SDK's own message dataclasses and calls the real handlers; the CLI's `scan_query` is monkeypatched. An autouse fixture fails any test that reaches the SDK's real `query`.

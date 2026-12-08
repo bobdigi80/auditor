@@ -32,7 +32,7 @@ How this gets built will become posts on my portfolio blog (`C:\src\portfolio\_p
 
 ## Ask me before
 - Adding any Python package or tool not already approved in a spec (give its licence)
-- **Any live call to the Claude API, or anything else that costs money.** Say roughly what it will cost first.
+- **Any live model run, or anything that uses my Claude usage or costs money.** Say roughly how much first.
 - Giving the agent a tool that writes files, runs code or reaches the network
 - Changing the findings schema or the checker's rules outside an approved spec
 - Changing the answer key of a sample repo after its spec is built
@@ -66,6 +66,7 @@ The repo is private but kept public-ready (history is permanent):
 uv sync                      # create .venv and install everything from uv.lock (CI: uv sync --locked)
 uv run auditor --version     # the CLI
 uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.json   # try the checker
+uv run auditor scan samples/loans/repo   # a LIVE run on my Claude Code login: ask me first
 uv run pytest                # tests (warnings are errors)
 uv run ruff check            # lint
 uv run ruff format --check   # formatting (drop --check to fix)

@@ -124,3 +124,48 @@ class CheckResult(BaseModel):
 
     kept: tuple[VerifiedFinding, ...] = ()
     dropped: tuple[DroppedFinding, ...] = ()
+
+
+class ScanStatus(StrEnum):
+    """How a scan ended (spec 005)."""
+
+    COMPLETED = "completed"
+    NO_REPORT = "no_report"
+    TURN_CAP = "turn_cap"
+    BUDGET_CAP = "budget_cap"
+    REFUSED = "refused"
+    ERROR = "error"
+
+
+class TokenUsage(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+
+class ScanResult(BaseModel):
+    """One `auditor scan`: what the checker kept and dropped, and what the run used (O1, P4)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    check: CheckResult
+    status: ScanStatus
+    status_detail: str = ""
+    model: str
+    effort: str
+    turns: int
+    duration_s: float
+    usage: TokenUsage
+    estimated_cost_usd: float | None
+    """The SDK's client-side estimate. On a Claude subscription it is not a charge."""
+    tool_calls: dict[str, int]
+    """Calls per tool, by short name (list_files, read_file, grep, report_findings)."""
+    tool_errors: int
+    """Tool results returned with is_error, including inputs the SDK rejected."""
+    report_rejections: int
+    """report_findings calls the SDK rejected because the input failed the schema."""
+    started_at: str
+    """UTC, ISO 8601."""
