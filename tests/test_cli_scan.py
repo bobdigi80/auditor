@@ -84,7 +84,7 @@ def test_the_summary_marks_the_cost_as_an_estimate(
     result = scan(monkeypatch, completed(), tmp_path)
 
     lines = result.stdout.splitlines()
-    assert lines[0] == "completed in 6 turns, 0m 00s"
+    assert lines[0] == "completed in 6 turns, 0m 04s"  # duration_ms 4,000
     assert lines[1].startswith("tokens: 59,200 in (50,000 cached), 340 out   est. cost $0.0123 (")
     assert "no charge on a subscription" in lines[1]
     assert lines[2].startswith("findings: 1 kept, 1 dropped   report: ")

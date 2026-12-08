@@ -30,7 +30,7 @@ from auditor.tools import RepoRoot
 KEY_VARIABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 """If either is set, Claude Code bills it instead of using the logged-in subscription."""
 
-_REJECTED_INPUT = "Input validation error"
+REJECTED_INPUT = "Input validation error"
 
 QueryFn = Callable[[str, ClaudeAgentOptions, AuditTools], AsyncIterator[Message]]
 """Runs the agent. Tests pass a fake that yields scripted messages and calls the tools."""
@@ -93,7 +93,7 @@ async def run_scan(
                     if isinstance(block, ToolResultBlock) and block.is_error:
                         errors += 1
                         if tool_of.get(block.tool_use_id) == "report_findings" and (
-                            _REJECTED_INPUT in _result_text(block)
+                            REJECTED_INPUT in result_text(block)
                         ):
                             rejections += 1
             elif isinstance(message, ResultMessage):
@@ -113,7 +113,10 @@ async def run_scan(
         model=settings.model,
         effort=settings.effort,
         turns=outcome.num_turns if outcome is not None else 0,
-        duration_s=round(time.monotonic() - clock, 1),
+        # The SDK's own wall time, so a replayed run reports the time the live run took.
+        duration_s=round(outcome.duration_ms / 1000, 1)
+        if outcome is not None
+        else round(time.monotonic() - clock, 1),
         usage=TokenUsage(
             input_tokens=int(usage.get("input_tokens") or 0),
             output_tokens=int(usage.get("output_tokens") or 0),
@@ -151,7 +154,7 @@ def _status(
     return ScanStatus.ERROR, detail
 
 
-def _result_text(block: ToolResultBlock) -> str:
+def result_text(block: ToolResultBlock) -> str:
     if isinstance(block.content, str):
         return block.content
     if block.content is None:
