@@ -244,6 +244,7 @@ Same command and settings.
 Run 2 also showed the checker's ±3-line window at work. Two of its findings cited a line just above where their quote starts (60 for 63, and 25 for 26), and both were kept at the right line.
 
 ## Decisions needing approval
+**Answered 2026-12-08: all recommendations accepted (deviation 1 confirmed; deviations 2-7 accepted; the three points go into the 006 spec).**
 1. **Deviation 1:** count rejected `report_findings` calls rather than individual malformed findings (the strict schema). You chose this on 2026-12-08; please confirm it for the record.
 2. **Deviations 2 to 7.** **Recommend accepting them all.** They're small, and each one either closes a gap (the second key variable, the connectors) or fills in something the spec left open (refusal's exit code, the test plugin).
 3. **For spec 006, from the runs.** These are noted here so 006's spec can decide them:

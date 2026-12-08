@@ -9,17 +9,10 @@ Updated: 2026-12-08
 - **Two approved live runs on `samples/loans/repo`,** both on Haiku: completed, 12 turns, about 25 s, estimates of $0.0066 and $0.0052. Each kept 9 findings and dropped 0. Each had 7 clear hits, but a different 7 (B01 in run 1, B07 in run 2). Both had near misses on B06 and B08, and neither flagged a decoy. The runs are in `runs/` (gitignored).
 - **Run 1 found an isolation gap (R1).** `setting_sources=[]` doesn't stop the account's claude.ai connectors loading. The fix is `strict_mcp_config=True`, `ENABLE_CLAUDEAI_MCP_SERVERS=false` and `skills=[]`, approved and verified by run 2.
 
-## Open questions / awaiting approval (in the 005 report and PR)
-1. **Confirm deviation 1:** count rejected `report_findings` calls (the strict schema), not individual malformed findings.
-2. **Accept deviations 2–7.** Recommended.
-3. **Points for 006** (recommend taking all three into the 006 spec):
-   - span-overlap matching (B08 was quoted from the `return` line, one above the key's range);
-   - whether B06's caller-side finding counts;
-   - several runs per setting, because of the variance.
-4. **Review and merge the PR.**
+## Decisions (2026-12-08)
+All recommendations in the 005 report were accepted: deviation 1 confirmed (count rejected report calls), deviations 2-7 accepted, and three points go into the 006 spec (span-overlap matching, whether B06's caller-side finding counts, several runs per setting). Ian is merging PR #5.
 
 ## Next step
-- **After the merge:** record your decisions in the 005 report (on `main`).
 - **Then draft spec 006,** the eval runner: `auditor eval` scoring precision and recall against the answer key, recordings replayed in CI, and how many live runs it uses.
   - **Recordings must be scrubbed before they're committed.** `messages.jsonl` holds the init message's absolute `cwd`, session ids and the tool, skill and plugin lists.
   - **Consider recording through the `QueryFn` seam:** replay a saved message list as a fake `query`.
