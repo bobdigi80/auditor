@@ -58,6 +58,7 @@ lines = [47, 48]
 category = "error_handling"
 severity = "medium"
 anchor = "except LoanNotFound:"
+also = [{ lines = [64, 65], anchor = "renew(conn, loan_id, today)" }]
 description = "renew() turns 'loan not found' into None; renew_all() ignores the result and counts the loan as renewed."
 
 [[bug]]

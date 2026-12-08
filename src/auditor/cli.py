@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any, NoReturn, cast
+from typing import Annotated, Any, Literal, NoReturn, cast
 
 import anyio
 import typer
@@ -12,12 +12,44 @@ from auditor import __version__
 from auditor.agent.options import Effort, ScanSettings, resolve_model
 from auditor.agent.run import QueryFn, ScanRun, api_key_variables, run_scan, sdk_query_fn
 from auditor.checker import check
+from auditor.evals.recordings import RECORDINGS_DIR
+from auditor.evals.runner import (
+    SAMPLES_DIR,
+    EvalError,
+    EvalResult,
+    RunDone,
+    available_samples,
+    run_eval,
+)
 from auditor.findings import CheckResult, ScanStatus
-from auditor.reporting import run_folder, summary_lines, write_run
+from auditor.reporting import (
+    eval_summary_lines,
+    run_folder,
+    summary_lines,
+    write_eval,
+    write_run,
+)
 from auditor.tools import RepoRoot, ToolError
 
 scan_query: QueryFn = sdk_query_fn
-"""How `scan` runs the agent. Tests replace it with a fake; nothing else should."""
+"""How `scan` and `eval --live` run the agent. Tests replace it with a fake; nothing else should."""
+
+# Options shared by scan and eval.
+ModelOption = Annotated[str, typer.Option(help="haiku, sonnet, or a full model ID.")]
+EffortOption = Annotated[Effort, typer.Option(help="How hard the model thinks.")]
+MaxTurnsOption = Annotated[int, typer.Option(min=1, help="Stop a run after this many turns.")]
+MaxBudgetOption = Annotated[
+    float,
+    typer.Option(min=0.01, help="Stop a run when the SDK's cost estimate (USD) reaches this."),
+]
+OutOption = Annotated[Path, typer.Option(help="Where run folders are written.")]
+JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+AllowKeyOption = Annotated[
+    bool,
+    typer.Option(
+        "--allow-api-key", help="Run even though an API key is set, and let it be billed."
+    ),
+]
 
 app = typer.Typer(
     help="Audit a code repository with an AI agent and report findings checked against the code.",
@@ -77,40 +109,21 @@ def verify(
 @app.command()
 def scan(
     path: Annotated[Path, typer.Argument(help="The repository to audit.")],
-    model: Annotated[str, typer.Option(help="haiku, sonnet, or a full model ID.")] = "haiku",
-    effort: Annotated[Effort, typer.Option(help="How hard the model thinks.")] = "medium",
-    max_turns: Annotated[int, typer.Option(min=1, help="Stop after this many turns.")] = 40,
-    max_budget: Annotated[
-        float,
-        typer.Option(min=0.01, help="Stop when the SDK's cost estimate (USD) reaches this."),
-    ] = 0.50,
-    out: Annotated[Path, typer.Option(help="Where run folders are written.")] = Path("runs"),
-    as_json: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
-    allow_api_key: Annotated[
-        bool,
-        typer.Option(
-            "--allow-api-key", help="Run even though an API key is set, and let it be billed."
-        ),
-    ] = False,
+    model: ModelOption = "haiku",
+    effort: EffortOption = "medium",
+    max_turns: MaxTurnsOption = 40,
+    max_budget: MaxBudgetOption = 0.50,
+    out: OutOption = Path("runs"),
+    as_json: JsonOption = False,
+    allow_api_key: AllowKeyOption = False,
 ) -> None:
     """Audit a repository with the agent, check its findings, and write a report."""
     try:
         root = RepoRoot(path)
     except ToolError as err:
         _fail(f"{err} ({path})")
-    keys = api_key_variables()
-    if keys and not allow_api_key:
-        _fail(
-            f"{', '.join(keys)} is set, so this scan would be billed to it rather than use "
-            "your Claude Code login. Unset it, or pass --allow-api-key to run anyway."
-        )
-
-    settings = ScanSettings(
-        model=resolve_model(model),
-        effort=effort,
-        max_turns=max_turns,
-        max_budget_usd=max_budget,
-    )
+    _refuse_api_key(allow_api_key)
+    settings = _settings(model, effort, max_turns, max_budget)
 
     def show_tool(name: str, args: dict[str, Any]) -> None:
         detail = args.get("path") or args.get("text") or ""
@@ -130,7 +143,7 @@ def scan(
         return await run_scan(root, settings, query=scan_query, on_tool=show_tool)
 
     run = anyio.run(go)
-    folder = run_folder(out, root.path, started)
+    folder = run_folder(out, root.path.name, started)
     write_run(folder, run.result, run.messages)
 
     result = run.result
@@ -145,6 +158,104 @@ def scan(
         raise typer.Exit(1)
     if result.status is not ScanStatus.COMPLETED:
         raise typer.Exit(2)
+
+
+@app.command("eval")
+def eval_(
+    samples: Annotated[
+        list[str] | None,
+        typer.Argument(help="Sample names under samples/, e.g. loans. Default: all of them."),
+    ] = None,
+    live: Annotated[
+        bool, typer.Option("--live", help="Run the agent (uses your Claude usage).")
+    ] = False,
+    runs: Annotated[int, typer.Option(min=1, help="Live runs per sample.")] = 3,
+    record: Annotated[
+        bool, typer.Option("--record", help="Save each live run as a recording.")
+    ] = False,
+    model: ModelOption = "haiku",
+    effort: EffortOption = "medium",
+    max_turns: MaxTurnsOption = 40,
+    max_budget: MaxBudgetOption = 0.50,
+    out: OutOption = Path("runs"),
+    as_json: JsonOption = False,
+    allow_api_key: AllowKeyOption = False,
+    samples_dir: Annotated[Path, typer.Option(help="Where the samples are.")] = SAMPLES_DIR,
+    recordings_dir: Annotated[
+        Path, typer.Option(help="Where recordings are read from and saved to.")
+    ] = RECORDINGS_DIR,
+) -> None:
+    """Score the agent against the samples' answer keys, from recordings (free) or live."""
+    if record and not live:
+        raise typer.BadParameter("only works with --live", param_hint="--record")
+    if live:
+        _refuse_api_key(allow_api_key)
+    settings = _settings(model, effort, max_turns, max_budget)
+    names = samples or available_samples(samples_dir)
+    if not names:
+        _fail(f"No samples with an answer key in {samples_dir.as_posix()}.")
+
+    started = datetime.now(UTC)
+    folder = run_folder(out, "eval", started)
+    mode: Literal["live", "replay"] = "live" if live else "replay"
+    typer.echo(f"Eval ({mode}) of {', '.join(names)} with {settings.model}...", err=True)
+
+    def show_run(done: RunDone) -> None:
+        result, score = done.run.result, done.run.score
+        precision = "n/a" if score.precision is None else f"{score.precision:.2f}"
+        typer.echo(
+            f"  {done.sample} run {done.number}/{done.total} ... {result.status}, "
+            f"recall {score.recall:.2f}, precision {precision}",
+            err=True,
+        )
+        if live:
+            write_run(folder / f"{done.sample}-{done.number}", result, done.scan.messages)
+
+    async def go() -> EvalResult:
+        return await run_eval(
+            names,
+            settings,
+            mode=mode,
+            runs=runs,
+            record=record,
+            samples_dir=samples_dir,
+            recordings_dir=recordings_dir,
+            query=scan_query,
+            on_run=show_run,
+        )
+
+    try:
+        result = anyio.run(go)
+    except EvalError as err:
+        _fail(str(err))
+    write_eval(folder, result)
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+    else:
+        for line in eval_summary_lines(result):
+            typer.echo(line)
+        typer.echo(f"report: {(folder / 'eval.md').as_posix()}")
+    failed = any(sample.problem for sample in result.samples) or any(
+        run.result.status is ScanStatus.ERROR for sample in result.samples for run in sample.runs
+    )
+    if failed:
+        raise typer.Exit(1)
+
+
+def _settings(model: str, effort: Effort, max_turns: int, max_budget: float) -> ScanSettings:
+    return ScanSettings(
+        model=resolve_model(model), effort=effort, max_turns=max_turns, max_budget_usd=max_budget
+    )
+
+
+def _refuse_api_key(allowed: bool) -> None:
+    keys = api_key_variables()
+    if keys and not allowed:
+        _fail(
+            f"{', '.join(keys)} is set, so this run would be billed to it rather than use "
+            "your Claude Code login. Unset it, or pass --allow-api-key to run anyway."
+        )
 
 
 def _describe(result: CheckResult) -> list[str]:

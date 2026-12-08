@@ -150,6 +150,12 @@ def _locate(
     )
 
 
+def evidence_line_count(evidence: str) -> int:
+    """How many code lines a quote covers, counted as the checker matches it (blank edges
+    ignored). The eval uses it to find a kept finding's span (spec 006)."""
+    return max(1, len(_normalised_evidence(evidence)))
+
+
 def _normalised_evidence(evidence: str) -> list[str]:
     lines = [normalise(line) for line in split_lines(evidence)]
     while lines and not lines[0]:

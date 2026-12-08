@@ -14,13 +14,27 @@ from pathlib import Path
 import pytest
 
 from auditor.checker import normalise, verify
-from auditor.evals.answer_key import AnswerKey, Decoy, PlantedBug, load_answer_key, sample_paths
+from auditor.evals.answer_key import (
+    AnswerKey,
+    Decoy,
+    Location,
+    PlantedBug,
+    load_answer_key,
+    sample_paths,
+)
 from auditor.findings import Category, Finding, Severity
 from auditor.tools import RepoRoot, ToolError, grep, list_files, load_text_lines, read_file
 
 SAMPLE = sample_paths(Path(__file__).resolve().parents[1] / "samples" / "loans")
 KEY = load_answer_key(SAMPLE.key)
 ENTRIES = [*KEY.bugs, *KEY.decoys]
+# Every place an entry can be reported: its own range, then each `also` range (spec 006).
+PLACES = [(entry, place) for entry in ENTRIES for place in entry.locations]
+PLACE_IDS = [
+    entry.id if n == 0 else f"{entry.id}-also{n}"
+    for entry in ENTRIES
+    for n in range(len(entry.locations))
+]
 
 # Words that would tell the agent where to look. Matched case-insensitively anywhere,
 # so "debug" counts too.
@@ -40,31 +54,31 @@ def test_the_key_has_ten_bugs_across_every_category_and_three_decoys() -> None:
     assert len(KEY.decoys) == 3
 
 
-@pytest.mark.parametrize("entry", ENTRIES, ids=[entry.id for entry in ENTRIES])
+@pytest.mark.parametrize(("entry", "place"), PLACES, ids=PLACE_IDS)
 def test_each_anchor_is_on_the_first_line_of_its_range(
-    root: RepoRoot, entry: PlantedBug | Decoy
+    root: RepoRoot, entry: PlantedBug | Decoy, place: Location
 ) -> None:
     # The first line, not anywhere in the range: a one-line shift inside a multi-line range
     # would otherwise go unnoticed (found by breaking the sample on purpose).
     lines = load_text_lines(root, entry.file).lines
-    assert entry.end <= len(lines), f"{entry.id}: range ends past the end of {entry.file}"
-    assert normalise(entry.anchor) in normalise(lines[entry.start - 1]), (
-        f"{entry.id}: anchor {entry.anchor!r} isn't on line {entry.start} of {entry.file}. "
+    assert place.end <= len(lines), f"{entry.id}: range ends past the end of {entry.file}"
+    assert normalise(place.anchor) in normalise(lines[place.start - 1]), (
+        f"{entry.id}: anchor {place.anchor!r} isn't on line {place.start} of {entry.file}. "
         "Did the sample change? Update the key with it."
     )
 
 
-@pytest.mark.parametrize("entry", ENTRIES, ids=[entry.id for entry in ENTRIES])
+@pytest.mark.parametrize(("entry", "place"), PLACES, ids=PLACE_IDS)
 def test_the_checker_keeps_a_finding_quoting_each_anchor(
-    root: RepoRoot, entry: PlantedBug | Decoy
+    root: RepoRoot, entry: PlantedBug | Decoy, place: Location
 ) -> None:
     finding = Finding(
         file=entry.file,
-        line=entry.start,
+        line=place.start,
         category=entry.category if isinstance(entry, PlantedBug) else Category.BUG,
         severity=Severity.LOW,
         title=f"Key entry {entry.id}",
-        evidence=entry.anchor,
+        evidence=place.anchor,
         explanation=entry.description,
         suggested_fix="n/a",
     )

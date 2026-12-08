@@ -1,0 +1,75 @@
+{
+  "loans/claude-haiku-5-5-20261208-2214-1.json": {
+    "status": "completed",
+    "recall": 0.8,
+    "precision": 1.0,
+    "bugs_hit": [
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "outcomes": {
+      "hit": 8,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 0
+    },
+    "invented_dropped": 0
+  },
+  "loans/claude-haiku-5-5-20261208-2215-1.json": {
+    "status": "completed",
+    "recall": 0.8,
+    "precision": 1.0,
+    "bugs_hit": [
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09"
+    ],
+    "decoys_hit": [],
+    "outcomes": {
+      "hit": 8,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 0
+    },
+    "invented_dropped": 1
+  },
+  "loans/claude-haiku-5-5-20261208-2215-2.json": {
+    "status": "completed",
+    "recall": 0.9,
+    "precision": 1.0,
+    "bugs_hit": [
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "outcomes": {
+      "hit": 9,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 0
+    },
+    "invented_dropped": 0
+  }
+}

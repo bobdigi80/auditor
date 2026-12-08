@@ -67,6 +67,8 @@ uv sync                      # create .venv and install everything from uv.lock 
 uv run auditor --version     # the CLI
 uv run auditor verify examples/verify-demo/repo examples/verify-demo/findings.json   # try the checker
 uv run auditor scan samples/loans/repo   # a LIVE run on my Claude Code login: ask me first
+uv run auditor eval                     # replay committed recordings and score them: free
+uv run auditor eval loans --live --runs 3 --record   # LIVE: ask me first
 uv run pytest                # tests (warnings are errors)
 uv run ruff check            # lint
 uv run ruff format --check   # formatting (drop --check to fix)

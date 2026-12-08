@@ -53,6 +53,7 @@ async def test_a_completed_run_is_checked_and_totalled(root: RepoRoot) -> None:
         DropReason.INVALID,
     ]
     assert (result.model, result.effort, result.turns) == ("claude-test-1", "low", 6)
+    assert result.duration_s == 4.0  # the SDK's duration_ms, so replays report the live time
     assert result.estimated_cost_usd == 0.0123
     assert result.usage.input_tokens == 1_200
     assert result.usage.output_tokens == 340

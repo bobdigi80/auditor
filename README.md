@@ -2,7 +2,7 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), and the agent with `auditor scan` (005). The eval runner arrives in spec 006. See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), and the eval runner, `auditor eval` (006). See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
@@ -38,8 +38,17 @@ Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`
 
 **Authentication.** The scan runs on the [Claude Agent SDK](https://docs.claude.com/en/docs/agent-sdk/overview), which authenticates however your local Claude Code is set up. If you run this yourself, use an Anthropic API key, as Anthropic's terms for SDK-based tools ask. Because a key in the environment would be billed, `auditor scan` stops if `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, unless you pass `--allow-api-key`. The `--max-budget` cap applies to the SDK's cost estimate and can be overshot by about one turn.
 
+## Measure it: `auditor eval`
+```
+uv run auditor eval                                   # replay committed recordings: free
+uv run auditor eval loans --live --runs 3 --record    # LIVE: 3 scans, saved as recordings
+```
+The eval scores the findings the checker kept against each sample's answer key: recall (planted bugs found), precision (against the key: decoys, near misses and unlisted findings count against it), decoys flagged, invented findings the checker dropped, and how often the model chose the key's category. A finding counts when its quote overlaps a planted bug's lines. Over several runs it reports the spread and, for each bug, "found in k of N runs", because the same agent finds different bugs from run to run.
+
+Replaying is the default. A recording is a scrubbed copy of a live run (no paths, ids or thinking); replay runs the real tools again and fails if the sample, the tools or the prompt have changed since, so the recording can't silently measure a different agent. CI replays every committed recording and pins its scores. Each eval writes `runs/<UTC yyyymmdd-HHMM>-eval/` with `eval.json` and `eval.md`, which lists every near miss and unlisted finding for review.
+
 ## Sample repos
-`samples/loans/repo/` is a small lending-library service with 10 deliberately planted bugs and 3 decoys (code that looks wrong but isn't). Its answer key, `samples/loans/answer_key.toml`, sits beside the repo rather than inside it, so the agent's sandboxed tools can't read it. The tests check that the key still points at the right lines, and that the sample's own test suite passes despite the bugs.
+`samples/loans/repo/` is a small lending-library service with 10 deliberately planted bugs and 3 decoys (code that looks wrong but isn't). Its answer key, `samples/loans/answer_key.toml`, sits beside the repo rather than inside it, so the agent's sandboxed tools can't read it. A bug may list `also` locations where reporting it is just as correct (B06 shows up in its caller). The tests check that the key still points at the right lines, and that the sample's own test suite passes despite the bugs.
 
 ## Checks
 ```
