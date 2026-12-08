@@ -1,12 +1,40 @@
-"""A small fake repository, built fresh in pytest's tmp_path for each test."""
+"""Shared fixtures: a small fake repository, and the guard that keeps tests off the real model."""
 
+from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any, NoReturn
 
+import claude_agent_sdk
 import pytest
 
+import auditor.agent.run
 from auditor.tools import RepoRoot
 
 LONG_FILE_LINES = 1_200
+
+REAL_QUERY_CALLED = "A test reached the Claude Agent SDK's real query()"
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    """Async tests (`@pytest.mark.anyio`) run on asyncio, the loop the SDK uses."""
+    return "asyncio"
+
+
+@pytest.fixture(autouse=True)
+def no_real_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail any test that would start Claude Code or reach the network (ADR-006, spec 005)."""
+
+    def refuse(*args: Any, **kwargs: Any) -> NoReturn:
+        pytest.fail(REAL_QUERY_CALLED)
+
+    async def refuse_async(*args: Any, **kwargs: Any) -> AsyncIterator[Any]:
+        refuse()
+        yield  # pragma: no cover - makes this an async generator, like the real one
+
+    monkeypatch.setattr(claude_agent_sdk, "query", refuse_async)
+    monkeypatch.setattr(auditor.agent.run, "sdk_query", refuse_async)
+    monkeypatch.setattr(claude_agent_sdk, "ClaudeSDKClient", refuse)
 
 
 def _write(path: Path, content: str | bytes) -> None:
