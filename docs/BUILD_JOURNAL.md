@@ -96,3 +96,21 @@ Spec 005 was drafted around the paid Claude API: Haiku at $0.10 per million inpu
 **A surprise from reading the SDK's source rather than its docs:** it validates every tool call's arguments against the tool's JSON schema before my handler runs. One bad finding rejects the whole report, and the model tries again. That's good for the model, but it means I can't count malformed findings one by one, as spec 003 was designed to. I'll count rejected reports instead.
 
 **Blog angle:** "running an agent on a subscription". What changes when the meter is your usage allowance rather than a bill, and why `setting_sources=[]` matters: without it, my own CLAUDE.md and hooks would have quietly joined every scan.
+
+## 2026-12-08: Spec 005 built, and the agent's first live runs
+
+The agent ran for real today. One command, `auditor scan samples/loans/repo`, on Haiku through my Claude Code login: 12 turns, 26 seconds, about 45,000 input tokens (most of them cached) and an estimated $0.0066 that I wasn't charged. It listed the files, read all nine of them once, and handed in 9 findings. The checker kept all 9. Every quote was exact, which is either good news about the model or a sign the checker has an easy job on code this small.
+
+Against the answer key, by eye: 7 clear hits, 2 near misses, 1 miss, and none of the three decoys flagged. The near misses are the interesting ones:
+- **One I'd predicted in the 004 report.** The bug in `renew` turns a "not found" into `None`, and the model reported it from the caller's side instead: `renew_all` counts loans that weren't renewed. That's a fair description of the same problem, on a different line, in a different category. The eval will have to decide whether it counts.
+- **One that taught me something about scoring.** The dead code is the check after a `return`. The model quoted the `return` line and the two dead lines after it, so its finding starts one line above the answer key's range. Matching by "where the quote starts" calls that a miss; matching by "does the quote overlap the range" calls it a hit. Spec 006 needs the second.
+
+**The surprise was in the first message, not the findings.** The SDK's init message lists what the session loaded, and alongside our four tools were two of my claude.ai connectors (Claude Docs and Spotify). I'd set `setting_sources=[]` precisely so a scan wouldn't inherit how I use Claude Code, but connectors come from the account, not from settings files. Nothing could have used them: the model's tool list was exactly our four, and anything else is denied without asking. It still broke a promise the spec made. Two more options fixed it (`strict_mcp_config=True` and an environment variable that turns off claude.ai connectors), and a second run confirmed only our server loads.
+
+**The second run found a different set of bugs.** It caught the file that's never closed if a write fails, which the first run missed, and missed the off-by-one in the fine calculation, which the first run caught. Seven hits both times, but not the same seven. One run is an anecdote, so 006 and 008 will need several runs per setting.
+
+**Testing an agent without calling the model** turned out to be pleasant: the fake is a little async generator that yields the SDK's own message objects and calls the real tool handlers. Breaking the code 16 ways caught 15. The one that slipped through made no difference to behaviour, so no test could catch it. And there's a fixture on every test that fails if anything reaches the real SDK, so CI can never quietly start Claude Code.
+
+**Blog angle:** "read the first message". The findings looked perfect; the isolation bug was only visible in the session metadata the SDK hands back before the model says a word. Logging everything (`messages.jsonl`) and actually reading it on the first run caught what 253 tests couldn't, because the tests can only check what I thought to fake.
+
+**Blog angle:** "same model, same prompt, different bugs". Two identical runs, seven hits each, a different seven.
