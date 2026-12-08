@@ -108,6 +108,7 @@ Checked against `REVIEW_CHECKLIST.md`:
   - The first runner only reported progress after a whole sample had finished, not after each run. I spotted it in review, and fixed it before any test pinned it.
   - The first scorer passed a dict of shared fields with pyright suppressions on every line; it's now a small typed helper.
   - Twice, heredoc escaping broke generated test code. The handoff's gotcha stands.
+  - **CI caught one test that only passed locally.** On Linux, typer colours its usage-error panel, so `"--record" in result.output` failed. The test now strips the styling with `click.unstyle`, and I checked it passes with `FORCE_COLOR=1`.
 - **P2:** no test reaches the SDK. Replay tests use a `refuse_agent` stand-in that fails the test if it's called.
 - **P3:** only checker-kept findings are scored. The checker still validates and verifies everything first.
 - **P4, O1:** each run's tokens, estimated cost, turns and duration go into `eval.json`, and the summary sums them, labelled as an estimate.

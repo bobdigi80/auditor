@@ -39,4 +39,5 @@ Updated: 2026-12-08 (late)
 - **Read the init `SystemMessage` after any change to the options.**
 - **Windows needs Developer Mode for symlinks,** so those tests skip locally.
 - **The CRLF warnings on commit are harmless.**
+- **Typer colours its error panels in CI** (not locally). Compare CLI error output through `click.unstyle(...)`.
 - **The SDK checks every tool call's input against its JSON schema** before our handler runs. A malformed report is rejected whole, and replay relies on the "Input validation error" text.
