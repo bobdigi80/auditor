@@ -135,3 +135,39 @@ Breaking the code on purpose: 22 ways, all 22 caught.
 **Blog angle:** "most of an eval is deciding what a hit is". Two near misses from the first live runs turned into two scoring rules, written down before the numbers could be tuned to look good.
 
 **Blog angle:** "3 out of 3, or 0 out of 3". Per-bug hit rates beat averages on small benchmarks.
+
+## 2026-12-08: What have I actually built, and could I point it at real code?
+
+At the end of the day I asked myself what this is, in a few lines. `auditor` points Claude at a repository and gets back findings I can trust are grounded in the code. The agent can only read: three tools that can't leave the folder it's given, on my own Claude Code login, cut off from my settings and connectors. A plain checker keeps a finding only if its quote is really at the line it cites. The eval scores the whole thing against a sample with planted bugs and a hidden answer key, and CI replays recorded runs for free. Today Haiku finds about 83% of the planted bugs with no false positives.
+
+**The sorts of things it finds, so far.** Across five live runs on the loans sample, it reliably catches the textbook problems:
+- SQL built with an f-string from user input;
+- passwords hashed with unsalted MD5;
+- a bare `except:` that logs a warning and still reports success;
+- a file opened without `with`, so it leaks when a write fails;
+- a check that can never run because it sits after a `return`;
+- a mutable default argument shared between objects;
+- tests that can't fail: one with no assertion, one asserting a list `is not None`.
+
+It also spots consequences, not just patterns. It found the "not found becomes None" bug where it bites, in the caller that counts loans as renewed when they weren't.
+
+**What it misses** is the quiet logic error. The fine calculation that's a day short has been found once in five runs. Nothing about that line looks wrong unless you work out what the number should be. And none of the three decoys has fooled it yet. The allow-listed `ORDER BY`, the narrowly caught migration error and the constant that holds a header name rather than a key have all been left alone.
+
+**Could I use it on a legacy .NET codebase?** Probably, with caveats:
+- **It already runs on C#.** The tools only list, read and search text. What I don't have yet is evidence it's any good there. That's what spec 007, a C# sample, is for.
+- **What I'd expect it to find in old .NET** (a guess until 007 measures it):
+  - SQL concatenated into `SqlCommand` text;
+  - MD5 or SHA1 password hashes;
+  - empty `catch` blocks;
+  - `SqlConnection`s and streams that are never disposed;
+  - hard-coded connection strings;
+  - `BinaryFormatter` deserialisation;
+  - certificate validation switched off.
+
+  The textbook kind, in other words, which is most of what a legacy codebase's security debt looks like. The subtle, domain-specific bugs are exactly what it misses today, so 007 should include some.
+- **Size is the real limit.** It's tuned for small repos: 40 turns and 400 lines per read. A big solution would have to be scanned a project at a time, or it needs a spec for splitting the work.
+- **It finds; it doesn't fix.** Each finding comes with a suggested fix in prose. Turning that into a patch that the tests prove is on the backlog, and it needs a sandbox first.
+- **Verified isn't the same as true.** The checker proves the quote exists, not that the problem is real. For security work I'd still triage every finding. The point is that nothing invented reaches the report.
+- **Not on work code without checking first.** Scanning my employer's code would send it to Claude on my personal subscription. That's a question for their AI and data policy, or a company account, not something to try quietly. Any such runs stay out of this repo.
+
+**Blog angle:** "what an AI code auditor actually finds". It catches the textbook problems reliably, misses the quiet logic error, and hasn't been fooled by a decoy, with real examples from each. That's a useful, honest picture of where an LLM reviewer helps and where you still need a human.
