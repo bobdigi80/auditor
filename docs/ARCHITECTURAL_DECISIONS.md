@@ -104,3 +104,18 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - The SDK owns the loop: caps can overshoot by a turn, context handling is the SDK's, and "cost" is an estimate. The hand-written loop (ADR-003's learning goal) moves to PLAN "Later / maybe"; the old spec 009 (rebuild on the SDK and compare) is now spec 005.
   - The SDK validates each tool call's input against the tool's JSON schema before our handler runs, so a malformed `report_findings` call is rejected whole and the model resubmits. Scans count rejected report calls rather than individual malformed findings (spec 005 report, deviation 1).
   - Unchanged: the sandboxed read-only tools (ADR-004), verified evidence (ADR-005, ADR-008) and tests that never call a model (ADR-006). The SDK version is pinned in `uv.lock` and its use is kept to `agent/options.py`, `agent/run.py` and `agent/tools.py`.
+
+## ADR-011: How the eval matches findings to an answer key
+- Date: 2026-12-08
+- Status: Accepted. Extends ADR-009 (the key format gains `also`).
+- Context: Every number `auditor eval` reports depends on when a finding counts as finding a planted bug. Spec 005's live runs showed two cases the obvious rule gets wrong: B08 was quoted from the `return` one line above the dead code, and B06 was reported where its effect shows, in the caller.
+- Options considered: match on the cited line, or on where the checker found the quote; on the quote's first line, or on its whole span; require the category to match, or not; widen ranges, add alternative locations, or accept misses; count unlisted findings and duplicates against precision, or not.
+- Decision:
+  - Only findings the checker kept are scored. A finding's **span** runs from `matched_line` (where the checker found the quote) over the quote's lines.
+  - A finding is **at** an entry when the file matches and its span overlaps the entry's range or any of its `also` ranges. If it's at several, the largest overlap wins, and a tie goes to the range that starts first.
+  - Outcomes: `hit` (the first finding at a bug), `duplicate` (a later one at the same bug; counted neither way), `decoy`, `near_miss` (at no entry, but within the checker's `WINDOW` of 3 lines of a bug), `unlisted`. Decoys, near misses and unlisted findings are all false positives; near misses and unlisted ones are listed in `eval.md` for review.
+  - Category is recorded, not required. Category agreement (hits in the key's category / hits) is reported separately.
+  - `recall` = bugs hit / bugs; `precision` = hits / (hits + decoys + near misses + unlisted), or none when nothing was kept.
+  - A planted bug may list `also` locations in its own file, each with a first-line anchor, under the same no-overlap rule as entries. B06 has `also = [64, 65]`.
+  - Recordings are replayed through the real tools; one made with different prompts or tools (`agent_hash`), or whose tool outputs no longer match, is stale and fails.
+- Consequences: The rules live in `evals/score.py`, and `tests/snapshots/recordings.scores.json` pins what every committed recording scores, so a change to them shows up as a diff. Changing them needs a spec and a new ADR. Unplanted real problems count against precision until an approved key change lists them.

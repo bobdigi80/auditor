@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), and the agent with `scan` (005). The eval runner (006) is still target design. Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), and the eval runner with `eval` (006). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,7 +9,7 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005); `eval` (006)
+  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006)
   tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(text): literal search
@@ -20,13 +20,14 @@ auditor/                 (Python package, src layout: src/auditor/)
     options.py           ScanSettings, resolve_model, build_options (the isolation rules)
     prompts.py           SYSTEM_PROMPT and USER_PROMPT
     run.py               run_scan(root, settings, query=...) -> ScanRun; the QueryFn seam
-  reporting.py           run_folder, write_run, summary_lines, render_report        005 (built)
-  evals/                 evaluation harness                                               004, 006
-    answer_key.py        AnswerKey, PlantedBug, Decoy; load_answer_key (TOML)       004 (built)
-    score.py             match findings to planted bugs; precision, recall
-    recordings.py        record live responses; replay them in tests and CI
+  reporting.py           run files (005); write_eval, eval_summary_lines, render_eval (006)
+  evals/                 evaluation harness                                          004, 006 (built)
+    answer_key.py        AnswerKey, PlantedBug (with `also`), Decoy, Location; load_answer_key
+    score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
+    recordings.py        Recording; from_messages (scrubbed), save, load, replay_query, agent_hash
+    runner.py            run_eval(samples, settings, mode=replay|live, runs, record) -> EvalResult
 samples/<name>/          repo/ (the scanned root) + answer_key.toml beside it      004 (loans), 007
-tests/                   pytest; tests/recordings/ holds recorded model responses         001+
+tests/                   pytest; tests/recordings/<sample>/ holds committed recordings  001+
 ```
 
 ### Data flow: `auditor scan <path>`
@@ -36,14 +37,18 @@ tests/                   pytest; tests/recordings/ holds recorded model response
 4. From the final `ResultMessage`: status, turns, token usage and the estimated cost. `checker.check` then validates each raw finding against `Finding` (invalid ones dropped, never repaired) and verifies its quote, even when a cap ended the run.
 5. The CLI writes `result.json`, `report.md` and `messages.jsonl` to `runs/<UTC yyyymmdd-HHMM>-<folder>/`, prints the summary and exits 0 (completed), 2 (cap, refusal or no report) or 1 (error).
 
-### Data flow: `auditor eval`
-For each sample repo: run the scan (live, or replaying recordings), match kept findings to the answer key by file, line range and category, then report precision, recall, invented findings dropped by the checker, tokens, cost and time.
+### Data flow: `auditor eval` (built, 006)
+1. Each named sample (default: every `samples/<name>/` with an `answer_key.toml`) is checked and its key loaded before anything runs.
+2. **Replay** (the default, free): every recording under `tests/recordings/<sample>/` made with the requested model and effort is played back through `run_scan` with `replay_query`. The real tool handlers run again and must give the recorded outputs, and the recording's `agent_hash` must match the current prompts and tools; otherwise it's stale and the sample reports a problem.
+3. **Live** (`--live`, uses Claude; the API-key guard applies): `run_scan` N times (`--runs`, default 3). With `--record`, each run is scrubbed into a recording and saved.
+4. Each run's kept findings are scored against the key (ADR-011), and the runs of a sample are summarised: recall and precision (mean, low, high), per-bug and per-decoy "k of N", category agreement, checker drops, tokens, estimated cost and time.
+5. The CLI writes `runs/<UTC yyyymmdd-HHMM>-eval/` (`eval.json`, `eval.md`, and each live run's scan files in `<sample>-<n>/`), prints the summary, and exits 1 if any sample had a problem (no recordings, stale, unsaved) or a run ended in `error`.
 
 ## Data model (Finding and CheckResult built, 003)
 - **Finding**: `file` (repo-relative path), `line` (1-based, strict integer), `category` (bug, security, error_handling, resource_leak, dead_code, test_gap), `severity` (low, medium, high), `title` (one line), `evidence` (exact quote, at most 20 lines), `explanation`, `suggested_fix`. Frozen; unknown fields rejected. Its JSON schema is snapshotted in `tests/snapshots/finding.schema.json` and becomes the `report_findings` tool schema in 005.
 - **CheckResult**: `kept` (`VerifiedFinding`: the finding, normalised `file`, `matched_line`) and `dropped` (`DroppedFinding`: `index`, `reason`, `detail`, the finding or None if invalid). Reasons: invalid, file_rejected, line_out_of_range, evidence_too_short, evidence_not_found, duplicate.
 - **ScanResult** (built, 005): `check` (the CheckResult), `status` (`ScanStatus`: completed, no_report, turn_cap, budget_cap, refused, error) and `status_detail`, `model`, `effort`, `turns`, `duration_s`, `usage` (`TokenUsage`: input, output, cache-read, cache-write), `estimated_cost_usd` (the SDK's estimate, not a charge on a subscription), `tool_calls` (per tool), `tool_errors`, `report_rejections`, `started_at` (UTC ISO 8601).
-- **AnswerKey** (built, 004): `sample`, `language`, `bugs` (`PlantedBug`: `id` B01.., `file`, `lines` (inclusive range), `anchor`, `category`, `severity`, `description`) and `decoys` (`Decoy`: the same without category and severity). In TOML they are `[[bug]]` and `[[decoy]]` tables. Ids are unique and entries in the same file may not overlap. See "Sample repos" below and ADR-009.
+- **AnswerKey** (built, 004; `also` 006): `sample`, `language`, `bugs` (`PlantedBug`: `id` B01.., `file`, `lines` (inclusive range), `anchor`, `category`, `severity`, `description`, `also` (alternative `Location`s in the same file, each `lines` + `anchor`)) and `decoys` (`Decoy`: the same without category and severity). In TOML they are `[[bug]]` and `[[decoy]]` tables. Ids are unique and entries in the same file may not overlap. See "Sample repos" below and ADR-009.
 
 ## External dependencies
 - **Claude, through the Claude Agent SDK** (`claude-agent-sdk`, MIT; ADR-010). The SDK runs its bundled Claude Code CLI as a subprocess, authenticated by the local Claude Code login. It's the only external service, used only by `scan` and live `eval` runs, never in tests or CI.
@@ -101,3 +106,10 @@ For each sample repo: run the scan (live, or replaying recordings), match kept f
 - **Prompts:** no paths and nothing about samples, planted bugs or answer keys; tests check the prompt, the first message and the tool descriptions.
 - **Statuses** from the final `ResultMessage`: `stop_reason == "refusal"` gives refused; `error_max_turns` turn_cap; `error_max_budget_usd` budget_cap; `success` with a report completed, without no_report; anything else, or no result at all, error with a one-line detail. The SDK raises after yielding an error result; `run_scan` keeps the result.
 - **Testing seam:** `QueryFn = (prompt, options, tools) -> AsyncIterator[Message]`. Tests pass `tests/agent/fakes.py:FakeQuery`, which yields the SDK's own message dataclasses and calls the real handlers; the CLI's `scan_query` is monkeypatched. An autouse fixture fails any test that reaches the SDK's real `query`.
+
+## Eval (built, 006)
+- **Matching (ADR-011):** a kept finding's span is `matched_line` over its quote's lines (`checker.evidence_line_count`). It's at an entry when the file matches and the span overlaps the entry's range or an `also` range; the largest overlap wins, ties to the earlier range. Outcomes are hit, duplicate, decoy, near_miss (within `WINDOW` of a bug) and unlisted; only hits count for recall, and decoys, near misses and unlisted findings count against precision. Category is recorded, not required.
+- **Models:** `RunScore` (scored findings, bugs and decoys hit, outcome counts, recall, precision, category agreement, checker drops by reason, invented drops), `SampleSummary` (spreads, per-bug and per-decoy counts, statuses, total usage and estimated cost, mean duration), `EvalRun`, `SampleEval` (with a `problem`), `EvalResult`.
+- **Recordings:** `Recording` = `meta` (sample, model, effort, caps, `recorded_at`, auditor / SDK / Claude Code versions, `agent_hash`), `events` (`text`, `tool_use` with the short tool name, `tool_result`) and the final `result`. Saving drops system messages, rate-limit events, thinking and ids, and refuses any string that looks like a local path (drive letter, UNC, home directory, the sample's absolute path). Files are `tests/recordings/<sample>/<model>-<UTC yyyymmdd-HHMM>-<n>.json`.
+- **Replay:** `replay_query` yields the recorded messages as SDK dataclasses and re-runs each tool call through the real handler (except calls the SDK rejected live), raising `RecordingStale` on any difference.
+- **CI:** `tests/test_committed_recordings.py` replays every committed recording, checks it for local paths, and compares the scores to `tests/snapshots/recordings.scores.json` (regenerate with `UPDATE_SNAPSHOTS=1`).
