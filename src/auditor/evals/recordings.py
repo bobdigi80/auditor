@@ -187,14 +187,14 @@ def from_messages(
         events=tuple(events),
         result=result,
     )
-    _refuse_local_paths(recording, root)
+    refuse_local_paths(recording, root)
     return recording
 
 
 _LOCAL_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[^\\\s]")
 
 
-def _refuse_local_paths(recording: Recording, root: RepoRoot) -> None:
+def refuse_local_paths(recording: Recording, root: RepoRoot) -> None:
     forbidden = {str(root.path), root.path.as_posix(), str(Path.home()), Path.home().as_posix()}
     for text in _strings(recording.model_dump(mode="json")):
         if _LOCAL_PATH.search(text) or any(path in text for path in forbidden):
