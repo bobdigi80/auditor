@@ -19,7 +19,7 @@ The matching rules are ADR-011. They take in all three points carried over from 
 
 There are 324 tests now (71 new). None starts Claude Code. Breaking the code on purpose 22 ways, all 22 were caught.
 
-**What's left is the live recording run, which needs your approval:** three Haiku runs of `loans`. Until it happens, nothing is committed under `tests/recordings/`, and the pinned snapshot is empty.
+**The live recording run (approved):** three Haiku runs of `loans`. Recall averaged **0.83** (0.80–0.90), precision was **1.00** in every run, no decoys were flagged, and the estimate was $0.0154 for all three. The three recordings are committed, and a free replay reproduces those numbers exactly. CI now pins them.
 
 ## Added
 - **`src/auditor/evals/score.py`:**
@@ -89,11 +89,11 @@ There are 324 tests now (71 new). None starts Claude Code. Breaking the code on 
   - exit 1: `test_a_replay_with_no_recordings_exits_1`, `test_a_replay_only_uses_recordings_of_that_model`, `test_an_sdk_error_exits_1` and `test_an_unknown_sample_exits_1`;
   - `--record` without `--live` exits 2: `test_record_needs_live`;
   - the key guard stops `--live`: `test_a_set_key_stops_a_live_eval`.
-- [ ] **The committed recordings are scored in CI.** The test and snapshot exist, but they're empty until the live run.
+- [x] **The committed recordings are scored in CI.** `test_committed_recordings_score_as_pinned` replays the three recordings, and `tests/snapshots/recordings.scores.json` pins their recall, precision, bugs, decoys, outcomes and invented drops. Each recording also passes `test_a_committed_recording_holds_no_local_path`.
 - [x] **No test starts Claude Code.** The 005 `no_real_model` guard is still on, and the replay tests use an agent that fails if it's ever called.
 - [x] **The docs:** ADR-011 (which also records the `also` extension of ADR-009), the architecture doc, the README and CLAUDE.md.
-- [x] **All checks pass locally:** ruff check, ruff format --check, pyright strict (0 errors) and pytest (324 passed, 6 skipped: the 5 Windows symlink tests, plus the per-recording path check, which has nothing to check yet). CI runs on the PR.
-- [ ] **The live recording run is reported.** It's waiting for approval.
+- [x] **All checks pass locally:** ruff check, ruff format --check, pyright strict (0 errors) and pytest (327 passed, 5 skipped: the Windows symlink tests). CI runs on the PR.
+- [x] **The live recording run is reported:** see "Live run" below.
 
 ## Review findings
 Checked against `REVIEW_CHECKLIST.md`:
@@ -128,23 +128,65 @@ Checked against `REVIEW_CHECKLIST.md`:
 - **A tiny sample.** One hit moves recall by 0.10. Read the "k of N" table rather than the means.
 - **Precision against the key is strict.** A real but unplanted problem counts as a false positive until I approve adding it to the key. `eval.md` lists every unlisted finding, so they're easy to review.
 
-## Live run (waiting for approval)
+## Live run (approved and run 2026-12-08)
 **The command:**
 ```
 uv run auditor eval loans --live --runs 3 --record
 ```
-It runs on Haiku 5.5 at effort `medium`, with no key variables set (the guard checks).
+It ran on Haiku 5.5 at effort `medium`, through my Claude Code login (Claude Code 2.1.332, SDK 0.2.189), with no key variables set. Exit 0.
 
-**The cost:** no money. From the 005 runs, I expect about $0.006 per run on the SDK's estimate, so about $0.02 and 1.5 minutes for all three. That's a small slice of a Pro usage window.
+**The summary:**
+```
+loans  3 runs (live, claude-haiku-5-5, medium)
+  recall     0.83  (0.80-0.90)    precision  1.00  (1.00-1.00)
+  decoys hit 0     invented dropped 1    category agreement 0.92
+  tokens 107,416 in, 13,635 out   est. cost $0.0154 (estimate; no charge on a subscription)
+```
 
-**Afterwards:**
-- commit the three recordings under `tests/recordings/loans/`, after checking them;
-- regenerate `tests/snapshots/recordings.scores.json`;
-- report the per-run and aggregate numbers, the "k of N" table, and every unlisted finding for your review.
+**The runs:**
+
+| Run | Status | Recall | Precision | Hits | Invented dropped | Turns | Duration | Est. cost |
+|---|---|---|---|---|---|---|---|---|
+| 1 | completed | 0.80 | 1.00 | 8 | 0 | 11 | 21.7 s | $0.0051 |
+| 2 | completed | 0.80 | 1.00 | 8 | 1 | 12 | 21.2 s | $0.0051 |
+| 3 | completed | 0.90 | 1.00 | 9 | 0 | 12 | 22.7 s | $0.0052 |
+
+**Found in k of 3 runs:**
+
+| Bug | Found | |
+|---|---|---|
+| B01 fine off-by-one | **0 of 3** | Found in 1 of the 5 runs so far (005 run 1) |
+| B02 mutable default | 2 of 3 | |
+| B03 SQL injection | 3 of 3 | |
+| B04 unsalted MD5 | 3 of 3 | |
+| B05 bare except | 3 of 3 | |
+| B06 not-found turned into None | 3 of 3 | Every time at the caller (lines 63–65), through `also`. Filed as `bug` twice and `error_handling` once. |
+| B07 file not closed | 3 of 3 | |
+| B08 check after `return` | 3 of 3 | Every time quoted from line 103, so the span rule turns the 005 near miss into a hit |
+| B09 test with no assertion | 3 of 3 | |
+| B10 `is not None` on a list | 2 of 3 | See below |
+| Decoys D01–D03 | 0 of 3 each | |
+
+**Nothing to review:** no near misses, no unlisted findings, and no decoys. Every finding the checker kept was a planted bug.
+
+**The one invented drop is the interesting one.** In run 2, the model described B10 correctly ("placeholder assertion in search test cannot fail meaningfully"), but cited `loans/catalogue.py` line 25 instead of `tests/test_catalogue.py`. The quote wasn't there, so the checker dropped it as `evidence_not_found`. That was the right call for a finding that points at the wrong file, and it's the only reason run 2 missed B10. It's the clearest example so far of the checker costing recall to protect precision. It's also a case for 008's checker-feedback experiment: told "not found in that file", the model could plausibly fix the path.
+
+**Category agreement was 0.92:** 25 hits, 23 of them in the key's category. Both mismatches were B06 filed as `bug` rather than `error_handling`, which is a fair reading, as Q1 anticipated.
+
+**The recordings,** each checked before committing:
+- 29–32 KB each, 21–23 events;
+- no session ids, uuids, `cwd`, home or drive paths, connector or skill names, or thinking text;
+- the only "thinking" is the `thinking_tokens` count in `usage`;
+- `usage` also holds `service_tier` and `inference_geo`, which are service metadata, not personal;
+- gitleaks: no leaks.
+
+**The replay:** `uv run auditor eval loans` reproduces every number above, with no model call.
 
 ## Decisions needing approval
 1. **Deviations 1–5.** **Recommend accepting them all.** Deviation 1 is the only one that changes 005 code, and it's what makes replayed totals faithful.
-2. **The live recording run above.**
+2. **For 008, from this run.** These are noted, not to act on now:
+   - B01 has been found in 1 of 5 runs, which makes it the sample's hard bug;
+   - B10's wrong-file citation is a concrete case for the checker-feedback experiment.
 
 ## How to see it working
 ```

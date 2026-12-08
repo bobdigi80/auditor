@@ -114,3 +114,24 @@ Against the answer key, by eye: 7 clear hits, 2 near misses, 1 miss, and none of
 **Blog angle:** "read the first message". The findings looked perfect; the isolation bug was only visible in the session metadata the SDK hands back before the model says a word. Logging everything (`messages.jsonl`) and actually reading it on the first run caught what 253 tests couldn't, because the tests can only check what I thought to fake.
 
 **Blog angle:** "same model, same prompt, different bugs". Two identical runs, seven hits each, a different seven.
+
+## 2026-12-08: Spec 006 built, and the agent gets a score
+
+The agent now has a number. Three runs of Haiku on the loans sample: recall 0.83 (0.80 to 0.90), precision 1.00 every time, no decoys taken, and an estimated $0.0154 for all three, which I wasn't charged. Replaying the three recordings reproduces every one of those numbers without calling a model, and CI now does that on every push.
+
+**Most of the work was deciding what counts as a hit.** The rules went into an ADR, because every number depends on them:
+- A finding counts if its quote overlaps the bug's lines, measured from where the checker actually found the quote rather than the line the model claimed. In 005 the dead-code bug was quoted starting from the `return` one line above it, and a "first line must be in range" rule would have called that a miss. In all three runs today it was quoted exactly that way, so the rule wasn't academic.
+- A bug can have more than one right answer. The "not found becomes None" bug is planted in one function and shows up in its caller. The model reported it at the caller in all five runs so far, and the answer key's own description already said that's where it bites. So the key now lists both places.
+- Category doesn't decide a hit. The model filed that same bug as a plain bug rather than error handling twice out of three. That's a fair reading, so it's reported as "category agreement" (0.92) instead of being marked wrong.
+
+**The "found in k of N" table says more than the averages.** Seven bugs were found 3 times out of 3. The fine-calculation off-by-one was found 0 times out of 3, and once in five runs overall. It's the subtle one: the fine is just a day short. On a ten-bug sample the mean hides that; the table shows it at once.
+
+**The checker cost a hit, and was right to.** In one run the model described the useless test assertion perfectly, then cited `loans/catalogue.py` instead of `tests/test_catalogue.py`. The quote wasn't in that file, so the checker dropped it. That run lost a hit, and the report stayed clean. A finding pointing at the wrong file isn't a finding I can act on. It's also the best case yet for spec 008's idea of telling the model why a finding was dropped.
+
+**Recordings are replayed, not trusted.** A recording is a scrubbed copy of a run: tool calls, results and the final numbers, with no paths, session ids or thinking. Replay runs the real tools again and checks they give the same answers. So if I edit the sample or change the prompt, the recordings fail as stale instead of quietly scoring an agent that no longer exists.
+
+Breaking the code on purpose: 22 ways, all 22 caught.
+
+**Blog angle:** "most of an eval is deciding what a hit is". Two near misses from the first live runs turned into two scoring rules, written down before the numbers could be tuned to look good.
+
+**Blog angle:** "3 out of 3, or 0 out of 3". Per-bug hit rates beat averages on small benchmarks.

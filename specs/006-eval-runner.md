@@ -1,5 +1,5 @@
 # 006: The eval runner, `auditor eval`
-Status: Approved (2026-12-08). Q1–Q7: recommendations accepted (location-only hits with category agreement reported, `also` for B06, unlisted count against precision, duplicates neutral, 3 runs, stale recordings fail, own scrubbed format).
+Status: Built (2026-12-08); see reports/006-eval-runner-report.md. Approved 2026-12-08. Q1–Q7: recommendations accepted (location-only hits with category agreement reported, `also` for B06, unlisted count against precision, duplicates neutral, 3 runs, stale recordings fail, own scrubbed format).
 
 ## Goal
 Measure the agent against the sample repos and their answer keys.
