@@ -13,7 +13,7 @@ Updated: 2026-12-08
 All recommendations in the 005 report were accepted: deviation 1 confirmed (count rejected report calls), deviations 2-7 accepted, and three points go into the 006 spec (span-overlap matching, whether B06's caller-side finding counts, several runs per setting). Ian is merging PR #5.
 
 ## Next step
-- **Then draft spec 006,** the eval runner: `auditor eval` scoring precision and recall against the answer key, recordings replayed in CI, and how many live runs it uses.
+- **Draft spec 006,** the eval runner: `auditor eval` scoring precision and recall against the answer key, recordings replayed in CI, and how many live runs it uses.
   - **Recordings must be scrubbed before they're committed.** `messages.jsonl` holds the init message's absolute `cwd`, session ids and the tool, skill and plugin lists.
   - **Consider recording through the `QueryFn` seam:** replay a saved message list as a fake `query`.
 
