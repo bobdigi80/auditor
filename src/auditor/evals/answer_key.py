@@ -25,33 +25,22 @@ class AnswerKeyError(ValueError):
     """The answer key can't be read or isn't valid."""
 
 
-class _Entry(BaseModel):
-    """What planted bugs and decoys share: a place in the code, and a quote that pins it."""
+class Location(BaseModel):
+    """An inclusive line range, pinned by a one-line quote of its first line."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    id: str
-    file: Annotated[str, Field(min_length=1, max_length=500)]
     lines: tuple[LineNumber, LineNumber]
     anchor: Annotated[
         str,
         Field(min_length=1, max_length=500, description="A quote from the range's first line."),
     ]
-    description: Text
 
     @field_validator("anchor")
     @classmethod
     def _one_line(cls, value: str) -> str:
         if "\n" in value or "\r" in value:
             raise ValueError("must be a single line")
-        return value
-
-    @field_validator("file")
-    @classmethod
-    def _repo_relative_posix(cls, value: str) -> str:
-        path = PurePosixPath(value)
-        if "\\" in value or path.is_absolute() or ".." in path.parts or ":" in value:
-            raise ValueError("must be a repo-relative path with / separators")
         return value
 
     @field_validator("lines")
@@ -69,8 +58,35 @@ class _Entry(BaseModel):
     def end(self) -> int:
         return self.lines[1]
 
+
+class _Entry(Location):
+    """What planted bugs and decoys share: a place in the code, and a quote that pins it."""
+
+    id: str
+    file: Annotated[str, Field(min_length=1, max_length=500)]
+    description: Text
+
+    @field_validator("file")
+    @classmethod
+    def _repo_relative_posix(cls, value: str) -> str:
+        path = PurePosixPath(value)
+        if "\\" in value or path.is_absolute() or ".." in path.parts or ":" in value:
+            raise ValueError("must be a repo-relative path with / separators")
+        return value
+
+    @property
+    def locations(self) -> tuple[Location, ...]:
+        """Every place reporting this entry counts: its own range first, then any `also`."""
+        return (Location(lines=self.lines, anchor=self.anchor),)
+
     def overlaps(self, other: "_Entry") -> bool:
-        return self.file == other.file and self.start <= other.end and other.start <= self.end
+        return self.file == other.file and any(
+            _ranges_overlap(mine, theirs) for mine in self.locations for theirs in other.locations
+        )
+
+
+def _ranges_overlap(a: Location, b: Location) -> bool:
+    return a.start <= b.end and b.start <= a.end
 
 
 class PlantedBug(_Entry):
@@ -79,6 +95,20 @@ class PlantedBug(_Entry):
     id: Annotated[str, Field(pattern=r"^B\d{2}$")]
     category: Category
     severity: Severity
+    also: tuple[Location, ...] = ()
+    """Other places in the same file where reporting this bug is just as correct (spec 006)."""
+
+    @property
+    def locations(self) -> tuple[Location, ...]:
+        return (Location(lines=self.lines, anchor=self.anchor), *self.also)
+
+    @model_validator(mode="after")
+    def _also_apart(self) -> Self:
+        places = self.locations
+        for i, first in enumerate(places):
+            if any(_ranges_overlap(first, second) for second in places[i + 1 :]):
+                raise ValueError(f"{self.id}'s `also` ranges overlap each other or its own range")
+        return self
 
 
 class Decoy(_Entry):

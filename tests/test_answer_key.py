@@ -31,6 +31,9 @@ description = "Expected and handled."
 
 HEADER = 'sample = "demo"\nlanguage = "python"\n'
 
+# Appended straight after BUG, so it belongs to that [[bug]] table (spec 006).
+ALSO = 'also = [{ lines = [30, 31], anchor = "return total" }]\n'
+
 
 def _write(tmp_path: Path, text: str) -> Path:
     path = tmp_path / "answer_key.toml"
@@ -123,12 +126,48 @@ def test_decoys_are_optional(tmp_path: Path) -> None:
             "repo-relative",
             id="drive path",
         ),
+        pytest.param(HEADER + BUG + DECOY + ALSO, "also", id="also on a decoy"),
+        pytest.param(
+            HEADER + BUG + ALSO.replace("[30, 31]", "[31, 30]"), "start line", id="inverted also"
+        ),
+        pytest.param(
+            HEADER + BUG + ALSO.replace('"return total"', '"return\\ntotal"'),
+            "single line",
+            id="multi-line also anchor",
+        ),
+        pytest.param(
+            HEADER + BUG + ALSO.replace("[30, 31]", "[11, 13]"),
+            "overlap each other",
+            id="also overlapping its own range",
+        ),
+        pytest.param(
+            HEADER + BUG + ALSO.replace("[30, 31]", "[20, 21]") + DECOY,
+            "overlap",
+            id="also overlapping another entry",
+        ),
+        pytest.param(
+            HEADER + BUG + "also = [{ lines = [30, 31] }]\n", "anchor", id="also without anchor"
+        ),
     ],
 )
 def test_invalid_keys_are_rejected(tmp_path: Path, text: str, expected: str) -> None:
     with pytest.raises(AnswerKeyError, match="isn't a valid answer key") as err:
         load_answer_key(_write(tmp_path, text))
     assert expected in str(err.value)
+
+
+def test_a_bug_may_have_also_locations(tmp_path: Path) -> None:
+    bug = load_answer_key(_write(tmp_path, HEADER + BUG + ALSO)).bugs[0]
+
+    assert [place.lines for place in bug.locations] == [(10, 12), (30, 31)]
+    assert bug.also[0].anchor == "return total"
+
+
+def test_entries_without_also_have_one_location(tmp_path: Path) -> None:
+    key = load_answer_key(_write(tmp_path, HEADER + BUG + DECOY))
+
+    assert [p.lines for p in key.bugs[0].locations] == [(10, 12)]
+    assert [p.lines for p in key.decoys[0].locations] == [(20, 20)]
 
 
 def test_entries_in_different_files_may_share_lines(tmp_path: Path) -> None:
