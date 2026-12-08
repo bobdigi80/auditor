@@ -23,16 +23,18 @@ bug · security weakness · error handling · resource leak · dead code · test
 | Tests | pytest |
 | Data models | pydantic v2 |
 | CLI | typer |
-| Model access | `anthropic` SDK, Messages API with tool use |
+| Model access | Claude Agent SDK (`claude-agent-sdk`), on my Claude Code login (ADR-010) |
 | CI | GitHub Actions |
 | Secret scanning | gitleaks pre-commit hook |
 
 Every package beyond these is approved per spec, with its licence.
 
 ## 4. Models and cost
-- Claude API, paid, with a **monthly spend limit set in the Claude Console** before the first live call.
-- Start with the cheapest current Claude model (Haiku) and compare against Sonnet in the evals. Model IDs and prices are confirmed when spec 005 is written, not assumed.
-- Every live call needs my approval with a cost estimate (CLAUDE.md). CI never calls the API.
+- **No API key and no spend beyond my Claude Pro subscription** (ADR-010, superseding ADR-002). The agent runs on the Claude Agent SDK, which uses my logged-in Claude Code, so a run uses part of my Pro allowance rather than money. `auditor scan` refuses to run if an API key is set, unless told to.
+- Default model Haiku 5.5 (`claude-haiku-5-5`), the lightest on usage limits; compare against Sonnet 5.5 in the evals (008).
+- Each run reports tokens and the SDK's **estimated** cost, which is a usage measure, not a charge. `--max-budget` caps that estimate.
+- Every live run needs my approval, with roughly how much it uses (CLAUDE.md). Eval specs say how many runs they make and spread them across usage windows. CI never runs a model.
+- Others who want to run it use an API key, per Anthropic's terms; the README doesn't present subscription login as the way to run it.
 
 ## 5. Specs
 | Spec | Title | Done when |
@@ -41,11 +43,11 @@ Every package beyond these is approved per spec, with its licence.
 | 002 | Repo tools | `list_files`, `read_file`, `grep`, confined to the repo root, with path-traversal tests |
 | 003 | Findings schema and checker | pydantic schema plus `verify`, which drops findings whose quote isn't at the cited line; fully unit-tested, no AI |
 | 004 | First planted-bug repo and answer key | a small Python sample repo with 8–10 planted bugs and a YAML key |
-| 005 | Agent loop | hand-written tool-use loop with turn, token and cost caps; `auditor scan` makes the first live run (with approval) |
+| 005 | Agent on the Claude Agent SDK | the agent with our four sandboxed tools, isolated options, turn and usage caps; `auditor scan` makes the first live run (with approval) |
 | 006 | Eval runner | `auditor eval`: precision, recall, invented findings dropped, cost; recorded responses replayed in CI |
 | 007 | C# sample repo | a second planted-bug repo in .NET |
 | 008 | Model and prompt comparison | Haiku vs Sonnet, with and without checker feedback; results table in the report |
-| 009 | Agent SDK version | the same task on the Claude Agent SDK, compared with the hand-written loop |
+| 009 | (retired) | was "rebuild on the Agent SDK and compare"; 005 now uses the SDK, and the hand-written loop is in "Later / maybe" (ADR-010) |
 | 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo |
 | 011 | Make public and write up | README, repo made public; case study and posts in the portfolio repo (its own PRs there) |
 
@@ -60,7 +62,7 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - Let the agent run the target's tests in a network-less Docker sandbox to confirm a suspected bug.
 - **Harden the tools for untrusted repos (before 010).** A hard link inside a repo can point at a file outside it, and a path can be swapped for a symlink between `resolve` and the read. Neither matters for our own sample repos. Likely fix: run scans of untrusted repos in the network-less Docker sandbox. (From the 002 report, decision 2.)
 - Suggested fixes as a patch, verified by the tests passing.
-- Prompt caching for the system prompt and tool definitions once runs get longer.
+- **A hand-written Messages API tool-use loop**, compared with the Agent SDK version: ADR-003's "learn how agents work" goal, if API access ever makes sense. (From spec 005 and ADR-010; was spec 009.)
 - More languages for sample repos (TypeScript).
 - Subtler, domain-specific planted bugs (logic that's only wrong once you've read the surrounding code) for the C# sample in 007. The loans sample's bugs are textbook ones, so it measures the easy end. (From spec 004, Risk 5.)
 - A "re-anchor" helper that finds each answer-key anchor and proposes updated line ranges after a sample is edited. (From the spec 004 report.)
