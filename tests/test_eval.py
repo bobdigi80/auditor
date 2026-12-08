@@ -4,6 +4,7 @@ import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import click
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions, Message
 from typer.testing import CliRunner, Result
@@ -232,7 +233,7 @@ def test_record_needs_live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
     result = evaluate(monkeypatch, tmp_path, "loans", "--record")
 
     assert result.exit_code == 2
-    assert "--record" in result.output
+    assert "only works with --live" in click.unstyle(result.output)  # CI colours the panel
 
 
 def test_an_unknown_sample_exits_1(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
