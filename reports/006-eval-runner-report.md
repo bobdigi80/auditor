@@ -184,6 +184,7 @@ loans  3 runs (live, claude-haiku-5-5, medium)
 **The replay:** `uv run auditor eval loans` reproduces every number above, with no model call.
 
 ## Decisions needing approval
+**Answered 2026-12-08: deviations 1-5 accepted.**
 1. **Deviations 1–5.** **Recommend accepting them all.** Deviation 1 is the only one that changes 005 code, and it's what makes replayed totals faithful.
 2. **For 008, from this run.** These are noted, not to act on now:
    - B01 has been found in 1 of 5 runs, which makes it the sample's hard bug;

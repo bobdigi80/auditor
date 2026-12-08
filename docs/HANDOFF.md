@@ -16,12 +16,11 @@ Updated: 2026-12-08 (late)
   - Per bug: B01 found 0 of 3, B02 and B10 2 of 3, every other bug 3 of 3.
   - The recordings are committed in `tests/recordings/loans/`, and their scores are pinned in `tests/snapshots/recordings.scores.json`. A free replay matches the live numbers exactly.
 
-## Open questions / awaiting approval (in the 006 report)
-1. **Accept deviations 1–5.** Recommended. Deviation 1 changes `run_scan` to take its duration from the SDK's result, so replays report real times.
+## Decisions (2026-12-08)
+Deviations 1-5 in the 006 report accepted and recorded.
 
 ## Next step
-- **First, at the start of next session:** ask for the decision on deviations 1–5, then record it in the 006 report (on `main`).
-- **Then the next spec. Candidates:**
+- **The next spec. Candidates:**
   - **007:** the C# sample, with subtler, domain-specific bugs (PLAN backlog);
   - **008:** model and prompt comparison, using `auditor eval --model sonnet --runs 3`. Include checker feedback: run 2's B10 finding cited the wrong file and was dropped.
 
