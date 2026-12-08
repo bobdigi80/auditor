@@ -64,5 +64,6 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - Suggested fixes as a patch, verified by the tests passing.
 - **A hand-written Messages API tool-use loop**, compared with the Agent SDK version: ADR-003's "learn how agents work" goal, if API access ever makes sense. (From spec 005 and ADR-010; was spec 009.)
 - More languages for sample repos (TypeScript).
+- **Evaluate Claude Code's `--restricted` mode for scans.** Claude Code's built-in skills and plugins are still listed in a scan's init metadata (not callable, since there's no Skill tool). Restricted mode may drop them, and confines file tools further. (From the spec 005 report, R1.)
 - Subtler, domain-specific planted bugs (logic that's only wrong once you've read the surrounding code) for the C# sample in 007. The loans sample's bugs are textbook ones, so it measures the easy end. (From spec 004, Risk 5.)
 - A "re-anchor" helper that finds each answer-key anchor and proposes updated line ranges after a sample is edited. (From the spec 004 report.)

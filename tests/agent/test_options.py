@@ -19,6 +19,9 @@ def test_options_isolate_the_agent(repo: RepoRoot) -> None:
 
     assert options.tools == []
     assert options.setting_sources == []
+    assert options.strict_mcp_config is True  # only our MCP server, none from any config
+    assert options.env == {"ENABLE_CLAUDEAI_MCP_SERVERS": "false"}  # no claude.ai connectors
+    assert options.skills == []  # no installed skills listed (None would mean "CLI default")
     assert options.permission_mode == "dontAsk"
     assert sorted(options.allowed_tools) == [
         "mcp__auditor__grep",

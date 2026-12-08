@@ -22,6 +22,9 @@ MODELS = {
 }
 DEFAULT_MODEL = MODELS["haiku"]
 
+CONNECTORS_VARIABLE = "ENABLE_CLAUDEAI_MCP_SERVERS"
+"""Set to "false", Claude Code doesn't load the logged-in account's claude.ai connectors."""
+
 
 def resolve_model(name: str) -> str:
     """`haiku` or `sonnet`, or a full model ID passed through as given."""
@@ -45,6 +48,11 @@ def build_options(
         allowed_tools=[qualified(name) for name in TOOL_NAMES],
         permission_mode="dontAsk",
         setting_sources=[],
+        # setting_sources=[] alone still loads the account's claude.ai connectors and lists
+        # installed skills (found in the first live run, spec 005 report R1).
+        strict_mcp_config=True,
+        env={CONNECTORS_VARIABLE: "false"},
+        skills=[],
         system_prompt=SYSTEM_PROMPT,
         cwd=root.path,
         model=settings.model,

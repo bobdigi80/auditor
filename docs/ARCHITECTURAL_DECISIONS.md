@@ -96,7 +96,7 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
 - Decision:
   - The agent runs on `claude-agent-sdk`, authenticated however the local Claude Code is set up. There is no `anthropic` package and no API key in this project.
   - `auditor scan` refuses to run when `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, unless `--allow-api-key` is passed, so a stray key can't quietly turn "no extra spend" into a bill.
-  - The agent is isolated in its options: no built-in Claude Code tools (`tools=[]`), none of my settings, CLAUDE.md, hooks or plugins (`setting_sources=[]`), `permission_mode="dontAsk"`, our system prompt only, and only our four in-process MCP tools allowed.
+  - The agent is isolated in its options: no built-in Claude Code tools (`tools=[]`), none of my settings, CLAUDE.md, hooks or plugins (`setting_sources=[]`), no MCP servers but ours (`strict_mcp_config=True`) and none of my account's claude.ai connectors (`ENABLE_CLAUDEAI_MCP_SERVERS=false`; the first live run showed `setting_sources=[]` doesn't cover them), no skills listed (`skills=[]`), `permission_mode="dontAsk"`, our system prompt only, and only our four in-process MCP tools allowed.
   - The caps are the SDK's: `max_turns`, and `max_budget_usd` on its client-side cost estimate, which on a subscription is a usage measure rather than a charge.
   - The public README points anyone else to an API key, as Anthropic's terms ask, and doesn't present subscription login as the way to run it.
 - Consequences:

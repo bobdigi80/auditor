@@ -1,5 +1,5 @@
 # 005: The agent, on the Claude Agent SDK, and `auditor scan`
-Status: Approved (2026-12-03). Q1–Q5: recommendations accepted (Haiku default, gutter line numbers, report_findings tool, API-key guard, effort medium). Revised 2026-12-03: no API key and no extra spend, so it runs on the Claude Agent SDK under my Claude Code login.
+Status: Built (2026-12-08); see reports/005-agent-loop-report.md. Approved 2026-12-03. Q1–Q5: recommendations accepted (Haiku default, gutter line numbers, report_findings tool, API-key guard, effort medium). Revised 2026-12-03: no API key and no extra spend, so it runs on the Claude Agent SDK under my Claude Code login.
 
 ## Goal
 Build the agent. It explores a repository using only the three read-only tools from spec 002, reports findings through a `report_findings` tool, and passes them through the spec 003 checker. `auditor scan <path>` runs it, with caps on turns and usage, and reports tokens and (estimated) cost on every run.
