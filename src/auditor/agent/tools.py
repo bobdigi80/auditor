@@ -52,9 +52,7 @@ def format_excerpt(excerpt: FileExcerpt) -> str:
         for number, text in enumerate(excerpt.lines, start=excerpt.start)
     ]
     if excerpt.truncated:
-        lines.append(
-            f"(cut at {MAX_LINES} lines; read from line {excerpt.end + 1} to see more)"
-        )
+        lines.append(f"(cut at {MAX_LINES} lines; read from line {excerpt.end + 1} to see more)")
     return "\n".join(lines)
 
 

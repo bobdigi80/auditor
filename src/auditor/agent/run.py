@@ -129,7 +129,9 @@ async def run_scan(
     return ScanRun(result=result, messages=messages)
 
 
-def _status(outcome: ResultMessage | None, failure: str, *, reported: bool) -> tuple[ScanStatus, str]:
+def _status(
+    outcome: ResultMessage | None, failure: str, *, reported: bool
+) -> tuple[ScanStatus, str]:
     if outcome is None:
         return ScanStatus.ERROR, failure or "The agent ended without a result."
     if outcome.stop_reason == "refusal":
