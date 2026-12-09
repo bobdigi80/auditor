@@ -258,3 +258,11 @@ The portfolio's tests had their own surprise: plain `npm test` fails one link te
 
 **Blog angle:** "fact-check your own blog post like a pull request". A fact table with a source per number turns "I think that's right" into a review anyone can do, and it caught more in my writing than the tests caught in the code that week.
 
+## 2026-12-09: End of a long day
+
+From a C# sample in the morning to a public repo and a live case study by midnight: specs 007, 012, 008, 013, 011 and 014 all built, reviewed and merged, plus 015 drafted. The model comparison was the only part that spent anything (27 live runs, about $1.96 estimated); everything after it replayed recordings for free.
+
+The thread through the day was the answer key. 008 found that one of my decoys is a real bug, and the write-up kept pointing at the same gap: the eval still counts real problems the models find against them. Spec 015 is the fix, written so it can't flatter a run. Extras need a proof, they can't raise recall, and every recording's score change gets listed. The first step is the least glamorous: reading all 67 findings the eval currently calls false positives and deciding, one by one, which are real.
+
+**Blog angle:** "when the student is right and the exam is wrong". What to do when your benchmark marks a correct answer wrong, without turning the fix into a way to raise your own score.
+
