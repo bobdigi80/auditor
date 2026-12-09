@@ -34,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from auditor import __version__
 from auditor.agent.options import ScanSettings
 from auditor.agent.prompts import SYSTEM_PROMPT, USER_PROMPT
-from auditor.agent.run import REJECTED_INPUT, QueryFn, result_text
+from auditor.agent.run import QueryFn, rejected_input, result_text
 from auditor.agent.tools import AuditTools, qualified, short_name
 from auditor.tools import RepoRoot
 
@@ -191,7 +191,9 @@ def from_messages(
     return recording
 
 
-_LOCAL_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[^\\\s]")
+_LOCAL_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9][\w.-]*\\[\w$.-]")
+"""A drive path (C:\\ or c:/), or a UNC path: two backslashes, a host, a backslash and a share.
+A bare double backslash is too common in escaped code to count (spec 007's C# sample)."""
 
 
 def refuse_local_paths(recording: Recording, root: RepoRoot) -> None:
@@ -305,7 +307,7 @@ async def _check_result(
     """Run the real handler again; its output must be what the live run saw."""
     if call is None or call.name not in tools.handlers:
         raise RecordingStale(f"{name} has a result for a tool call it doesn't contain.")
-    if event.is_error and REJECTED_INPUT in event.text:
+    if event.is_error and rejected_input(event.text):
         return  # the SDK refused the input live, so the handler never ran
     output = await tools.handlers[call.name](call.input)
     text = " ".join(str(part.get("text", "")) for part in output["content"])

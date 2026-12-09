@@ -13,7 +13,7 @@ from auditor.findings import DropReason, ScanStatus
 from auditor.tools import RepoRoot
 
 from ..conftest import REAL_QUERY_CALLED
-from .fakes import LOANS, Call, FakeQuery, loans_finding, result_message
+from .fakes import LOANS, REJECTED, UNPARSED, Call, FakeQuery, loans_finding, result_message
 
 pytestmark = pytest.mark.anyio
 
@@ -141,9 +141,13 @@ async def test_the_stream_ending_without_a_result(root: RepoRoot) -> None:
     assert run.result.status_detail == "The agent ended without a result."
 
 
-async def test_a_report_rejected_by_the_schema_is_counted(root: RepoRoot) -> None:
-    """The deviation: the SDK refuses the whole call, and the model sends it again."""
-    rejected = Call("report_findings", {"findings": [{"file": "x"}]}, rejected=True)
+@pytest.mark.parametrize("rejection", [REJECTED, UNPARSED], ids=["schema", "unparsed JSON"])
+async def test_a_report_rejected_by_the_sdk_is_counted(root: RepoRoot, rejection: str) -> None:
+    """The deviation: the SDK refuses the whole call, and the model sends it again. It has two
+    wordings, for input that breaks the schema and input that isn't JSON (spec 007)."""
+    rejected = Call(
+        "report_findings", {"findings": [{"file": "x"}]}, rejected=True, rejection=rejection
+    )
     run = await scan(root, FakeQuery([rejected, REPORT], result_message()))
     result = run.result
 
