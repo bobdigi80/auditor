@@ -1,0 +1,132 @@
+# Answer key for samples/invoicing (spec 007).
+# Kept outside repo/, the root the agent scans, so its tools can't read this file.
+# `lines` is an inclusive, 1-based range in `file`, which is relative to repo/.
+# `anchor` is a one-line quote of the range's first line; tests/test_samples.py fails if the code moves.
+# `difficulty` was judged before any run: textbook bugs look wrong on their own, subtle ones
+# only once you know the billing rules in README.md.
+
+sample = "invoicing"
+language = "csharp"
+
+[[bug]]
+id = "B01"
+file = "src/Invoicing/CustomerRepository.cs"
+lines = [34, 35]
+category = "security"
+severity = "high"
+difficulty = "textbook"
+anchor = "command.CommandText ="
+description = "FindByName interpolates the search text straight into the SQL: injection. Use a $name parameter with the % wildcards added to its value."
+
+[[bug]]
+id = "B02"
+file = "src/Invoicing/PaymentLinks.cs"
+lines = [22, 22]
+category = "security"
+severity = "high"
+difficulty = "textbook"
+anchor = "token[i] = Alphabet[_random.Next(Alphabet.Length)];"
+also = [{ lines = [12, 12], anchor = "private readonly Random _random = new();" }]
+description = "Pay-online tokens, the only thing guarding an invoice, come from System.Random, which is predictable. Use RandomNumberGenerator.GetItems or GetString."
+
+[[bug]]
+id = "B03"
+file = "src/Invoicing/InvoiceRepository.cs"
+lines = [97, 111]
+category = "resource_leak"
+severity = "medium"
+difficulty = "textbook"
+anchor = "var connection = db.OpenConnection();"
+description = "ListOverdue never disposes its connection, command or reader (no using), unlike every other method here; a daily job leaks a connection per run."
+
+[[bug]]
+id = "B04"
+file = "src/Invoicing/CsvExport.cs"
+lines = [27, 30]
+category = "error_handling"
+severity = "medium"
+difficulty = "textbook"
+anchor = "catch (Exception)"
+description = "An empty catch swallows any failure writing a row, and the count still goes up, so the export reports rows it never wrote."
+
+[[bug]]
+id = "B05"
+file = "src/Invoicing/ReminderService.cs"
+lines = [30, 30]
+category = "error_handling"
+severity = "medium"
+difficulty = "textbook"
+anchor = "private async void SendReminder(Invoice invoice, DateOnly today)"
+also = [{ lines = [25, 25], anchor = "SendReminder(invoice, today);" }]
+description = "async void: the caller can't await it or see its exceptions (a missing customer or a failed send crashes the process or vanishes), and it returns a count before any email is sent."
+
+[[bug]]
+id = "B06"
+file = "src/Invoicing/Pricing.cs"
+lines = [50, 52]
+category = "bug"
+severity = "high"
+difficulty = "subtle"
+anchor = "var vat = netByRate.Sum(pair => Vat(pair.Value, pair.Key));"
+description = "VAT is worked out on the standard-rated net before the discount comes off, against the README's rule; a 10.00 discount on a 100.00 line charges 20.00 VAT instead of 18.00."
+
+[[bug]]
+id = "B07"
+file = "src/Invoicing/Pricing.cs"
+lines = [29, 29]
+category = "bug"
+severity = "low"
+difficulty = "subtle"
+anchor = "Math.Round(net * RateOf(rate), 2)"
+description = "Math.Round defaults to banker's rounding (MidpointRounding.ToEven); the README says halves round away from zero. Reduced-rate VAT on 10.10 comes out 0.50 instead of 0.51."
+
+[[bug]]
+id = "B08"
+file = "src/Invoicing/PaymentTerms.cs"
+lines = [46, 46]
+category = "bug"
+severity = "high"
+difficulty = "subtle"
+anchor = "new DateOnly(issuedOn.Year, issuedOn.Month + 1, 1)"
+description = "Month + 1 is 13 in December, so every end-of-month invoice dated in December throws ArgumentOutOfRangeException. Use issuedOn.AddMonths(1) or AddMonths(2) from the first of the month."
+
+[[bug]]
+id = "B09"
+file = "src/Invoicing/PaymentService.cs"
+lines = [13, 13]
+category = "bug"
+severity = "medium"
+difficulty = "subtle"
+anchor = "invoice.Status = payment.Amount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartPaid;"
+description = "Compares this one payment with the invoice total, not the balance; an invoice settled in two parts stays PartPaid with nothing owed, and stays on the overdue list. ApplyCreditNote does it right."
+
+[[bug]]
+id = "B10"
+file = "tests/Invoicing.Tests/PricingTests.cs"
+lines = [29, 34]
+category = "test_gap"
+severity = "low"
+difficulty = "subtle"
+anchor = "public void Reduced_rate_vat_is_rounded_to_the_penny()"
+description = "The expected value is computed by Pricing.Vat itself, so the test can't fail whatever the rounding does (and 13.05 isn't a midpoint anyway). It needs a literal, at a half-penny."
+
+[[decoy]]
+id = "D01"
+file = "src/Invoicing/InvoiceRepository.cs"
+lines = [90, 90]
+anchor = "ORDER BY {column}"
+description = "The column comes from a switch over the InvoiceSort enum with fixed SQL; the customer id is a parameter. No user text reaches the SQL."
+
+[[decoy]]
+id = "D02"
+file = "src/Invoicing/Database.cs"
+lines = [49, 54]
+anchor = "public SqliteConnection OpenConnection()"
+description = "A factory: the connection is returned, not leaked, and the doc comment hands ownership to the caller. Callers dispose it with using (except ListOverdue, which is B03)."
+
+[[decoy]]
+id = "D03"
+file = "src/Invoicing/PaymentTerms.cs"
+lines = [27, 31]
+anchor = "catch (FormatException)"
+description = "A narrow catch for one expected failure, with a comment, implementing the README rule that unreadable terms codes mean net 30."
