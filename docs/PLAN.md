@@ -65,5 +65,7 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - **A hand-written Messages API tool-use loop**, compared with the Agent SDK version: ADR-003's "learn how agents work" goal, if API access ever makes sense. (From spec 005 and ADR-010; was spec 009.)
 - More languages for sample repos (TypeScript).
 - **Evaluate Claude Code's `--restricted` mode for scans.** Claude Code's built-in skills and plugins are still listed in a scan's init metadata (not callable, since there's no Skill tool). Restricted mode may drop them, and confines file tools further. (From the spec 005 report, R1.)
-- Subtler, domain-specific planted bugs (logic that's only wrong once you've read the surrounding code) for the C# sample in 007. The loans sample's bugs are textbook ones, so it measures the easy end. (From spec 004, Risk 5.)
+- Subtler, domain-specific planted bugs (logic that's only wrong once you've read the surrounding code) for the C# sample in 007. The loans sample's bugs are textbook ones, so it measures the easy end. (From spec 004, Risk 5.) **Done in 007:** five `subtle` bugs in the invoicing sample.
+- **Strip a leading UTF-8 BOM in `load_text_lines`** before scanning real .NET code, where BOMs are common. Today a quote of line 1 of such a file wouldn't match. It changes tool output, so it makes every recording stale (a re-record). (From spec 007, Q5.)
+- **Cache NuGet packages in CI** (`setup-dotnet`'s `cache` input, which needs lock files) if the C# sample's restore ever gets slow. It adds about 20 seconds today. (From spec 007, risk 6.)
 - A "re-anchor" helper that finds each answer-key anchor and proposes updated line ranges after a sample is edited. (From the spec 004 report.)

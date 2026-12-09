@@ -119,3 +119,17 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - A planted bug may list `also` locations in its own file, each with a first-line anchor, under the same no-overlap rule as entries. B06 has `also = [64, 65]`.
   - Recordings are replayed through the real tools; one made with different prompts or tools (`agent_hash`), or whose tool outputs no longer match, is stale and fails.
 - Consequences: The rules live in `evals/score.py`, and `tests/snapshots/recordings.scores.json` pins what every committed recording scores, so a change to them shows up as a diff. Changing them needs a spec and a new ADR. Unplanted real problems count against precision until an approved key change lists them.
+
+## ADR-012: Samples in any language, built and tested in CI; difficulty on planted bugs
+- Date: 2026-12-09
+- Status: Accepted. Extends ADR-009.
+- Context: Spec 007 adds a C# sample. The loans sample's integrity tests prove the code compiles and its own tests pass, which keeps a sample honest after any edit; a C# sample needs the same, which means a .NET toolchain in CI. The loans bugs are all textbook ones, so the eval needs a way to report the quiet logic errors separately.
+- Options considered: build and test the C# sample in CI, run that check only locally, or check it only statically; mark difficulty on each bug, keep it in a separate list, or not at all.
+- Decision:
+  - Samples may be in any language. Each sample's own build and tests run inside pytest, in a subprocess. CI installs what they need: the .NET 10 SDK through `actions/setup-dotnet`, SHA-pinned.
+  - A toolchain check skips locally when the tool is missing, but fails when `CI` is set, so CI can't silently stop checking a sample.
+  - Builds write outside the sample (`dotnet test --artifacts-path <tmp>`), and the test fails if `bin/` or `obj/` appears in the scanned repo.
+  - The checks every sample shares run against each folder under `samples/` with a key, so a new sample gets them without new test code.
+  - Sample files are UTF-8 without a BOM, enforced by test. The tools don't strip one, and changing that would change tool output and make every recording stale (backlog).
+  - A planted bug may have `difficulty`, `textbook` or `subtle`, judged when the bug is written and before any run. A key marks every bug or none. The eval reports recall per difficulty; the matching rules (ADR-011) are unchanged.
+- Consequences: CI takes about 30 seconds longer. NuGet packages for the sample are pinned exactly and listed with licences in the spec. The loans key gained `difficulty = "textbook"` on every bug (approved in spec 007, Q3), with no change to ranges or scores.
