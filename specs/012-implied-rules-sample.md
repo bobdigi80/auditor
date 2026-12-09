@@ -1,5 +1,5 @@
 # 012: Implied-rules sample (rooms, C#)
-Status: Draft
+Status: Approved (2026-12-09). Q1–Q5: recommendations accepted (room booking; no new difficulty value; proofs for invoicing too; prove where honest, else `proof = "n/a: <reason>"` in the key; the no-written-rules word search).
 
 ## Goal
 Add a third sample: a C# meeting-room booking service whose business rules are **never written down**. Each rule is only implied by the code itself: a name (`StartUtc`, `FreeNoticeHours`), a passing test, or a sibling method that does it right.
