@@ -1,5 +1,5 @@
 # 013: Checker feedback on by default
-Status: Approved (2026-12-09). Q1–Q2: recommendations accepted (always name the feedback mode; `checker_feedback` a required keyword on `AuditTools`, `agent_hash` and `recordings_for`).
+Status: Built (2026-12-09). Approved 2026-12-09. Q1–Q2: recommendations accepted (always name the feedback mode; `checker_feedback` a required keyword on `AuditTools`, `agent_hash` and `recordings_for`).
 
 ## Goal
 Make checker feedback (spec 008, ADR-014) the default for `auditor scan` and `auditor eval`, with `--no-checker-feedback` to turn it off. Spec 008 showed it never hurt precision, costs at most one turn, and turned all 12 of Sonnet's misplaced-line drops into hits (008 report, decision 2).

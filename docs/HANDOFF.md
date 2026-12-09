@@ -1,35 +1,28 @@
 # Handoff
-Updated: 2026-12-09 (evening)
+Updated: 2026-12-09 (late)
 
 ## Just completed
-- **Specs 007 and 012 are merged,** with their decisions recorded.
-- **Spec 008 built and merged** (PR #9, 2026-12-09). Report: `reports/008-model-comparison-report.md`. Table: `docs/results/008-comparison.md`.
-  - **Opt-in checker feedback** (`--checker-feedback`): one reply to the first report listing what the checker would drop, then one resubmission. Off, nothing changes (agent hash pinned).
-  - **Recordings by model, effort and feedback mode,** with the `-fb` suffix. **`auditor compare`** builds one table across eval results.
-  - **27 approved live runs, about $1.96 estimated.** All 36 recordings across the four configurations replay to their live numbers.
-  - **Results:**
-    - Sonnet wins rooms (implied rules): 0.83–0.87 against 0.60–0.67.
-    - Haiku wins invoicing (written rules), 0.93–0.97 against 0.73–0.77, and loans (textbook), 0.83–0.87 against 0.63–0.67.
-    - Sonnet costs about 12× per bug found.
-    - Feedback took Sonnet's misplaced-line drops from 12 to 0, turning them into hits.
-    - Invoicing's D03 decoy sits on a real `OverflowException` bug.
-  - **Checks:** 483 tests pass locally. All 5 deliberate breaks were caught.
-  - **A slip:** batch 1 was committed with two tests failing; fixed in the next commit (deviation 1).
+- **Spec 013 built: checker feedback on by default** (branch `spec/013-feedback-default`, PR open, not merged). Report: `reports/013-feedback-default-report.md`. ADR-015.
+  - `ScanSettings.checker_feedback` defaults to `True`; the CLI reads it (`FEEDBACK_DEFAULT`). `--no-checker-feedback` turns it off; `--checker-feedback` still parses.
+  - `AuditTools`, `agent_hash` and `recordings_for` take `checker_feedback` as a required keyword. `RecordingMeta`, `ScanResult` and `EvalResult` keep a `False` default (old files).
+  - Scan and eval output always name the mode. A plain `auditor eval` replays the 9 Haiku `-fb` recordings.
+  - No live runs, no re-recording, no snapshot diff. **Checks:** 497 pass, 5 skipped (symlink tests: no symlink privilege on this machine; CI runs them).
+  - The deliberate break first failed only 1 test, because the CLI had its own literal default; fixed (deviation 1), now 5 fail.
+- Earlier today: 008 merged (PR #9) with all decisions recorded; 012 and 007 merged.
 
 ## Decisions (2026-12-09)
-All five 008 recommendations were accepted and are recorded in the report:
-- deviations 1–5;
-- feedback becomes the default in a small follow-up spec (in PLAN);
-- Haiku stays the default model, and the README says when to use Sonnet + feedback;
-- D03 is folded into the "known extras" backlog item;
-- 011's write-up is next.
+- **013:** approved with Q1 (always name the mode) and Q2 (required keywords) as recommended.
+- **Order and scope of what follows:** 013 first, then **011 = make public** (MIT licence, README, full-history secret and personal-data scan, tidy local paths in CLAUDE.md/HANDOFF; the visibility flip only on Ian's explicit go-ahead), then **014 = write-up** (a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, drafted on a branch and PR in the portfolio repo).
+- **Awaiting:** 013's three decisions (deviations 1–3; whether the other CLI defaults read from `ScanSettings` in 011's tidy-up; 011 next).
 
 ## Next step
-- **Spec 011: make public and write up.** Draft the spec first. It touches two things that need explicit approval: making the GitHub repo public (CLAUDE.md, "Ask me before"), and writing in the portfolio repo `C:\src\portfolio\_posts` (only when asked). Ask how much of each the spec should cover.
-- The small "feedback on by default" spec can go before or after 011.
+- Ian reviews and merges the 013 PR, and answers its decisions. Record them in the report on `main`.
+- **Draft spec 011 (make public).** Things already known: there's no `LICENSE` file; all 106+ commits use the GitHub noreply address; `runs/` and `.env` are gitignored; `reference/` holds only a `.gitkeep`. Include a full-history gitleaks run and a grep for personal data and local paths. Making the repo public is an "Ask me before" item: the spec prepares, Ian says go.
 
 ## Gotchas discovered
 - **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).
+- **Undo a deliberate break the way you made it** (reverse the same edit), never with `git checkout -- <file>`, which also throws away uncommitted real changes to that file (013).
+- **A deliberate break that fails only one test is a finding.** Check whether the behaviour lives in two places (013, deviation 1).
 - **Long live batches belong in the background.** Run them with `run_in_background`, and watch `runs/<stamp>-eval/` for `eval.json` with a Monitor. A Sonnet batch of 9 takes about 40 minutes.
 - **uv isn't on PATH in the Claude Code bash shell.** Prefix commands with `export PATH="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/astral-sh.uv_*):$PATH"`. It was already on PATH this session.
 - **`python` is the Windows Store stub.** Always use `uv run python`.
