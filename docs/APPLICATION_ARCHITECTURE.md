@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), and the implied-rules sample with bug proofs (012). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), and opt-in checker feedback with `auditor compare` (008). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,7 +9,7 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006)
+  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006), `compare` (008)
   tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(text): literal search
@@ -26,6 +26,7 @@ auditor/                 (Python package, src layout: src/auditor/)
     score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
     recordings.py        Recording; from_messages (scrubbed), save, load, replay_query, agent_hash
     runner.py            run_eval(samples, settings, mode=replay|live, runs, record) -> EvalResult
+    compare.py           load_eval, config_label, compare_markdown: one table across eval results (008)
 samples/<name>/          repo/ (the scanned root) + answer_key.toml (+ proofs/ for C#) beside it   004, 007, 012
 tests/                   pytest; tests/recordings/<sample>/ holds committed recordings  001+
 ```
@@ -55,7 +56,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 
 ## Configuration
 - No API key: the SDK uses the local Claude Code login. A set `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` stops a scan unless `--allow-api-key`.
-- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--out runs`, `--json`.
+- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--checker-feedback` (off; 008), `--out runs`, `--json`.
 
 ## Build and CI (built, 001)
 - uv project, `src/` layout, built with `uv_build`; `uv.lock` committed. Python 3.13 managed by uv.
@@ -119,4 +120,6 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - **Models:** `RunScore` (scored findings, bugs and decoys hit, outcome counts, recall, precision, category agreement, checker drops by reason, invented drops), `SampleSummary` (spreads, per-bug and per-decoy counts, statuses, total usage and estimated cost, mean duration), `EvalRun`, `SampleEval` (with a `problem`), `EvalResult`.
 - **Recordings:** `Recording` = `meta` (sample, model, effort, caps, `recorded_at`, auditor / SDK / Claude Code versions, `agent_hash`), `events` (`text`, `tool_use` with the short tool name, `tool_result`) and the final `result`. Saving drops system messages, rate-limit events, thinking and ids, and refuses any string that looks like a local path (drive letter, UNC, home directory, the sample's absolute path). Files are `tests/recordings/<sample>/<model>-<UTC yyyymmdd-HHMM>-<n>.json`.
 - **Replay:** `replay_query` yields the recorded messages as SDK dataclasses and re-runs each tool call through the real handler (except calls the SDK rejected live), raising `RecordingStale` on any difference.
-- **CI:** `tests/test_committed_recordings.py` replays every committed recording, checks it for local paths, and compares the scores to `tests/snapshots/recordings.scores.json` (regenerate with `UPDATE_SNAPSHOTS=1`).
+- **Checker feedback (008, ADR-014):** with `ScanSettings.checker_feedback`, `report_findings` runs `checker.check` on the first report and, if anything would be dropped, replies with one line per drop (index, title, reason, detail) and invites one complete resubmission; the second report is accepted plainly. Off, nothing changes (pinned agent hash). `ScanResult` records `checker_feedback`, `feedback_given`, `dropped_before_feedback`; `RecordingMeta.checker_feedback` (default false) and the `-fb` file suffix keep the modes' recordings apart, and `recordings_for` filters on it.
+- **`auditor compare EVAL_JSON...`:** a Markdown table with a row per configuration (model + feedback) and sample (recall, by difficulty, precision, decoys, invented drops, findings fed back, turns, tokens, estimated cost), and a per-sample grid of bugs by configuration with "k of N". Reads files only.
+- **CI:** `tests/test_committed_recordings.py` replays every committed recording in its own model, effort and feedback mode, checks it for local paths, and compares the scores to `tests/snapshots/recordings.scores.json` (regenerate with `UPDATE_SNAPSHOTS=1`).
