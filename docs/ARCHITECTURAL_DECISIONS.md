@@ -158,3 +158,16 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - With feedback off, tool definitions, output and the agent hash are byte-for-byte unchanged (pinned by a test), so every earlier recording stays valid.
   - Feedback runs have their own agent hash, `checker_feedback` in the recording meta, and an `-fb` file suffix; replay and `recordings_for` select by model, effort and feedback mode.
 - Consequences: one extra turn at most per run. Making feedback the default would change the default agent hash and stale every baseline recording, so it needs its own spec and re-recording, decided from spec 008's numbers.
+
+## ADR-015: Checker feedback is on by default
+- Date: 2026-12-09
+- Status: Accepted. Supersedes ADR-014's "off by default"; the rest of ADR-014 stands.
+- Context: Spec 008 measured feedback on all three samples with both models (`docs/results/008-comparison.md`). It never lowered precision, cost at most one turn, took Haiku's misplaced-line drops to 0, and turned all 12 of Sonnet's into hits. ADR-014 expected that making it the default would mean re-recording, but 008 recorded all four configurations, and replay selects recordings by mode, so nothing needs re-recording.
+- Options considered: keep it opt-in; make it the default with `--no-checker-feedback`; make it the default and remove the off mode.
+- Decision:
+  - `ScanSettings.checker_feedback` defaults to `True`. It's the only place the default lives: the CLI's `--checker-feedback/--no-checker-feedback` pair reads it.
+  - The off mode stays, unchanged and still pinned to the pre-008 agent hash, so the baseline recordings stay valid and the comparison stays reproducible.
+  - Internal functions (`AuditTools`, `agent_hash`, `recordings_for`) take the mode as a required keyword, so no caller inherits a mode silently.
+  - Defaults on the data models (`RecordingMeta`, `ScanResult`, `EvalResult`) stay `False`, because they describe files written before 008.
+  - Scan and eval output always name the mode, on or off.
+- Consequences: a plain `auditor eval` replays the Haiku feedback recordings, so its numbers differ from older `eval.md` files. Every future baseline is a feedback run. A change to the feedback reply or the tool description makes the default recordings stale, as a prompt change always has.

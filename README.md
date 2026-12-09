@@ -2,7 +2,7 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), a second sample in C# with subtler bugs (007), a third whose rules are never written down, with proofs that every planted bug is real (012), and a comparison of Haiku and Sonnet with and without checker feedback (008). See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), a second sample in C# with subtler bugs (007), a third whose rules are never written down, with proofs that every planted bug is real (012), a comparison of Haiku and Sonnet with and without checker feedback (008), and checker feedback on by default (013). See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
@@ -32,10 +32,13 @@ The first prints one line per finding (`KEPT` or `DROPPED` with the reason) and 
 ```
 uv run auditor scan samples/loans/repo
 uv run auditor scan PATH --model sonnet --effort high --max-turns 40 --max-budget 0.50 --json
-uv run auditor scan PATH --model sonnet --checker-feedback --max-budget 1.50
+uv run auditor scan PATH --model sonnet --max-budget 1.50
+uv run auditor scan PATH --no-checker-feedback
 ```
 
-**Which model?** Spec 008 compared them (`docs/results/008-comparison.md`). Haiku, the default, did best where the bugs are textbook or the rules are written down, at about a twelfth of Sonnet's cost per bug found. Sonnet did best where the rules are only implied by the code, which is typical of older codebases: it finds inconsistencies between files that Haiku misses. Use Sonnet with `--checker-feedback`. It often cites a method's first line rather than the line it quotes, and feedback lets it correct those instead of having them dropped.
+**Checker feedback** is on by default. When the agent hands in its findings, the checker tells it, once, which ones it would drop and why (usually a quote that isn't at the cited line), and the agent may resubmit the complete list. The checker still verifies the final list, so feedback can't let an unverified finding through. It costs one extra turn at most. `--no-checker-feedback` turns it off. The summary always says which mode a run used.
+
+**Which model?** Spec 008 compared them (`docs/results/008-comparison.md`). Haiku, the default, did best where the bugs are textbook or the rules are written down, at about a twelfth of Sonnet's cost per bug found. Sonnet did best where the rules are only implied by the code, which is typical of older codebases: it finds inconsistencies between files that Haiku misses. Sonnet relies on checker feedback, so keep it on: Sonnet often cites a method's first line rather than the line it quotes, and feedback lets it correct those instead of having them dropped.
 The agent explores the repository with four tools: `list_files`, `read_file` and `grep` are read-only and confined to PATH, and `report_findings` hands in the results. It gets none of Claude Code's built-in tools and none of your Claude Code settings, CLAUDE.md files, hooks or plugins. Every reported finding then goes through the checker. Progress goes to stderr; the summary shows turns, tokens and the SDK's estimated cost.
 
 Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`, `report.md` (kept findings by severity, dropped ones with reasons) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
@@ -45,8 +48,11 @@ Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`
 ## Measure it: `auditor eval`
 ```
 uv run auditor eval                                   # replay committed recordings: free
+uv run auditor eval --no-checker-feedback             # replay the recordings made without feedback
+uv run auditor eval --model sonnet                    # replay another model's recordings
 uv run auditor eval loans --live --runs 3 --record    # LIVE: 3 scans, saved as recordings
 ```
+Replay picks the recordings made with the requested model, effort and feedback mode. Since spec 013, a plain `auditor eval` replays the Haiku recordings made *with* checker feedback, so its numbers differ from an `eval.md` made before then. That's the default changing, not a regression. Every eval header says which mode it ran in.
 The eval scores the findings the checker kept against each sample's answer key: recall (planted bugs found), precision (against the key: decoys, near misses and unlisted findings count against it), decoys flagged, invented findings the checker dropped, and how often the model chose the key's category. A finding counts when its quote overlaps a planted bug's lines. Over several runs it reports the spread and, for each bug, "found in k of N runs", because the same agent finds different bugs from run to run.
 
 Replaying is the default. A recording is a scrubbed copy of a live run (no paths, ids or thinking); replay runs the real tools again and fails if the sample, the tools or the prompt have changed since, so the recording can't silently measure a different agent. CI replays every committed recording and pins its scores. Each eval writes `runs/<UTC yyyymmdd-HHMM>-eval/` with `eval.json` and `eval.md`, which lists every near miss and unlisted finding for review.
