@@ -87,6 +87,12 @@ The local paths left in the docs (Q2) are the project's own folders (`C:\src\aud
 - **Some samples contain deliberately insecure code** (SQL built by interpolation, predictable tokens). Once public, people or tools may report them. The README and each answer key say they're planted, and code scanning stays off (spec, out of scope).
 
 ## Decisions needing approval
+**Answered 2026-12-09: all recommendations accepted.**
+1. Deviations 1–3 are accepted.
+2. The README results table stays as is (the feedback rows).
+3. Going public: accepted. The flip runs after the PR is merged and Ian confirms "go".
+4. Spec 014 (the write-up) is next.
+
 1. **Deviations 1–3.** **Recommend accepting them all.** Each one makes a check test what the spec intended.
 2. **The README "Results so far" table.** Please read it in the PR diff against `docs/results/008-comparison.md`. Options:
    - (a) keep it as is: the feedback rows only, since feedback is now the default;
