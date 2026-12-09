@@ -11,7 +11,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from auditor.checker import WINDOW, evidence_line_count
-from auditor.evals.answer_key import AnswerKey, Decoy, Location, PlantedBug
+from auditor.evals.answer_key import AnswerKey, Decoy, Difficulty, Location, PlantedBug
 from auditor.findings import (
     Category,
     CheckResult,
@@ -188,6 +188,16 @@ class Spread(BaseModel):
     high: float | None
 
 
+class DifficultyRecall(BaseModel):
+    """Recall over the bugs of one difficulty (spec 007)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    bugs: tuple[str, ...]
+    recall: Spread
+    """Per run: this difficulty's bugs hit / its bugs."""
+
+
 class SampleSummary(BaseModel):
     """N runs of one sample with one setting."""
 
@@ -196,6 +206,8 @@ class SampleSummary(BaseModel):
     sample: str
     runs: int
     recall: Spread
+    recall_by_difficulty: dict[Difficulty, DifficultyRecall]
+    """Empty when the key doesn't mark difficulty."""
     precision: Spread
     category_agreement: float | None
     """Over every hit in every run."""
@@ -226,6 +238,7 @@ def summarise(
         sample=sample or key.sample,
         runs=len(runs),
         recall=_spread([s.recall for s in scores]),
+        recall_by_difficulty=_by_difficulty(key, scores),
         precision=_spread([s.precision for s in scores if s.precision is not None]),
         category_agreement=agreeing / hits if hits else None,
         bug_hits={bug.id: sum(bug.id in s.bugs_hit for s in scores) for bug in key.bugs},
@@ -242,6 +255,17 @@ def summarise(
         estimated_cost_usd=sum(costs) if costs else None,
         mean_duration_s=sum(r.duration_s for r in results) / len(results) if results else None,
     )
+
+
+def _by_difficulty(
+    key: AnswerKey, scores: Sequence[RunScore]
+) -> dict[Difficulty, DifficultyRecall]:
+    groups: dict[Difficulty, DifficultyRecall] = {}
+    for difficulty in key.difficulties:
+        ids = tuple(bug.id for bug in key.bugs if bug.difficulty is difficulty)
+        per_run = [sum(i in s.bugs_hit for i in ids) / len(ids) for s in scores]
+        groups[difficulty] = DifficultyRecall(bugs=ids, recall=_spread(per_run))
+    return groups
 
 
 def _spread(values: Sequence[float]) -> Spread:

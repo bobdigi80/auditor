@@ -7,6 +7,7 @@ it out of the agent's reach.
 
 import tomllib
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Self
 
@@ -23,6 +24,14 @@ Text = Annotated[str, Field(min_length=1, max_length=1_000)]
 
 class AnswerKeyError(ValueError):
     """The answer key can't be read or isn't valid."""
+
+
+class Difficulty(StrEnum):
+    """How hard a planted bug is meant to be to find (spec 007). Our judgement, made before any
+    run: `textbook` bugs look wrong on their own; `subtle` ones only once you know the rules."""
+
+    TEXTBOOK = "textbook"
+    SUBTLE = "subtle"
 
 
 class Location(BaseModel):
@@ -95,6 +104,8 @@ class PlantedBug(_Entry):
     id: Annotated[str, Field(pattern=r"^B\d{2}$")]
     category: Category
     severity: Severity
+    difficulty: Difficulty | None = None
+    """Optional, but a key marks every bug or none (spec 007)."""
     also: tuple[Location, ...] = ()
     """Other places in the same file where reporting this bug is just as correct (spec 006)."""
 
@@ -142,7 +153,17 @@ class AnswerKey(BaseModel):
                         f"{first.id} and {second.id} overlap in {first.file}; "
                         "a finding must match at most one entry"
                     )
+        marked = [bug.id for bug in self.bugs if bug.difficulty is not None]
+        if marked and len(marked) != len(self.bugs):
+            unmarked = ", ".join(bug.id for bug in self.bugs if bug.difficulty is None)
+            raise ValueError(f"difficulty must be on every bug or none; missing on {unmarked}")
         return self
+
+    @property
+    def difficulties(self) -> tuple[Difficulty, ...]:
+        """The difficulties this key uses, in enum order. Empty if the key doesn't mark them."""
+        used = {bug.difficulty for bug in self.bugs}
+        return tuple(d for d in Difficulty if d in used)
 
 
 @dataclass(frozen=True)
