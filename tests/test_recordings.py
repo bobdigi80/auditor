@@ -38,7 +38,9 @@ from .agent.fakes import LOANS, UNPARSED, Call, FakeQuery, loans_finding, result
 pytestmark = pytest.mark.anyio
 
 ROOT = RepoRoot(LOANS.repo)
-SETTINGS = ScanSettings(model="claude-test-1", effort="medium", max_turns=9, max_budget_usd=0.2)
+SETTINGS = ScanSettings(
+    model="claude-test-1", effort="medium", max_turns=9, max_budget_usd=0.2, checker_feedback=False
+)
 
 GOOD = loans_finding(0)
 CALLS = [
@@ -77,7 +79,7 @@ async def test_a_recording_holds_the_calls_results_and_result() -> None:
         "medium",
         9,
     )
-    assert meta.agent_hash == agent_hash(ROOT)
+    assert meta.agent_hash == agent_hash(ROOT, checker_feedback=False)
 
 
 async def test_a_recording_round_trips_through_a_file(tmp_path: Path) -> None:
@@ -246,10 +248,10 @@ async def test_a_result_without_its_call_is_stale() -> None:
 
 
 async def test_the_agent_hash_covers_the_prompts_and_tools(monkeypatch: pytest.MonkeyPatch) -> None:
-    before = agent_hash(ROOT)
+    before = agent_hash(ROOT, checker_feedback=False)
     monkeypatch.setattr("auditor.evals.recordings.SYSTEM_PROMPT", "Something else.")
 
-    assert agent_hash(ROOT) != before
+    assert agent_hash(ROOT, checker_feedback=False) != before
 
 
 # Finding them ----------------------------------------------------------------------------------
@@ -262,9 +264,14 @@ async def test_recordings_for_filters_by_model_and_effort(tmp_path: Path) -> Non
     meta = recording.meta.model_copy(update={"model": "claude-other"})
     save(recording.model_copy(update={"meta": meta}), tmp_path / "loans")
 
-    assert recordings_for("loans", "claude-test-1", "medium", tmp_path) == [first, second]
-    assert recordings_for("loans", "claude-test-1", "high", tmp_path) == []
-    assert recordings_for("nothing", "claude-test-1", "medium", tmp_path) == []
+    assert recordings_for("loans", "claude-test-1", "medium", tmp_path, checker_feedback=False) == [
+        first,
+        second,
+    ]
+    assert recordings_for("loans", "claude-test-1", "high", tmp_path, checker_feedback=False) == []
+    assert (
+        recordings_for("nothing", "claude-test-1", "medium", tmp_path, checker_feedback=False) == []
+    )
 
 
 def test_an_invalid_recording_is_an_error(tmp_path: Path) -> None:
@@ -294,7 +301,7 @@ async def feedback_run() -> ScanRun:
 
 def test_without_feedback_the_agent_hash_is_unchanged() -> None:
     """Pinned: the hash every recording before spec 008 was made with."""
-    assert agent_hash(ROOT) == DEFAULT_AGENT_HASH
+    assert agent_hash(ROOT, checker_feedback=False) == DEFAULT_AGENT_HASH
     assert agent_hash(ROOT, checker_feedback=True) != DEFAULT_AGENT_HASH
 
 
@@ -343,7 +350,9 @@ async def test_recordings_for_filters_by_feedback(tmp_path: Path) -> None:
         tmp_path / "loans",
     )
 
-    assert recordings_for("loans", "claude-test-1", "medium", tmp_path) == [plain]
+    assert recordings_for("loans", "claude-test-1", "medium", tmp_path, checker_feedback=False) == [
+        plain
+    ]
     assert recordings_for("loans", "claude-test-1", "medium", tmp_path, checker_feedback=True) == [
         fed
     ]

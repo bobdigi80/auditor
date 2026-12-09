@@ -170,7 +170,8 @@ class ScanResult(BaseModel):
     started_at: str
     """UTC, ISO 8601."""
     checker_feedback: bool = False
-    """Whether the run used checker feedback (spec 008)."""
+    """Whether the run used checker feedback (spec 008). The False default is for result.json
+    files written before 008, not new runs (ScanSettings defaults to on, spec 013)."""
     feedback_given: bool = False
     """Whether the first report got the checker's feedback."""
     dropped_before_feedback: int = 0

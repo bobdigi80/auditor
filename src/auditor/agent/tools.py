@@ -144,8 +144,9 @@ class AuditTools:
     """The four tools for one scan, bound to one repository, and what the model reported."""
 
     root: RepoRoot
-    checker_feedback: bool = False
-    """Spec 008: reply to the first report with what the checker would drop, once."""
+    checker_feedback: bool = field(kw_only=True)
+    """Spec 008: reply to the first report with what the checker would drop, once. Required
+    (spec 013), so every caller states its mode; the default lives in ScanSettings."""
     reported: list[object] | None = None
     """The raw `findings` list from the last report_findings call; None if never called."""
     report_calls: int = 0

@@ -108,7 +108,8 @@ class RecordingMeta(BaseModel):
     agent_hash: str
     """SHA-256 of the prompts and tool definitions the run used (see agent_hash())."""
     checker_feedback: bool = False
-    """Spec 008. Recordings made before it have no such field and load as False."""
+    """Spec 008. Recordings made before it have no such field and load as False. This default
+    describes old files, not new runs (ScanSettings defaults to feedback on, spec 013)."""
 
 
 class Recording(BaseModel):
@@ -119,7 +120,7 @@ class Recording(BaseModel):
     result: RecordedResult | None
 
 
-def agent_hash(root: RepoRoot, *, checker_feedback: bool = False) -> str:
+def agent_hash(root: RepoRoot, *, checker_feedback: bool) -> str:
     """Fingerprint everything the model is told: both prompts and every tool's definition,
     as they are in the run's feedback mode (spec 008)."""
     tools = [
@@ -254,7 +255,7 @@ def recordings_for(
     effort: str,
     base: Path = RECORDINGS_DIR,
     *,
-    checker_feedback: bool = False,
+    checker_feedback: bool,
 ) -> list[Path]:
     """The recordings of one sample made with this model, effort and feedback mode, oldest
     first."""
