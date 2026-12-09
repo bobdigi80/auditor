@@ -1,5 +1,5 @@
 # 007: C# planted-bug sample (invoicing)
-Status: Approved (2026-12-09). Q1–Q5: recommendations accepted (class library; no dead_code, keep B07; mark loans bugs textbook; record the Haiku baseline here; no BOMs in the sample, tool fix to the backlog).
+Status: Built (2026-12-09). Approved 2026-12-09. Q1–Q5: recommendations accepted (class library; no dead_code, keep B07; mark loans bugs textbook; record the Haiku baseline here; no BOMs in the sample, tool fix to the backlog).
 
 ## Goal
 Add a second sample for the eval: a small, believable C# invoicing service with 10 planted bugs and 3 decoys. Half the bugs are textbook .NET problems, and half are quiet logic errors in the business rules. The point is to measure what the loans sample can't: whether the agent finds bugs that only look wrong once you understand the domain. The spec ends with a baseline of three recorded Haiku runs, so 008 has two samples to compare models on.
