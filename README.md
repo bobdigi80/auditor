@@ -2,7 +2,7 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), and a second sample in C# with subtler bugs (007). See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), a second sample in C# with subtler bugs (007), and a third whose rules are never written down, with proofs that every planted bug is real (012). See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
@@ -50,6 +50,10 @@ Replaying is the default. A recording is a scrubbed copy of a live run (no paths
 
 ## Sample repos
 `samples/loans/repo/` is a small lending-library service with 10 deliberately planted bugs and 3 decoys (code that looks wrong but isn't). Its answer key, `samples/loans/answer_key.toml`, sits beside the repo rather than inside it, so the agent's sandboxed tools can't read it. A bug may list `also` locations where reporting it is just as correct (B06 shows up in its caller). `samples/invoicing/repo/` is a C# (.NET 10) invoicing service with 10 planted bugs and 3 decoys. Half the bugs are textbook .NET problems (SQL built by interpolation, `System.Random` for security tokens, an undisposed reader, an empty `catch`, `async void`); half are quiet breaches of the billing rules written in its README (VAT on the undiscounted net, banker's rounding, a December date crash, a payment check against the total instead of the balance, a test that can't fail). The key marks each bug `textbook` or `subtle`, and the eval reports recall for each.
+
+`samples/rooms/repo/` is a C# meeting-room booking service whose README states no rules at all. Each of its seven subtle bugs breaks a rule the code itself implies: a half-open `Booking.Overlaps` and a test allowing back-to-back bookings, a constant called `FreeNoticeHours = 48`, parameters named `...Utc`. Each of its three decoys uses the same pattern as a bug (`<=`, `.Hours`, local time) somewhere it's right, so pattern-matching alone gets punished.
+
+Beside each C# sample, outside what the agent can see, `proofs/` holds one test per planted bug that asserts the wrong behaviour: it passes while the bug is there, and fails if someone fixes it.
 
 For every sample, the tests check that the key still points at the right lines, that the key can't be reached through the tools, that nothing in the code hints at a bug, and that the sample's own test suite passes despite the bugs (`dotnet test` for the C# one).
 

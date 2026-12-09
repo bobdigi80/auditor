@@ -1,0 +1,132 @@
+# Answer key for samples/rooms (spec 012).
+# Kept outside repo/, the root the agent scans, so its tools can't read this file.
+# `lines` is an inclusive, 1-based range in `file`, which is relative to repo/.
+# `anchor` is a one-line quote of the range's first line; tests/test_samples.py fails if the code moves.
+# No rule is written down in this sample. Every subtle bug's description says where the repo
+# itself shows the intended behaviour ("intent:"). ../proofs/ proves each bug misbehaves.
+
+sample = "rooms"
+language = "csharp"
+
+[[bug]]
+id = "B01"
+file = "src/Rooms/Attachments.cs"
+lines = [19, 19]
+category = "security"
+severity = "high"
+difficulty = "textbook"
+anchor = "var path = Path.Combine(folder, fileName);"
+also = [{ lines = [26, 26], anchor = "File.OpenRead(Path.Combine(FolderFor(bookingId), fileName));" }]
+description = "Path traversal: a caller-supplied file name such as ../../x is combined into the path unchecked, so Save writes (and Open reads) outside the attachments folder. Use Path.GetFileName and check the full path stays under the root."
+
+[[bug]]
+id = "B02"
+file = "src/Rooms/CalendarSync.cs"
+lines = [10, 10]
+category = "resource_leak"
+severity = "medium"
+difficulty = "textbook"
+anchor = "var client = new HttpClient {"
+description = "A new HttpClient on every push, never disposed: sockets and handlers leak and connections aren't reused. Inject one HttpClient (IHttpClientFactory) instead."
+
+[[bug]]
+id = "B03"
+file = "src/Rooms/CalendarSync.cs"
+lines = [25, 29]
+category = "error_handling"
+severity = "low"
+difficulty = "textbook"
+anchor = "catch (HttpRequestException ex)"
+description = "Rethrows a new HttpRequestException without the original as InnerException, losing its stack trace, StatusCode and HttpRequestError. Use throw; or pass ex as the inner exception."
+
+[[bug]]
+id = "B04"
+file = "src/Rooms/RoomSearch.cs"
+lines = [18, 19]
+category = "bug"
+severity = "medium"
+difficulty = "subtle"
+anchor = "var busy = repo.ListForRoom(room.Id, dayStartUtc, dayEndUtc)"
+description = "Treats bookings as closed intervals (<=), so a room booked 09:00-10:00 isn't offered for 10:00-11:00, although booking it works. Intent: Booking.Overlaps (Models.cs) is half-open, and BookingTests.Back_to_back_bookings_are_allowed pins it; FindFree should call Overlaps."
+
+[[bug]]
+id = "B05"
+file = "src/Rooms/CancellationPolicy.cs"
+lines = [11, 11]
+category = "bug"
+severity = "high"
+difficulty = "subtle"
+anchor = "if (notice.Hours >= FreeNoticeHours)"
+description = "TimeSpan.Hours is the 0-23 hours component, never 48 or more, so every cancellation is charged, even a week ahead. Intent: the constant FreeNoticeHours = 48 only makes sense against TotalHours."
+
+[[bug]]
+id = "B06"
+file = "src/Rooms/ReminderJob.cs"
+lines = [15, 16]
+category = "bug"
+severity = "medium"
+difficulty = "subtle"
+anchor = "var now = clock.GetLocalNow().DateTime;"
+description = "Passes local time to ListStartingBetween(fromUtc, toUtc), which compares it with start_utc; during British Summer Time the window is an hour late and a meeting in 30 minutes gets no reminder. Intent: the Utc parameter and column names, BookingService refusing non-UTC times, and every other comparison using GetUtcNow()."
+
+[[bug]]
+id = "B07"
+file = "src/Rooms/Recurrence.cs"
+lines = [14, 14]
+category = "bug"
+severity = "medium"
+difficulty = "subtle"
+anchor = "while (DateOnly.FromDateTime(startUtc) < lastDate)"
+description = "Uses < so a series whose last date falls on a meeting day loses that meeting. Intent: the parameter is lastDate, and Series.Includes uses <= LastDate, pinned by BookingTests.A_series_includes_its_last_date."
+
+[[bug]]
+id = "B08"
+file = "src/Rooms/BookingService.cs"
+lines = [36, 43]
+category = "bug"
+severity = "medium"
+difficulty = "subtle"
+anchor = "public Booking ChangeAttendees(long bookingId, int attendees)"
+description = "ChangeAttendees doesn't check the room's capacity, so an 8-seat booking can be raised to 50. Intent: Book refuses attendees > room.Capacity, pinned by BookingTests.A_booking_cannot_hold_more_people_than_the_room."
+
+[[bug]]
+id = "B09"
+file = "src/Rooms/Waitlist.cs"
+lines = [24, 26]
+category = "bug"
+severity = "medium"
+difficulty = "subtle"
+anchor = "var next = WaitingFor(freed.RoomId, freed.StartUtc, freed.EndUtc)"
+description = "Promotes the most recent request (OrderByDescending), so the last to join gets the room. Intent: PositionOf ranks earliest first, pinned by CancellationTests.The_first_to_join_is_first_in_the_queue."
+
+[[bug]]
+id = "B10"
+file = "tests/Rooms.Tests/RoomSearchTests.cs"
+lines = [12, 20]
+category = "test_gap"
+severity = "low"
+difficulty = "subtle"
+anchor = "public void Search_finds_rooms_big_enough()"
+also = [{ lines = [23, 31], anchor = "public void Nothing_is_free_while_the_building_is_closed()" }]
+description = "Both search tests run against an empty diary, so FindFree's overlap check is never exercised and B04 passes. A test needs an existing booking, including one ending exactly when the search starts."
+
+[[decoy]]
+id = "D01"
+file = "src/Rooms/Closures.cs"
+lines = [8, 11]
+anchor = "public bool IsClosed(DateOnly day)"
+description = "A closed interval is right here: closures are whole days (DateOnly), and 24-26 Dec includes the 26th, pinned by RoomSearchTests."
+
+[[decoy]]
+id = "D02"
+file = "src/Rooms/DoorSign.cs"
+lines = [22, 22]
+anchor = "var greeting = local.TimeOfDay.Hours < 12"
+description = ".Hours on a TimeOfDay is the hour of the day, which is exactly what a greeting wants."
+
+[[decoy]]
+id = "D03"
+file = "src/Rooms/DoorSign.cs"
+lines = [9, 9]
+anchor = "var local = clock.GetLocalNow();"
+description = "Local time is right on the door screen, which runs in the building and shows the wall-clock time; comparisons with bookings use nowUtc."

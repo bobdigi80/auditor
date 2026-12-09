@@ -1,2 +1,3 @@
-# The C# sample must stay LF whatever core.autocrlf says: its test checks it (spec 007).
+# The C# samples must stay LF whatever core.autocrlf says: their tests check it (specs 007, 012).
 samples/invoicing/** text eol=lf
+samples/rooms/** text eol=lf

@@ -29,6 +29,8 @@ from auditor.findings import Category, Finding, Severity
 from auditor.tools import RepoRoot, ToolError, grep, list_files, load_text_lines, read_file
 from auditor.tools.sandbox import is_ignored_dir
 
+from .dotnet import build_leftovers, dotnet_test
+
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "samples"
 NAMES = available_samples(SAMPLES_DIR)
 PATHS = {name: sample_paths(SAMPLES_DIR / name) for name in NAMES}
@@ -59,8 +61,8 @@ def text_files(repo: Path) -> Iterator[Path]:
             yield path
 
 
-def test_both_samples_are_found() -> None:
-    assert {"loans", "invoicing"} <= set(NAMES)
+def test_every_sample_is_found() -> None:
+    assert {"loans", "invoicing", "rooms"} <= set(NAMES)
 
 
 @pytest.mark.parametrize(("name", "entry", "place"), PLACES)
@@ -116,6 +118,10 @@ def test_the_key_is_out_of_the_agents_reach(name: str) -> None:
     for phrase in phrases:
         assert grep(root, phrase).matches == (), phrase
 
+    # Nor are the bug proofs beside it (spec 012).
+    assert not any("proofs" in path.split("/") for path in listed)
+    assert grep(root, "BugProofs").matches == ()
+
 
 @pytest.mark.parametrize("name", NAMES)
 def test_the_sample_gives_nothing_away(name: str) -> None:
@@ -141,3 +147,41 @@ def test_no_file_starts_with_a_byte_order_mark(name: str) -> None:
 def _has_bom(path: Path) -> bool:
     with path.open("rb") as file:
         return file.read(3) == b"\xef\xbb\xbf"
+
+
+# Bug proofs (spec 012) -------------------------------------------------------------------------
+# samples/<name>/proofs/ is a test project beside the scanned root. Each planted bug has a test
+# named after its id that asserts the wrong behaviour; one no test can observe is a skipped test
+# whose reason starts "n/a: ".
+
+PROOF_TEST = re.compile(r"public (?:async Task|void) (B\d{2})_\w+\(")
+SKIPPED_PROOF = re.compile(r'\[Fact\(Skip = "([^"]*)"\)\]\s*public (?:async Task|void) (B\d{2})_')
+WITH_PROOFS = [name for name in NAMES if (PATHS[name].repo.parent / "proofs").is_dir()]
+
+
+def _proof_source(name: str) -> str:
+    folder = PATHS[name].repo.parent / "proofs"
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.cs")))
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_csharp_sample_has_proofs(name: str) -> None:
+    if KEYS[name].language == "csharp":
+        assert name in WITH_PROOFS
+
+
+@pytest.mark.parametrize("name", WITH_PROOFS)
+def test_every_planted_bug_has_exactly_one_proof(name: str) -> None:
+    source = _proof_source(name)
+    proved = sorted(PROOF_TEST.findall(source))
+    assert proved == sorted(bug.id for bug in KEYS[name].bugs)
+
+    for reason, bug_id in SKIPPED_PROOF.findall(source):
+        assert reason.startswith("n/a: "), f"{name} {bug_id}: a skipped proof needs an n/a reason"
+
+
+@pytest.mark.parametrize("name", WITH_PROOFS)
+def test_the_bug_proofs_pass(name: str, tmp_path: Path) -> None:
+    proofs = PATHS[name].repo.parent / "proofs"
+    dotnet_test(proofs, tmp_path / "artifacts")
+    assert build_leftovers(PATHS[name].repo.parent) == []
