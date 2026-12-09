@@ -154,6 +154,12 @@ invoicing  3 runs (live, claude-haiku-5-5, medium)
 **Compared with loans:** loans' recall was 0.83 with precision 1.00. This sample has more code but found more bugs, with more off-key findings. It used about 104k input tokens a run against loans' 36k.
 
 ## Decisions needing approval
+**Answered 2026-12-09: all recommendations accepted.**
+- Deviations 1–11 are accepted.
+- Both 005/006 fixes are accepted, including the narrower local-path guard.
+- The rebuilt run 3 recording stays.
+- The key stays strict, and "known extras" is on the backlog.
+- "Subtle" stays as defined, and the implied-rules sample is on the backlog.
 1. **Deviations 1–11.** **Recommend accepting them all.** 1 and 2 make the planted bugs real; the spec's versions weren't. 3 removes two dependencies. 7 prevents a Windows-only test failure.
 2. **The two fixes to 005/006 code (deviation 8).** One narrows a privacy guard, so it needs your eye. **Recommend accepting.** Real UNC paths are still refused, with tests; the old pattern would refuse almost any C# recording.
 3. **The rebuilt run 3 recording (deviation 9).** Options:

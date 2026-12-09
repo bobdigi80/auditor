@@ -10,15 +10,16 @@ Updated: 2026-12-09
   - **Two latent 005/006 bugs, found by the live run and fixed test-first:** the SDK's `InputValidationError` wording for unparseable input, and the UNC-path guard flagging escaped C# backslashes. Run 3's recording was rebuilt from its `messages.jsonl` (report, deviation 9).
   - **Checks:** 384 tests pass locally; CI is green. All 8 deliberate breaks were caught.
 
-## Decisions waiting (007 report)
-1. Accept deviations 1–11 (recommended).
-2. Accept the two 005/006 fixes, one of which narrows the local-path privacy guard (recommended).
-3. Keep the rebuilt run 3 recording (recommended), or re-record all three (about $0.035).
-4. Leave the key strict and add "known extras" to the backlog (recommended; already in PLAN), or add the real unplanted findings to the key.
-5. Keep "subtle" as is; the implied-rules sample is in the backlog (recommended).
+## Decisions (2026-12-09)
+All five 007 recommendations were accepted and are recorded in the report:
+- deviations 1–11;
+- both 005/006 fixes, including the narrower local-path guard;
+- keep the rebuilt run 3 recording;
+- the key stays strict, and "known extras" goes on the backlog;
+- "subtle" stays as defined, and the implied-rules sample goes on the backlog.
 
 ## Next step
-- Review and merge PR #7, then record the decisions in the report.
+- Merge PR #7 (decisions already recorded on the branch).
 - **Then spec 008:** Haiku vs Sonnet, with and without checker feedback, on both samples.
   - Loans' hard bug is B01 (1 of 5 runs). Invoicing's only miss was B10 (2 of 3).
   - Precision against the key understates real precision on invoicing. Read the unlisted findings, not just the number.
