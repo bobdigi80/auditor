@@ -2,7 +2,7 @@
 Updated: 2026-12-09
 
 ## Just completed
-- **Spec 007 built:** PR #7 (`spec/007-csharp-sample`), ready for review and **not merged**. Report: `reports/007-csharp-sample-report.md`.
+- **Spec 007 built and merged** (PR #7, 2026-12-09). Report: `reports/007-csharp-sample-report.md`.
   - **`samples/invoicing/`:** a C# (.NET 10) invoicing service. 10 planted bugs, 5 `textbook` and 5 `subtle`; the subtle ones break billing rules written in its README. 3 decoys.
   - **`difficulty` on planted bugs,** with recall per difficulty in the eval. All the loans bugs are marked `textbook`.
   - **Shared sample checks** in `tests/test_samples.py`, parametrised over every sample. `dotnet test` runs inside pytest. CI installs .NET (setup-dotnet v6.1.0).
@@ -19,11 +19,10 @@ All five 007 recommendations were accepted and are recorded in the report:
 - "subtle" stays as defined, and the implied-rules sample goes on the backlog.
 
 ## Next step
-- Merge PR #7 (decisions already recorded on the branch).
+- **Spec 012: an implied-rules sample, in C#** (decided 2026-12-09), before 008. Its business rules are implied only by names, tests and call sites, never written down, so models have room to differ. PLAN's spec numbers stay as they are; 012 is built before 008.
 - **Then spec 008:** Haiku vs Sonnet, with and without checker feedback, on both samples.
   - Loans' hard bug is B01 (1 of 5 runs). Invoicing's only miss was B10 (2 of 3).
   - Precision against the key understates real precision on invoicing. Read the unlisted findings, not just the number.
-  - Worth asking before 008: build the implied-rules sample first? Haiku found 14 of 15 subtle chances, which leaves little headroom to compare models.
 
 ## Gotchas discovered
 - **uv isn't on PATH in the Claude Code bash shell.** Prefix commands with `export PATH="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/astral-sh.uv_*):$PATH"`.
