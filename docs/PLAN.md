@@ -48,6 +48,7 @@ Every package beyond these is approved per spec, with its licence.
 | 007 | C# sample repo | a second planted-bug repo in .NET |
 | 008 | Model and prompt comparison | Haiku vs Sonnet, with and without checker feedback; results table in the report |
 | 009 | (retired) | was "rebuild on the Agent SDK and compare"; 005 now uses the SDK, and the hand-written loop is in "Later / maybe" (ADR-010) |
+| 012 | Implied-rules sample (rooms, C#) | a third sample whose rules are only implied by the code, with proofs that every planted bug is real; built before 008 (decided 2026-12-09) |
 | 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo |
 | 011 | Make public and write up | README, repo made public; case study and posts in the portfolio repo (its own PRs there) |
 
@@ -69,5 +70,5 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - **Strip a leading UTF-8 BOM in `load_text_lines`** before scanning real .NET code, where BOMs are common. Today a quote of line 1 of such a file wouldn't match. It changes tool output, so it makes every recording stale (a re-record). (From spec 007, Q5.)
 - **Cache NuGet packages in CI** (`setup-dotnet`'s `cache` input, which needs lock files) if the C# sample's restore ever gets slow. It adds about 20 seconds today. (From spec 007, risk 6.)
 - **"Known extras" in answer keys:** real problems found after a key was written (in 007: an uncaught `OverflowException`, a lost update on concurrent payments). They'd count neither for nor against precision, so it isn't understated, without editing the key to fit a run. (From the spec 007 report, decision 4.)
-- **A sample whose rules are implied, not written down:** the invoicing sample's README states every rule its subtle bugs break, and Haiku found them in 14 of 15 chances. Legacy code rarely documents its rules; a sample where they're only implied by names, tests and call sites would measure that. (From the spec 007 report, decision 5.)
+- **A sample whose rules are implied, not written down:** the invoicing sample's README states every rule its subtle bugs break, and Haiku found them in 14 of 15 chances. Legacy code rarely documents its rules; a sample where they're only implied by names, tests and call sites would measure that. (From the spec 007 report, decision 5.) **Done in 012:** `samples/rooms`.
 - A "re-anchor" helper that finds each answer-key anchor and proposes updated line ranges after a sample is edited. (From the spec 004 report.)

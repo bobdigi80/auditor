@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), and the C# sample with difficulty on planted bugs (007). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), and the implied-rules sample with bug proofs (012). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -26,7 +26,7 @@ auditor/                 (Python package, src layout: src/auditor/)
     score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
     recordings.py        Recording; from_messages (scrubbed), save, load, replay_query, agent_hash
     runner.py            run_eval(samples, settings, mode=replay|live, runs, record) -> EvalResult
-samples/<name>/          repo/ (the scanned root) + answer_key.toml beside it      004 (loans), 007 (invoicing)
+samples/<name>/          repo/ (the scanned root) + answer_key.toml (+ proofs/ for C#) beside it   004, 007, 012
 tests/                   pytest; tests/recordings/<sample>/ holds committed recordings  001+
 ```
 
@@ -94,12 +94,15 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - A sample is `samples/<name>/repo/`, the root the agent scans, plus `samples/<name>/answer_key.toml` beside it. Being outside the root, the key is unreachable through the tools; `tests/test_sample_loans.py` proves it with `read_file("../answer_key.toml")`, `list_files` and `grep`. `sample_paths(dir)` fixes the convention in one place.
 - **`samples/loans`**: a lending-library service (catalogue, members, loans and fines, CSV export) in stdlib Python with SQLite, about 330 lines plus its own 14 tests. It has 10 planted bugs covering all six categories and 3 decoys.
 - **`samples/invoicing`** (007): an invoicing service in C# on .NET 10 (a class library on `Microsoft.Data.Sqlite`, about 680 lines, plus an xUnit v3 project of 27 tests). 10 planted bugs, 5 `textbook` and 5 `subtle`, the subtle ones breaking billing rules written in its README; 3 decoys. Files are UTF-8 without a BOM, with LF endings. `global.json` opts `dotnet test` into Microsoft Testing Platform, which xUnit v3 needs on the .NET 10 SDK.
+- **`samples/rooms`** (012): meeting-room booking in C# on .NET 10 (about 590 lines plus 16 xUnit tests). Its README states no rules: each of the 7 `subtle` bugs breaks a rule implied by a name, a passing test or a sibling method, and the key's description cites it (`intent:`). 3 `textbook` controls. 3 decoys, each using a bug's pattern where it's correct.
+- **Bug proofs** (012): `samples/<name>/proofs/`, beside `repo/` and so out of the agent's reach, is an xUnit project referencing the sample's library. Each planted bug has a test named `Bnn_...` asserting the wrong behaviour; a bug no test can observe has a skipped test with an `n/a:` reason. Every C# sample has one (invoicing too).
 - **Integrity tests** run on every `pytest`. The shared ones are in `tests/test_samples.py`, parametrised over every sample with a key (007):
   - each `anchor` is on the first line of its range, so moved code fails loudly;
   - a finding quoting each anchor is kept by `checker.verify`;
   - the key can't be read, listed or grepped through the tools, and none of its descriptions appear in the repo;
   - no comment, name or file in the sample contains a give-away word (`bug`, `todo`, `planted`…);
-  - no file starts with a BOM.
+  - no file starts with a BOM;
+  - for samples with `proofs/`: every bug id has exactly one proof test, skipped ones give an `n/a:` reason, and the proofs pass (`tests/dotnet.py` runs `dotnet test` for all C# checks).
 
   Per sample (`test_sample_<name>.py`): the key's shape, and the sample's own test suite passing in a subprocess. For invoicing that's `dotnet test --artifacts-path <tmp>`, so no `bin/` or `obj/` lands in the repo; it skips without the .NET SDK, but fails if `CI` is set. The planted bugs are the kind tests miss.
 - Samples are excluded from ruff and are outside pyright's `include` and pytest's `testpaths`. Each sample has its own `pyproject.toml`, so its tests run in isolation.

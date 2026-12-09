@@ -133,3 +133,16 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - Sample files are UTF-8 without a BOM, enforced by test. The tools don't strip one, and changing that would change tool output and make every recording stale (backlog).
   - A planted bug may have `difficulty`, `textbook` or `subtle`, judged when the bug is written and before any run. A key marks every bug or none. The eval reports recall per difficulty; the matching rules (ADR-011) are unchanged.
 - Consequences: CI takes about 30 seconds longer. NuGet packages for the sample are pinned exactly and listed with licences in the spec. The loans key gained `difficulty = "textbook"` on every bug (approved in spec 007, Q3), with no change to ranges or scores.
+
+## ADR-013: Planted bugs are proven, and subtle ones must be implied by the repo
+- Date: 2026-12-09
+- Status: Accepted. Extends ADR-009 and ADR-012.
+- Context: Building spec 007, two planted "bugs" turned out not to be bugs, and one bug's check passed for the wrong reason. Only a throwaway probe caught them. Spec 012 adds a sample whose rules are never written down, which raises a fairness question: a bug the repo gives no way to recognise measures guessing, not review.
+- Options considered: trust review of the key; keep a probe outside the repo; commit proofs beside each sample; record intent in the key only, or require it in the repo.
+- Decision:
+  - Every C# sample has `samples/<name>/proofs/`, an xUnit project beside `repo/` (so never scanned) with one test per planted bug, named by its id, asserting the wrong behaviour. It passes while the bug exists and fails if the bug is fixed.
+  - A bug no test can honestly observe (an undisposed `HttpClient`, `System.Random`'s predictability) has a skipped test whose reason starts `n/a:`. That keeps the declaration next to the proofs, with no change to the key schema.
+  - pytest checks that every bug id has exactly one proof test, and runs the proofs (skip locally without dotnet, fail under `CI`).
+  - In an implied-rules sample, every subtle bug must have evidence of intent inside the scanned repo (a name, a passing test, a sibling method), cited in its key description after `intent:`. No comment or README line may state a rule; a word search enforces it.
+  - "Subtle" covers both written rules (invoicing) and implied ones (rooms); they're told apart by sample, not by a new `difficulty` value.
+- Consequences: About 10 seconds more per test run locally for each proofs project. Planted bugs can't silently stop being bugs. Python samples don't have proofs yet; loans' bugs are textbook and checked by review.
