@@ -1,0 +1,118 @@
+"""`auditor compare`: one table across eval results, no model calls (spec 008)."""
+
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from auditor.cli import app
+from auditor.evals.answer_key import Difficulty
+from auditor.evals.compare import CompareError, compare_markdown, config_label, load_eval
+from auditor.evals.runner import EvalResult, EvalRun, SampleEval
+from auditor.evals.score import summarise
+
+from .test_score import KEY, kept, scan, score
+
+runner = CliRunner()
+
+MARKED = KEY.model_copy(
+    update={
+        "bugs": tuple(
+            bug.model_copy(update={"difficulty": d})
+            for bug, d in zip(
+                KEY.bugs, [Difficulty.SUBTLE, Difficulty.TEXTBOOK, Difficulty.TEXTBOOK], strict=True
+            )
+        )
+    }
+)
+
+
+def an_eval(model: str, *, feedback: bool, hits: list[list[int]]) -> EvalResult:
+    """One sample ("demo"), one run per entry in `hits`, each hitting the bugs at those lines."""
+    runs = [(scan(), score(*(kept(line) for line in lines))) for lines in hits]
+    summary = summarise(MARKED, runs)
+    return EvalResult(
+        mode="replay",
+        model=model,
+        effort="medium",
+        max_turns=40,
+        max_budget_usd=0.5,
+        started_at="2026-12-09T00:00:00+00:00",
+        samples=(
+            SampleEval(
+                sample="demo",
+                runs=tuple(EvalRun(result=r, score=s) for r, s in runs),
+                summary=summary,
+            ),
+        ),
+        checker_feedback=feedback,
+    )
+
+
+HAIKU = an_eval("claude-haiku-5-5", feedback=False, hits=[[10], [10, 30]])
+SONNET_FB = an_eval("claude-sonnet-5-5", feedback=True, hits=[[10, 30], [10, 30]])
+
+
+def test_config_labels() -> None:
+    assert config_label(HAIKU) == "haiku-5-5"
+    assert config_label(SONNET_FB) == "sonnet-5-5 + feedback"
+
+
+def test_the_summary_table_has_a_row_per_configuration_and_sample() -> None:
+    text = compare_markdown([HAIKU, SONNET_FB])
+    lines = text.splitlines()
+
+    header = next(line for line in lines if line.startswith("| Configuration |"))
+    assert "| Recall |" in header and "| Subtle |" in header and "| Est. cost |" in header
+    rows = [line for line in lines if line.startswith("| haiku") or line.startswith("| sonnet")]
+    assert rows[0].startswith("| haiku-5-5 | demo | 2 | 0.50 (0.33-0.67) |")
+    assert rows[1].startswith("| sonnet-5-5 + feedback | demo | 2 | 0.67 (0.67-0.67) |")
+
+
+def test_the_bug_grid_shows_k_of_n_per_configuration() -> None:
+    text = compare_markdown([HAIKU, SONNET_FB])
+
+    assert "### demo: planted bugs found in k of N runs" in text
+    assert "| Bug | Difficulty | haiku-5-5 | sonnet-5-5 + feedback |" in text
+    assert "| B01 | subtle | 2 of 2 | 2 of 2 |" in text
+    assert "| B02 | textbook | 1 of 2 | 2 of 2 |" in text
+    assert "| B03 | textbook | 0 of 2 | 0 of 2 |" in text
+
+
+def test_compare_needs_something_to_compare() -> None:
+    with pytest.raises(CompareError, match="at least one"):
+        compare_markdown([])
+
+
+def test_load_eval_takes_a_file_or_its_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "run"
+    folder.mkdir()
+    (folder / "eval.json").write_text(HAIKU.model_dump_json(), encoding="utf-8")
+
+    assert load_eval(folder) == HAIKU
+    assert load_eval(folder / "eval.json") == HAIKU
+    with pytest.raises(CompareError, match=r"no eval.json"):
+        load_eval(tmp_path / "missing")
+
+
+def test_the_command_prints_and_writes_the_table(tmp_path: Path) -> None:
+    paths: list[str] = []
+    for name, result in (("a", HAIKU), ("b", SONNET_FB)):
+        path = tmp_path / name / "eval.json"
+        path.parent.mkdir()
+        path.write_text(result.model_dump_json(), encoding="utf-8")
+        paths.append(str(path))
+    out = tmp_path / "compare.md"
+
+    result = runner.invoke(app, ["compare", *paths, "--out", str(out)])
+
+    assert result.exit_code == 0, result.output
+    assert out.read_text(encoding="utf-8") == result.stdout
+    assert "sonnet-5-5 + feedback" in result.stdout
+
+
+def test_the_command_fails_cleanly_on_a_bad_input(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["compare", str(tmp_path / "nope")])
+
+    assert result.exit_code == 1
+    assert "no eval.json" in result.stderr

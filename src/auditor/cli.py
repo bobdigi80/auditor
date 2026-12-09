@@ -12,6 +12,7 @@ from auditor import __version__
 from auditor.agent.options import Effort, ScanSettings, resolve_model
 from auditor.agent.run import QueryFn, ScanRun, api_key_variables, run_scan, sdk_query_fn
 from auditor.checker import check
+from auditor.evals.compare import CompareError, compare_markdown, load_eval
 from auditor.evals.recordings import RECORDINGS_DIR
 from auditor.evals.runner import (
     SAMPLES_DIR,
@@ -281,6 +282,28 @@ def _describe(result: CheckResult) -> list[str]:
     lines += [f"DROPPED  #{d.index}  {d.reason}  {d.detail}" for d in result.dropped]
     lines.append(f"{len(result.kept)} kept, {len(result.dropped)} dropped.")
     return lines
+
+
+@app.command()
+def compare(
+    evals: Annotated[
+        list[Path],
+        typer.Argument(help="eval.json files, or the run folders that hold them."),
+    ],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Where to write the table. Default: runs/<stamp>-compare.md."),
+    ] = None,
+) -> None:
+    """Compare eval results across models and settings in one table. Calls no model."""
+    try:
+        text = compare_markdown([load_eval(path) for path in evals])
+    except CompareError as err:
+        _fail(str(err))
+    target = out or Path("runs") / f"{datetime.now(UTC):%Y%m%d-%H%M}-compare.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    typer.echo(text, nl=False)
 
 
 def _fail(message: str) -> NoReturn:
