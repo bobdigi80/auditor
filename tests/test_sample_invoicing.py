@@ -56,7 +56,12 @@ def test_the_sample_builds_and_its_own_tests_pass(tmp_path: Path) -> None:
     result = subprocess.run(
         [dotnet, "test", "--artifacts-path", str(tmp_path / "artifacts")],
         cwd=SAMPLE.repo,
-        env={**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1"},
+        env={
+            **os.environ,
+            "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+            "TESTINGPLATFORM_TELEMETRY_OPTOUT": "1",
+            "DOTNET_NOLOGO": "1",
+        },
         capture_output=True,
         text=True,
         encoding="utf-8",
