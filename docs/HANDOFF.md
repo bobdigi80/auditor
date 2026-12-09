@@ -1,49 +1,47 @@
 # Handoff
-Updated: 2026-12-09 (late)
+Updated: 2026-12-09 (evening)
 
 ## Just completed
-- **Spec 007 merged** (PR #7), with all decisions recorded.
-- **Spec 012 built and merged** (PR #8, 2026-12-09). Report: `reports/012-implied-rules-sample-report.md`.
-  - **`samples/rooms/`:** C# meeting-room booking with no rule written down.
-    - 3 textbook controls and 7 subtle bugs, each implied by a name, a test or a sibling method, and cited after `intent:` in the key.
-    - 3 decoys mirroring the bugs' patterns.
-  - **Bug proofs** in `samples/<name>/proofs/` for rooms and invoicing: one test per planted bug, asserting the wrong behaviour, or a skipped `n/a:` test. pytest checks every bug has one, and runs them.
-  - **Live baseline (approved):** three Haiku runs, estimated at $0.030.
-    - Recall 0.60 (textbook 0.67, subtle 0.57), precision 0.62 against the key, no decoys flagged.
-    - Found 0 of 3: B03 (rethrow without the inner exception) and B10 (search tests with an empty diary).
-    - Found 1 of 3: B04, B07 and B08, the ones that need comparing two files.
-  - **The path guard was narrowed (approved):** a drive path needs two segments. Run 3's recording was rebuilt from its log; replay matches live in every field.
-  - **Checks:** 435 tests pass locally; CI is green (433 passed). All 8 deliberate breaks were caught.
+- **Specs 007 and 012 are merged,** with their decisions recorded.
+- **Spec 008 built:** PR #9 (`spec/008-model-comparison`), ready for review and **not merged**. Report: `reports/008-model-comparison-report.md`. Table: `docs/results/008-comparison.md`.
+  - **Opt-in checker feedback** (`--checker-feedback`): one reply to the first report listing what the checker would drop, then one resubmission. Off, nothing changes (agent hash pinned).
+  - **Recordings by model, effort and feedback mode,** with the `-fb` suffix. **`auditor compare`** builds one table across eval results.
+  - **27 approved live runs, about $1.96 estimated.** All 36 recordings across the four configurations replay to their live numbers.
+  - **Results:**
+    - Sonnet wins rooms (implied rules): 0.83–0.87 against 0.60–0.67.
+    - Haiku wins invoicing (written rules), 0.93–0.97 against 0.73–0.77, and loans (textbook), 0.83–0.87 against 0.63–0.67.
+    - Sonnet costs about 12× per bug found.
+    - Feedback took Sonnet's misplaced-line drops from 12 to 0, turning them into hits.
+    - Invoicing's D03 decoy sits on a real `OverflowException` bug.
+  - **Checks:** 483 tests pass locally. All 5 deliberate breaks were caught.
+  - **A slip:** batch 1 was committed with two tests failing; fixed in the next commit (deviation 1).
 
-## Decisions (2026-12-09)
-All five 012 recommendations were accepted and are recorded in the report:
-- deviations 1–10;
-- B03 stays `textbook`;
-- the key stays strict, and the new extras are added to the PLAN backlog item;
-- the rebuilt run 3 recording stays;
-- 008 is next.
+## Decisions waiting (008 report)
+1. Accept deviations 1–5 (recommended).
+2. Make `--checker-feedback` the CLI default in a small follow-up; no re-recording needed (recommended).
+3. Keep Haiku as the default model, and document Sonnet + feedback for implied-rule code (recommended).
+4. D03: leave the key and note it as a flawed decoy under "known extras" (recommended), fix the sample (about $0.75 to re-record), or drop D03.
+5. Next: the 011 write-up (recommended), a Sonnet effort sweep, or 010 (needs tool hardening first).
 
 ## Next step
-- **Spec 008:** draft it next, on a new branch. Haiku vs Sonnet, with and without checker feedback, on loans, invoicing and rooms.
-  - Rooms is where models can differ: subtle recall 0.57, with B03, B04, B07, B08 and B10 found 0 or 1 times in 3.
-  - Read per-bug "k of N", not means. Precision against the key understates real precision on both C# samples.
-  - Sonnet costs more per run; the spec must estimate it and spread runs across usage windows.
+- Review and merge PR #9, then record the decisions.
+- Then whichever of decision 5 you choose. If it's 011: the portfolio repo is `C:\src\portfolio\_posts`, which CLAUDE.md says not to touch unless asked.
 
 ## Gotchas discovered
-- **uv isn't on PATH in the Claude Code bash shell.** Prefix commands with `export PATH="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/astral-sh.uv_*):$PATH"`. It was already on PATH this session, but don't rely on it.
+- **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).
+- **Long live batches belong in the background.** Run them with `run_in_background`, and watch `runs/<stamp>-eval/` for `eval.json` with a Monitor. A Sonnet batch of 9 takes about 40 minutes.
+- **uv isn't on PATH in the Claude Code bash shell.** Prefix commands with `export PATH="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/astral-sh.uv_*):$PATH"`. It was already on PATH this session.
 - **`python` is the Windows Store stub.** Always use `uv run python`.
-- **Bash heredocs mangle Python escapes and quotes here.** Write scripts with the Write tool, and edit source with Edit.
-- **Some files are CRLF and some LF.** `core.autocrlf=true` on this machine. Scripts must keep each file's endings. `samples/invoicing/**` and `samples/rooms/**` are pinned to LF by `.gitattributes`.
-- **Never build a C# sample in place.** Use `dotnet test --artifacts-path <outside the repo>`. Even `dotnet list package` restores into `obj/`, which fails the sample tests until deleted.
-- **The analysers run with warnings as errors in the samples.** CA2200 rejects `throw ex;`, so a planted bug can't be one the compiler flags.
-- **xUnit v3 4.x needs Microsoft Testing Platform** on the .NET 10 SDK: a `global.json` in each sample and proofs folder.
-- **The full pytest run builds four .NET projects:** about 26 seconds locally, 47 seconds in CI.
-- **The SDK has two rejection wordings:** `Input validation error` (schema) and `InputValidationError` (unparseable JSON). Both live in `agent/run.py:REJECTED_INPUT`.
-- **The recorder's path guard** refuses deep drive paths, UNC paths, the sample root and the home folder. When it refuses a run, find the matching text in that run's `messages.jsonl` before changing anything.
-- **A refused recording can be rebuilt** from `runs/<eval>/<sample>-<n>/messages.jsonl` through `recordings.from_messages`. The script from this session is in the scratchpad, not the repo. Prove the rebuild by comparing replay with the live `eval.json`.
-- **After adding recordings or a deliberate change to scoring,** regenerate the snapshot with `UPDATE_SNAPSHOTS=1 uv run pytest tests/test_committed_recordings.py`.
-- **Any change to the prompts, the tool definitions or a sample makes that sample's recordings stale.** CI fails, and re-recording is three live runs (ask first).
+- **Bash heredocs mangle Python escapes here.** Write scripts with the Write tool. Edit scripts must handle CRLF files: convert `\n` to `\r\n` in old and new strings when the file is CRLF.
+- **Some files are CRLF and some LF.** `core.autocrlf=true`. The C# samples are pinned to LF by `.gitattributes`.
+- **Never build a C# sample in place.** Use `dotnet test --artifacts-path <outside the repo>`. Even `dotnet list package` restores into `obj/`.
+- **The sample analysers run with warnings as errors.** CA2200 rejects `throw ex;`.
+- **xUnit v3 4.x needs Microsoft Testing Platform:** a `global.json` in each sample and proofs folder.
+- **The full pytest run takes about 50 seconds locally,** because it builds four .NET projects and replays 36 recordings.
+- **The SDK has two rejection wordings** (`agent/run.py:REJECTED_INPUT`). Extra `report_findings` calls in a run are usually SDK schema rejections, not feedback.
+- **Recordings replay in their own mode.** `tests/test_committed_recordings.py` builds the settings from each recording's meta, so a new recording dimension must be added there too.
+- **The path guard** refuses deep drive paths, UNC paths, the sample root and the home folder. When it refuses a run, find the matching text in `messages.jsonl` first. A refused recording can be rebuilt from `messages.jsonl` through `from_messages` (the script is in the session scratchpad), proven by comparing replay with the live `eval.json`.
+- **After adding recordings,** run `UPDATE_SNAPSHOTS=1 uv run pytest tests/test_committed_recordings.py`.
+- **Any change to the prompts, the tool definitions or a sample makes that sample's recordings stale,** in every configuration: 12 recordings per sample now.
 - **Never mutate the `no_real_model` guard.**
-- **Windows needs Developer Mode for symlinks,** so those tests skip locally.
-- **Typer colours its error panels in CI.** Compare CLI errors through `click.unstyle(...)`.
 - **Windows console output isn't UTF-8.** Compare the UTF-8 `eval.json` files, not `--json` stdout.

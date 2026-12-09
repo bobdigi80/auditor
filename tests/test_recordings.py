@@ -1,5 +1,6 @@
 """Recordings: scrubbed when saved, faithful when replayed, and loud when stale (spec 006)."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -274,3 +275,82 @@ def test_an_invalid_recording_is_an_error(tmp_path: Path) -> None:
         load(bad)
     with pytest.raises(RecordingError, match="can't read"):
         load(tmp_path / "missing.json")
+
+
+# Checker feedback (spec 008) -------------------------------------------------------------------
+
+FEEDBACK = replace(SETTINGS, checker_feedback=True)
+MISQUOTED = loans_finding(1, evidence="not in the file")
+FEEDBACK_CALLS = [
+    Call("report_findings", {"findings": [GOOD, MISQUOTED]}),
+    Call("report_findings", {"findings": [GOOD]}),
+]
+DEFAULT_AGENT_HASH = "f9c035b2db0d2b1d4ba3847ed1b98a9af2e80a0ad60e0653caf5a6da463a99e8"
+
+
+async def feedback_run() -> ScanRun:
+    return await run_scan(ROOT, FEEDBACK, query=FakeQuery(FEEDBACK_CALLS, result_message(turns=3)))
+
+
+def test_without_feedback_the_agent_hash_is_unchanged() -> None:
+    """Pinned: the hash every recording before spec 008 was made with."""
+    assert agent_hash(ROOT) == DEFAULT_AGENT_HASH
+    assert agent_hash(ROOT, checker_feedback=True) != DEFAULT_AGENT_HASH
+
+
+async def test_a_feedback_run_records_what_was_fed_back() -> None:
+    result = (await feedback_run()).result
+
+    assert (result.checker_feedback, result.feedback_given, result.dropped_before_feedback) == (
+        True,
+        True,
+        1,
+    )
+    assert len(result.check.kept) == 1  # the second report counts
+    assert result.check.dropped == ()
+
+
+async def test_a_feedback_recording_says_so_and_replays_through_the_checker(
+    tmp_path: Path,
+) -> None:
+    live = await feedback_run()
+    recording = from_messages(live.messages, sample="loans", root=ROOT, settings=FEEDBACK)
+
+    assert recording.meta.checker_feedback is True
+    assert recording.meta.agent_hash == agent_hash(ROOT, checker_feedback=True)
+    assert save(recording, tmp_path).name.startswith("claude-test-1-fb-")
+
+    replayed = await run_scan(ROOT, FEEDBACK, query=replay_query(recording))
+    assert replayed.result.check == live.result.check
+    assert replayed.result.dropped_before_feedback == 1
+
+
+async def test_a_feedback_recording_is_stale_without_feedback() -> None:
+    recording = from_messages(
+        (await feedback_run()).messages, sample="loans", root=ROOT, settings=FEEDBACK
+    )
+
+    with pytest.raises(RecordingStale, match="different prompts or tool definitions"):
+        await run_scan(ROOT, SETTINGS, query=replay_query(recording))
+
+
+async def test_recordings_for_filters_by_feedback(tmp_path: Path) -> None:
+    plain = save(record((await live_run()).messages), tmp_path / "loans")
+    fed = save(
+        from_messages(
+            (await feedback_run()).messages, sample="loans", root=ROOT, settings=FEEDBACK
+        ),
+        tmp_path / "loans",
+    )
+
+    assert recordings_for("loans", "claude-test-1", "medium", tmp_path) == [plain]
+    assert recordings_for("loans", "claude-test-1", "medium", tmp_path, checker_feedback=True) == [
+        fed
+    ]
+
+
+def test_recordings_from_before_spec_008_load_without_feedback() -> None:
+    folder = Path(__file__).parent / "recordings" / "loans"
+    committed = [p for p in sorted(folder.glob("*.json")) if "-fb-" not in p.name]
+    assert committed
+    assert all(load(path).meta.checker_feedback is False for path in committed)

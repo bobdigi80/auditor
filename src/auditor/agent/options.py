@@ -37,6 +37,8 @@ class ScanSettings:
     effort: Effort = "medium"
     max_turns: int = 40
     max_budget_usd: float = 0.50
+    checker_feedback: bool = False
+    """Spec 008: the checker answers the first report, once (AuditTools)."""
 
 
 def build_options(

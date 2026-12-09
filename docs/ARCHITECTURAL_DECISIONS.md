@@ -146,3 +146,15 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - In an implied-rules sample, every subtle bug must have evidence of intent inside the scanned repo (a name, a passing test, a sibling method), cited in its key description after `intent:`. No comment or README line may state a rule; a word search enforces it.
   - "Subtle" covers both written rules (invoicing) and implied ones (rooms); they're told apart by sample, not by a new `difficulty` value.
 - Consequences: About 10 seconds more per test run locally for each proofs project. Planted bugs can't silently stop being bugs. Python samples don't have proofs yet; loans' bugs are textbook and checked by review.
+
+## ADR-014: Checker feedback is an opt-in, single-round reply from the checker
+- Date: 2026-12-09
+- Status: Accepted.
+- Context: The checker (ADR-005, ADR-008) silently drops findings whose quote isn't at the cited line. Some drops are real findings with a misquoted line or the wrong file (spec 006's B10). Telling the model could recover them, but it changes what the model sees, so it has to be measured against the baseline, not just switched on.
+- Options considered: no feedback; feedback on every report until everything passes; one round; on by default or opt-in.
+- Decision:
+  - `--checker-feedback` (off by default). When on, `report_findings` runs the checker on the first report and, if anything would be dropped, replies with each drop's index, title, reason and the checker's detail (which says where else the quote appears), and invites one complete resubmission. The second report is accepted as final; there is no third round.
+  - The checker still verifies the final report, so feedback can't let an unverified finding through.
+  - With feedback off, tool definitions, output and the agent hash are byte-for-byte unchanged (pinned by a test), so every earlier recording stays valid.
+  - Feedback runs have their own agent hash, `checker_feedback` in the recording meta, and an `-fb` file suffix; replay and `recordings_for` select by model, effort and feedback mode.
+- Consequences: one extra turn at most per run. Making feedback the default would change the default agent hash and stale every baseline recording, so it needs its own spec and re-recording, decided from spec 008's numbers.

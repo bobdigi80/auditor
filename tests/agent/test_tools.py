@@ -170,6 +170,89 @@ async def test_an_empty_report_is_still_a_report(repo: RepoRoot) -> None:
     assert tools.report_calls == 1
 
 
+# Checker feedback (spec 008) -------------------------------------------------------------------
+
+KEPT = finding_data(file="src/app/main.py", line=5, evidence="print('hello')", title="Prints")
+MISQUOTED = finding_data(file="src/app/main.py", line=4, evidence="print('goodbye')", title="Bye")
+DONE = "You're done; stop now."
+
+
+async def test_without_feedback_drops_are_not_mentioned(repo: RepoRoot) -> None:
+    tools = AuditTools(repo)
+
+    reply = await tools.handlers["report_findings"]({"findings": [KEPT, MISQUOTED]})
+
+    assert text_of(reply) == f"Recorded 2 findings. {DONE}"
+    assert (tools.feedback_given, tools.dropped_before_feedback) == (False, 0)
+
+
+async def test_feedback_when_everything_is_kept_is_the_plain_reply(repo: RepoRoot) -> None:
+    tools = AuditTools(repo, checker_feedback=True)
+
+    reply = await tools.handlers["report_findings"]({"findings": [KEPT]})
+
+    assert text_of(reply) == f"Recorded 1 findings. {DONE}"
+    assert tools.feedback_given is False
+
+
+async def test_feedback_lists_each_drop_and_invites_one_resubmission(repo: RepoRoot) -> None:
+    tools = AuditTools(repo, checker_feedback=True)
+
+    reply = text_of(await tools.handlers["report_findings"]({"findings": [KEPT, MISQUOTED]}))
+
+    lines = reply.splitlines()
+    assert lines[0] == "The checker couldn't verify 1 of your 2 findings:"
+    assert lines[1].startswith('- #1 "Bye": evidence_not_found. ')
+    assert lines[-1] == (
+        "Kept 1 of 2. You may call report_findings once more with the complete, corrected "
+        "list; the last call counts."
+    )
+    assert DONE not in reply
+    assert (tools.feedback_given, tools.dropped_before_feedback) == (True, 1)
+    assert tools.reported == [KEPT, MISQUOTED]
+
+
+async def test_feedback_names_an_invalid_finding_by_position(repo: RepoRoot) -> None:
+    tools = AuditTools(repo, checker_feedback=True)
+
+    reply = text_of(await tools.handlers["report_findings"]({"findings": [{"file": "x"}]}))
+
+    assert reply.splitlines()[1].startswith("- #0 (invalid finding): invalid. ")
+
+
+async def test_the_second_report_is_accepted_plainly_even_with_drops(repo: RepoRoot) -> None:
+    tools = AuditTools(repo, checker_feedback=True)
+    await tools.handlers["report_findings"]({"findings": [KEPT, MISQUOTED]})
+
+    reply = await tools.handlers["report_findings"]({"findings": [MISQUOTED]})
+
+    assert text_of(reply) == f"Recorded 1 findings. {DONE}"
+    assert tools.reported == [MISQUOTED]
+    assert (tools.report_calls, tools.dropped_before_feedback) == (2, 1)
+
+
+async def test_feedback_only_follows_the_first_report(repo: RepoRoot) -> None:
+    tools = AuditTools(repo, checker_feedback=True)
+    await tools.handlers["report_findings"]({"findings": [KEPT]})
+
+    reply = await tools.handlers["report_findings"]({"findings": [MISQUOTED]})
+
+    assert text_of(reply) == f"Recorded 1 findings. {DONE}"
+    assert tools.feedback_given is False
+
+
+def test_feedback_mode_says_so_in_the_report_description(repo: RepoRoot) -> None:
+    def description(tools: AuditTools) -> str:
+        return next(t.description for t in tools.definitions() if t.name == "report_findings")
+
+    plain = description(AuditTools(repo))
+    with_feedback = description(AuditTools(repo, checker_feedback=True))
+
+    assert plain == "Hand in your findings. Call once, when you have finished."
+    assert with_feedback.startswith(plain + " ")
+    assert "checker" in with_feedback
+
+
 # The report schema (Q3) -----------------------------------------------------------------------
 
 

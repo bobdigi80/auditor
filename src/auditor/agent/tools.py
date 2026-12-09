@@ -13,7 +13,8 @@ from typing import Any
 from claude_agent_sdk import SdkMcpTool, create_sdk_mcp_server
 from claude_agent_sdk.types import McpSdkServerConfig
 
-from auditor.findings import Finding
+from auditor.checker import check
+from auditor.findings import CheckResult, Finding
 from auditor.tools import FileExcerpt, FileList, GrepResult, RepoRoot, ToolError
 from auditor.tools import grep as grep_tool
 from auditor.tools import list_files as list_files_tool
@@ -143,9 +144,15 @@ class AuditTools:
     """The four tools for one scan, bound to one repository, and what the model reported."""
 
     root: RepoRoot
+    checker_feedback: bool = False
+    """Spec 008: reply to the first report with what the checker would drop, once."""
     reported: list[object] | None = None
     """The raw `findings` list from the last report_findings call; None if never called."""
     report_calls: int = 0
+    feedback_given: bool = False
+    """Whether the first report got a feedback reply (only in checker_feedback mode)."""
+    dropped_before_feedback: int = 0
+    """How many findings the checker dropped from the report that got feedback."""
     handlers: dict[str, Handler] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -166,7 +173,7 @@ class AuditTools:
             ),
             "grep": ("Find lines containing some literal text.", GREP_SCHEMA),
             "report_findings": (
-                "Hand in your findings. Call once, when you have finished.",
+                REPORT_DESCRIPTION + (FEEDBACK_DESCRIPTION if self.checker_feedback else ""),
                 report_findings_schema(),
             ),
         }
@@ -214,7 +221,33 @@ class AuditTools:
         raw: object = args.get("findings", [])
         self.reported = list(raw) if isinstance(raw, list) else [raw]  # pyright: ignore[reportUnknownArgumentType]
         self.report_calls += 1
+        if self.checker_feedback and self.report_calls == 1:
+            result = check(self.root, self.reported)
+            if result.dropped:
+                self.feedback_given = True
+                self.dropped_before_feedback = len(result.dropped)
+                return _text(feedback_reply(result, len(self.reported)))
         return _text(f"Recorded {len(self.reported)} findings. You're done; stop now.")
+
+
+REPORT_DESCRIPTION = "Hand in your findings. Call once, when you have finished."
+FEEDBACK_DESCRIPTION = (
+    " A checker then looks for each evidence quote in its file, near the cited line, and tells"
+    " you about any it can't find, so you can correct them once."
+)
+
+
+def feedback_reply(result: CheckResult, reported: int) -> str:
+    """What the checker would drop, one line each, and an invitation to resubmit (spec 008)."""
+    lines = [f"The checker couldn't verify {len(result.dropped)} of your {reported} findings:"]
+    for dropped in result.dropped:
+        name = f'"{dropped.finding.title}"' if dropped.finding else "(invalid finding)"
+        lines.append(f"- #{dropped.index} {name}: {dropped.reason}. {dropped.detail}")
+    lines.append(
+        f"Kept {len(result.kept)} of {reported}. You may call report_findings once more with the "
+        "complete, corrected list; the last call counts."
+    )
+    return "\n".join(lines)
 
 
 def _text(text: str, *, is_error: bool = False) -> ToolOutput:

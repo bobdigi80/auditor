@@ -51,6 +51,13 @@ def summary_lines(result: ScanResult, report: Path | None = None) -> list[str]:
         f"findings: {len(result.check.kept)} kept, {len(result.check.dropped)} dropped"
         + (f"   report: {report.as_posix()}" if report else ""),
     ]
+    if result.checker_feedback:
+        lines.append(
+            f"checker feedback: {result.dropped_before_feedback} dropped from the first report, "
+            "fed back once"
+            if result.feedback_given
+            else "checker feedback: on, nothing to feed back"
+        )
     return lines
 
 
@@ -131,7 +138,9 @@ def eval_summary_lines(result: EvalResult) -> list[str]:
             )
             lines += [
                 f"{sample.sample}  {summary.runs} runs ({result.mode}, {result.model}, "
-                f"{result.effort})",
+                f"{result.effort}"
+                + (", checker feedback" if result.checker_feedback else "")
+                + ")",
                 f"  recall     {_spread(summary.recall)}    "
                 f"precision  {_spread(summary.precision)}",
                 *(
@@ -153,7 +162,9 @@ def render_eval(result: EvalResult) -> str:
     lines = [
         "# Eval report",
         "",
-        f"- Mode: {result.mode}; model {result.model}, effort {result.effort}; "
+        f"- Mode: {result.mode}; model {result.model}, effort {result.effort}"
+        + (", checker feedback" if result.checker_feedback else "")
+        + "; "
         f"caps {result.max_turns} turns, ${result.max_budget_usd:.2f} estimated",
         f"- Started: {result.started_at}",
         "",
@@ -190,8 +201,8 @@ def render_eval(result: EvalResult) -> str:
             "### Runs",
             "",
             "| Run | Status | Recall | Precision | Hits | Dup | Decoy | Near | Unlisted "
-            "| Invented dropped | Turns | Est. cost | Recording |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+            "| Invented dropped | Fed back | Turns | Est. cost | Recording |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
         ]
         for n, run in enumerate(sample.runs, start=1):
             s, r = run.score, run.result
@@ -201,6 +212,7 @@ def render_eval(result: EvalResult) -> str:
                 f"| {n} | {r.status} | {s.recall:.2f} | {_num(s.precision)} "
                 f"| {o[Outcome.HIT]} | {o[Outcome.DUPLICATE]} | {o[Outcome.DECOY]} "
                 f"| {o[Outcome.NEAR_MISS]} | {o[Outcome.UNLISTED]} | {s.invented_dropped} "
+                f"| {r.dropped_before_feedback if r.feedback_given else '-'} "
                 f"| {r.turns} | {cost} | {run.recording or ''} |"
             )
         review = [

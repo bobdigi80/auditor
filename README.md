@@ -2,7 +2,7 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), a second sample in C# with subtler bugs (007), and a third whose rules are never written down, with proofs that every planted bug is real (012). See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), a second sample in C# with subtler bugs (007), a third whose rules are never written down, with proofs that every planted bug is real (012), and a comparison of Haiku and Sonnet with and without checker feedback (008). See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.

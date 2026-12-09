@@ -12,6 +12,7 @@ from auditor import __version__
 from auditor.agent.options import Effort, ScanSettings, resolve_model
 from auditor.agent.run import QueryFn, ScanRun, api_key_variables, run_scan, sdk_query_fn
 from auditor.checker import check
+from auditor.evals.compare import CompareError, compare_markdown, load_eval
 from auditor.evals.recordings import RECORDINGS_DIR
 from auditor.evals.runner import (
     SAMPLES_DIR,
@@ -44,6 +45,13 @@ MaxBudgetOption = Annotated[
 ]
 OutOption = Annotated[Path, typer.Option(help="Where run folders are written.")]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+FeedbackOption = Annotated[
+    bool,
+    typer.Option(
+        "--checker-feedback",
+        help="Tell the agent which findings the checker would drop, once, so it can fix them.",
+    ),
+]
 AllowKeyOption = Annotated[
     bool,
     typer.Option(
@@ -113,6 +121,7 @@ def scan(
     effort: EffortOption = "medium",
     max_turns: MaxTurnsOption = 40,
     max_budget: MaxBudgetOption = 0.50,
+    checker_feedback: FeedbackOption = False,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
@@ -123,7 +132,7 @@ def scan(
     except ToolError as err:
         _fail(f"{err} ({path})")
     _refuse_api_key(allow_api_key)
-    settings = _settings(model, effort, max_turns, max_budget)
+    settings = _settings(model, effort, max_turns, max_budget, checker_feedback)
 
     def show_tool(name: str, args: dict[str, Any]) -> None:
         detail = args.get("path") or args.get("text") or ""
@@ -177,6 +186,7 @@ def eval_(
     effort: EffortOption = "medium",
     max_turns: MaxTurnsOption = 40,
     max_budget: MaxBudgetOption = 0.50,
+    checker_feedback: FeedbackOption = False,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
@@ -190,7 +200,7 @@ def eval_(
         raise typer.BadParameter("only works with --live", param_hint="--record")
     if live:
         _refuse_api_key(allow_api_key)
-    settings = _settings(model, effort, max_turns, max_budget)
+    settings = _settings(model, effort, max_turns, max_budget, checker_feedback)
     names = samples or available_samples(samples_dir)
     if not names:
         _fail(f"No samples with an answer key in {samples_dir.as_posix()}.")
@@ -243,9 +253,15 @@ def eval_(
         raise typer.Exit(1)
 
 
-def _settings(model: str, effort: Effort, max_turns: int, max_budget: float) -> ScanSettings:
+def _settings(
+    model: str, effort: Effort, max_turns: int, max_budget: float, checker_feedback: bool
+) -> ScanSettings:
     return ScanSettings(
-        model=resolve_model(model), effort=effort, max_turns=max_turns, max_budget_usd=max_budget
+        model=resolve_model(model),
+        effort=effort,
+        max_turns=max_turns,
+        max_budget_usd=max_budget,
+        checker_feedback=checker_feedback,
     )
 
 
@@ -266,6 +282,28 @@ def _describe(result: CheckResult) -> list[str]:
     lines += [f"DROPPED  #{d.index}  {d.reason}  {d.detail}" for d in result.dropped]
     lines.append(f"{len(result.kept)} kept, {len(result.dropped)} dropped.")
     return lines
+
+
+@app.command()
+def compare(
+    evals: Annotated[
+        list[Path],
+        typer.Argument(help="eval.json files, or the run folders that hold them."),
+    ],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Where to write the table. Default: runs/<stamp>-compare.md."),
+    ] = None,
+) -> None:
+    """Compare eval results across models and settings in one table. Calls no model."""
+    try:
+        text = compare_markdown([load_eval(path) for path in evals])
+    except CompareError as err:
+        _fail(str(err))
+    target = out or Path("runs") / f"{datetime.now(UTC):%Y%m%d-%H%M}-compare.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    typer.echo(text, nl=False)
 
 
 def _fail(message: str) -> NoReturn:

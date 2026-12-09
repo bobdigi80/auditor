@@ -202,6 +202,47 @@ def test_a_replay_with_no_recordings_exits_1(
     assert "loans  PROBLEM: No recordings of loans with claude-haiku-5-5" in result.stdout
 
 
+def test_checker_feedback_reaches_the_agent_and_the_report(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    misquoted = loans_finding(1, evidence="nowhere in the file")
+    fake = FakeQuery(
+        [
+            Call("report_findings", {"findings": [loans_finding(0), misquoted]}),
+            Call("report_findings", {"findings": [loans_finding(0)]}),
+        ],
+        result_message(),
+    )
+
+    result = evaluate(
+        monkeypatch,
+        tmp_path,
+        "loans",
+        "--live",
+        "--runs",
+        "1",
+        "--record",
+        "--checker-feedback",
+        fake=fake,
+    )
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout.splitlines()[0] == (
+        "loans  1 runs (live, claude-haiku-5-5, medium, checker feedback)"
+    )
+    report = (eval_folder(tmp_path) / "eval.md").read_text(encoding="utf-8")
+    assert "| Fed back |" in report
+    assert "| 1 | completed | 0.10 |" in report
+    saved = list((tmp_path / "recordings" / "loans").glob("*.json"))
+    assert [p.name.startswith("claude-haiku-5-5-fb-") for p in saved] == [True]
+
+    # A plain replay doesn't use feedback recordings; a feedback replay does.
+    plain = evaluate(monkeypatch, tmp_path, "loans", out="plain")
+    assert "No recordings of loans with claude-haiku-5-5 at effort medium in" in plain.stdout
+    fed = evaluate(monkeypatch, tmp_path, "loans", "--checker-feedback", out="fed")
+    assert fed.exit_code == 0, fed.output
+
+
 def test_a_replay_only_uses_recordings_of_that_model(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

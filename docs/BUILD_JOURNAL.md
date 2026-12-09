@@ -205,3 +205,19 @@ I also gave the decoys a job: each one uses the same pattern as a bug where it's
 **Blog angle:** "what a model can't see from one screen". The implied bugs it found every time sat within a few lines of their evidence. The ones it missed needed two files open at once. That's a concrete, testable claim about where an LLM reviewer runs out, and a good reason to try Sonnet next.
 
 **Blog angle:** "prove your planted bugs". A benchmark is only as honest as its answer key. Mine had two bugs that weren't bugs and one proof that passed by accident before I made every bug prove itself.
+
+## 2026-12-09 (evening): Haiku against Sonnet, and the checker learns to talk back
+
+Spec 008 asked two questions across all three samples: does the bigger model find more, and does it help to tell the agent which of its findings the checker would throw away? 27 new live runs in three batches, about $1.96 estimated in all, every one recorded so the whole comparison replays in CI for nothing.
+
+**The answer to "is Sonnet better?" is "it depends on whether the rules are written down".** On rooms, where the rules live only in the code, Sonnet's recall was 0.83-0.87 against Haiku's 0.60-0.67, and it found the cross-file bugs Haiku kept missing: room search against `Booking.Overlaps`, and the series loop against `Series.Includes`. Both went from 1 of 3 to 3 of 3. On invoicing, where the README spells the rules out, Haiku won, 0.97 against 0.73. Sonnet missed banker's rounding, a rule written in plain English, in five of six runs. On the textbook loans sample, Haiku won again, though Sonnet was the only one ever to find the quiet fine that's a day short (6 of 6, Haiku 0 of 6). Per bug found, Sonnet cost about twelve times as much.
+
+**The surprise was how much of Sonnet's "loss" wasn't a loss.** Without feedback the checker dropped 12 of its findings, against Haiku's 2. All 12 were real bugs, quoted correctly, but cited at the line where the method starts, a few lines too far from the quote for the checker's ±3-line window. With feedback, the checker tells it "the evidence appears at line 26", and it resubmits: drops went from 12 to 0, and bugs like the bare `except` in loans went from 0 of 3 to 3 of 3. Precision went up, not down, because the checker still verifies the final report. Haiku hardly ever needed it.
+
+**And one of my decoys turned out to be a bug.** Sonnet flagged invoicing's D03, the "narrow, documented" `catch (FormatException)`, three times. It was right every time: a terms code like `NET99999999999` throws an `OverflowException` that the catch doesn't cover, so my decoy sits on top of a real defect. Haiku had reported the same thing back in 007 as an unlisted finding. The benchmark was marking correct answers wrong.
+
+I also tripped over my own tooling: I committed batch 1 with two tests failing, because the snapshot test replayed the new feedback recordings in the wrong mode. Fixed in the next commit; from then on, tests before commits, every time.
+
+**Blog angle:** "the smaller model won two out of three". Model choice depends on the code. Haiku is better and twelve times cheaper per bug when the rules are written down; Sonnet earns its price when the rules live only in the code, which describes most legacy systems.
+
+**Blog angle:** "let the checker talk back". The strict checker that keeps out invented findings was also throwing away a quarter of a stronger model's correct ones. One round of feedback fixed that without loosening the check.

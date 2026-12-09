@@ -1,0 +1,460 @@
+{
+  "meta": {
+    "sample": "invoicing",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "max_turns": 40,
+    "max_budget_usd": 1.5,
+    "recorded_at": "2026-12-09T17:47:02+00:00",
+    "auditor_version": "0.1.0",
+    "sdk_version": "0.2.189",
+    "claude_code_version": "2.1.332",
+    "agent_hash": "7bfde68bcabeaac8ea986961f4f7daa04f9a9ac5af7e3a1a7778c03424787a65",
+    "checker_feedback": true
+  },
+  "events": [
+    {
+      "kind": "tool_use",
+      "id": "toolu_01Gr2KcNU6GkKAP8Es9fkZqw",
+      "name": "list_files",
+      "input": {}
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01Gr2KcNU6GkKAP8Es9fkZqw",
+      "is_error": false,
+      "text": ".gitignore\nDirectory.Build.props\nInvoicing.slnx\nREADME.md\nglobal.json\nsrc/Invoicing/CsvExport.cs\nsrc/Invoicing/CustomerRepository.cs\nsrc/Invoicing/Database.cs\nsrc/Invoicing/InvoiceRepository.cs\nsrc/Invoicing/InvoiceService.cs\nsrc/Invoicing/Invoicing.csproj\nsrc/Invoicing/Models.cs\nsrc/Invoicing/PaymentLinks.cs\nsrc/Invoicing/PaymentService.cs\nsrc/Invoicing/PaymentTerms.cs\nsrc/Invoicing/Pricing.cs\nsrc/Invoicing/ReminderService.cs\ntests/Invoicing.Tests/Invoicing.Tests.csproj\ntests/Invoicing.Tests/PaymentServiceTests.cs\ntests/Invoicing.Tests/PaymentTermsTests.cs\ntests/Invoicing.Tests/PricingTests.cs\ntests/Invoicing.Tests/TestDatabase.cs"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01H5rn1SRKDDZ7HQm7SYYLYV",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/InvoiceRepository.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01H5rn1SRKDDZ7HQm7SYYLYV",
+      "is_error": false,
+      "text": "src/Invoicing/InvoiceRepository.cs, lines 1-191 of 191\n  1 | using System.Globalization;\n  2 | using Microsoft.Data.Sqlite;\n  3 | \n  4 | namespace Invoicing;\n  5 | \n  6 | public enum InvoiceSort\n  7 | {\n  8 |     Number,\n  9 |     IssuedOn,\n 10 |     DueOn,\n 11 |     Balance,\n 12 | }\n 13 | \n 14 | public sealed class InvoiceRepository(Database db)\n 15 | {\n 16 |     private const string Columns =\n 17 |         \"id, number, customer_id, issued_on, due_on, discount, net, vat, total, amount_paid, status\";\n 18 | \n 19 |     public long Add(Invoice invoice)\n 20 |     {\n 21 |         using var connection = db.OpenConnection();\n 22 |         using var transaction = connection.BeginTransaction();\n 23 | \n 24 |         using var insert = connection.CreateCommand();\n 25 |         insert.CommandText = \"\"\"\n 26 |             INSERT INTO invoices (number, customer_id, issued_on, due_on, discount, net, vat, total, amount_paid, status)\n 27 |             VALUES ($number, $customer, $issued, $due, $discount, $net, $vat, $total, $paid, $status)\n 28 |             RETURNING id\n 29 |             \"\"\";\n 30 |         insert.Parameters.AddWithValue(\"$number\", invoice.Number);\n 31 |         insert.Parameters.AddWithValue(\"$customer\", invoice.CustomerId);\n 32 |         insert.Parameters.AddWithValue(\"$issued\", invoice.IssuedOn);\n 33 |         insert.Parameters.AddWithValue(\"$due\", invoice.DueOn);\n 34 |         insert.Parameters.AddWithValue(\"$discount\", invoice.Discount);\n 35 |         insert.Parameters.AddWithValue(\"$net\", invoice.Net);\n 36 |         insert.Parameters.AddWithValue(\"$vat\", invoice.Vat);\n 37 |         insert.Parameters.AddWithValue(\"$total\", invoice.Total);\n 38 |         insert.Parameters.AddWithValue(\"$paid\", invoice.AmountPaid);\n 39 |         insert.Parameters.AddWithValue(\"$status\", invoice.Status.ToString());\n 40 |         var id = (long)insert.ExecuteScalar()!;\n 41 | \n 42 |         for (var position = 0; position < invoice.Lines.Count; position++)\n 43 |         {\n 44 |             var line = invoice.Lines[position];\n 45 |             using var addLine = connection.CreateCommand();\n 46 |             addLine.CommandText = \"\"\"\n 47 |                 INSERT INTO invoice_lines (invoice_id, position, description, quantity, unit_price, rate)\n 48 |                 VALUES ($invoice, $position, $description, $quantity, $price, $rate)\n 49 |                 \"\"\";\n 50 |             addLine.Parameters.AddWithValue(\"$invoice\", id);\n 51 |             addLine.Parameters.AddWithValue(\"$position\", position);\n 52 |             addLine.Parameters.AddWithValue(\"$description\", line.Description);\n 53 |             addLine.Parameters.AddWithValue(\"$quantity\", line.Quantity);\n 54 |             addLine.Parameters.AddWithValue(\"$price\", line.UnitPrice);\n 55 |             addLine.Parameters.AddWithValue(\"$rate\", line.Rate.ToString());\n 56 |             addLine.ExecuteNonQuery();\n 57 |         }\n 58 | \n 59 |         transaction.Commit();\n 60 |         invoice.Id = id;\n 61 |         return id;\n 62 |     }\n 63 | \n 64 |     public Invoice? Get(long id)\n 65 |     {\n 66 |         using var connection = db.OpenConnection();\n 67 |         using var command = connection.CreateCommand();\n 68 |         command.CommandText = $\"SELECT {Columns} FROM invoices WHERE id = $id\";\n 69 |         command.Parameters.AddWithValue(\"$id\", id);\n 70 |         var invoice = ReadInvoices(command).SingleOrDefault();\n 71 |         if (invoice is not null)\n 72 |         {\n 73 |             invoice.Lines.AddRange(ReadLines(connection, id));\n 74 |         }\n 75 |         return invoice;\n 76 |     }\n 77 | \n 78 |     public IReadOnlyList<Invoice> List(long customerId, InvoiceSort sort)\n 79 |     {\n 80 |         var column = sort switch\n 81 |         {\n 82 |             InvoiceSort.Number => \"number\",\n 83 |             InvoiceSort.IssuedOn => \"issued_on\",\n 84 |             InvoiceSort.DueOn => \"due_on\",\n 85 |             InvoiceSort.Balance => \"CAST(total AS REAL) - CAST(amount_paid AS REAL)\",\n 86 |             _ => throw new ArgumentOutOfRangeException(nameof(sort)),\n 87 |         };\n 88 |         using var connection = db.OpenConnection();\n 89 |         using var command = connection.CreateCommand();\n 90 |         command.CommandText = $\"SELECT {Columns} FROM invoices WHERE customer_id = $customer ORDER BY {column}\";\n 91 |         command.Parameters.AddWithValue(\"$customer\", customerId);\n 92 |         return ReadInvoices(command);\n 93 |     }\n 94 | \n 95 |     public IReadOnlyList<Invoice> ListOverdue(DateOnly today)\n 96 |     {\n 97 |         var connection = db.OpenConnection();\n 98 |         var command = connection.CreateCommand();\n 99 |         command.CommandText = $\"\"\"\n100 |             SELECT {Columns} FROM invoices\n101 |             WHERE status IN ('Issued', 'PartPaid') AND due_on < $today\n102 |             ORDER BY due_on\n103 |             \"\"\";\n104 |         command.Parameters.AddWithValue(\"$today\", today.ToString(\"yyyy-MM-dd\", CultureInfo.InvariantCulture));\n105 |         var reader = command.ExecuteReader();\n106 |         var overdue = new List<Invoice>();\n107 |         while (reader.Read())\n108 |         {\n109 |             overdue.Add(ReadInvoice(reader));\n110 |         }\n111 |         return overdue;\n112 |     }\n113 | \n114 |     /// <summary>\n115 |     /// Records a payment or credit note and the invoice's new amount paid and status, together.\n116 |     /// </summary>\n117 |     public void SaveReceipt(Invoice invoice, string kind, decimal amount, DateOnly receivedOn, string reference)\n118 |     {\n119 |         using var connection = db.OpenConnection();\n120 |         using var transaction = connection.BeginTransaction();\n121 | \n122 |         using var insert = connection.CreateCommand();\n123 |         insert.CommandText = \"\"\"\n124 |             INSERT INTO receipts (invoice_id, kind, amount, received_on, reference)\n125 |             VALUES ($invoice, $kind, $amount, $received, $reference)\n126 |             \"\"\";\n127 |         insert.Parameters.AddWithValue(\"$invoice\", invoice.Id);\n128 |         insert.Parameters.AddWithValue(\"$kind\", kind);\n129 |         insert.Parameters.AddWithValue(\"$amount\", amount);\n130 |         insert.Parameters.AddWithValue(\"$received\", receivedOn);\n131 |         insert.Parameters.AddWithValue(\"$reference\", reference);\n132 |         insert.ExecuteNonQuery();\n133 | \n134 |         using var update = connection.CreateCommand();\n135 |         update.CommandText = \"UPDATE invoices SET amount_paid = $paid, status = $status WHERE id = $id\";\n136 |         update.Parameters.AddWithValue(\"$paid\", invoice.AmountPaid);\n137 |         update.Parameters.AddWithValue(\"$status\", invoice.Status.ToString());\n138 |         update.Parameters.AddWithValue(\"$id\", invoice.Id);\n139 |         update.ExecuteNonQuery();\n140 | \n141 |         transaction.Commit();\n142 |     }\n143 | \n144 |     private static List<Invoice> ReadInvoices(SqliteCommand command)\n145 |     {\n146 |         using var reader = command.ExecuteReader();\n147 |         var invoices = new List<Invoice>();\n148 |         while (reader.Read())\n149 |         {\n150 |             invoices.Add(ReadInvoice(reader));\n151 |         }\n152 |         return invoices;\n153 |     }\n154 | \n155 |     private static Invoice ReadInvoice(SqliteDataReader reader) => new()\n156 |     {\n157 |         Id = reader.GetInt64(0),\n158 |         Number = reader.GetString(1),\n159 |         CustomerId = reader.GetInt64(2),\n160 |         IssuedOn = reader.GetFieldValue<DateOnly>(3),\n161 |         DueOn = reader.GetFieldValue<DateOnly>(4),\n162 |         Discount = reader.GetDecimal(5),\n163 |         Net = reader.GetDecimal(6),\n164 |         Vat = reader.GetDecimal(7),\n165 |         Total = reader.GetDecimal(8),\n166 |         AmountPaid = reader.GetDecimal(9),\n167 |         Status = Enum.Parse<InvoiceStatus>(reader.GetString(10)),\n168 |     };\n169 | \n170 |     private static List<InvoiceLine> ReadLines(SqliteConnection connection, long invoiceId)\n171 |     {\n172 |         using var command = connection.CreateCommand();\n173 |         command.CommandText = \"\"\"\n174 |             SELECT description, quantity, unit_price, rate FROM invoice_lines\n175 |             WHERE invoice_id = $invoice ORDER BY position\n176 |             \"\"\";\n177 |         command.Parameters.AddWithValue(\"$invoice\", invoiceId);\n178 |         using var reader = command.ExecuteReader();\n179 |         var lines = new List<InvoiceLine>();\n180 |         while (reader.Read())\n181 |         {\n182 |             lines.Add(\n183 |                 new InvoiceLine(\n184 |                     reader.GetString(0),\n185 |                     reader.GetInt32(1),\n186 |                     reader.GetDecimal(2),\n187 |                     Enum.Parse<VatRate>(reader.GetString(3))));\n188 |         }\n189 |         return lines;\n190 |     }\n191 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_012K1xdyiaM47tyFXziiiuVX",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/CustomerRepository.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_012K1xdyiaM47tyFXziiiuVX",
+      "is_error": false,
+      "text": "src/Invoicing/CustomerRepository.cs, lines 1-54 of 54\n 1 | using Microsoft.Data.Sqlite;\n 2 | \n 3 | namespace Invoicing;\n 4 | \n 5 | public sealed class CustomerRepository(Database db)\n 6 | {\n 7 |     private const string Columns = \"id, name, email, terms_code\";\n 8 | \n 9 |     public long Add(string name, string email, string termsCode)\n10 |     {\n11 |         using var connection = db.OpenConnection();\n12 |         using var command = connection.CreateCommand();\n13 |         command.CommandText =\n14 |             \"INSERT INTO customers (name, email, terms_code) VALUES ($name, $email, $terms) RETURNING id\";\n15 |         command.Parameters.AddWithValue(\"$name\", name);\n16 |         command.Parameters.AddWithValue(\"$email\", email);\n17 |         command.Parameters.AddWithValue(\"$terms\", termsCode);\n18 |         return (long)command.ExecuteScalar()!;\n19 |     }\n20 | \n21 |     public Customer? Get(long id)\n22 |     {\n23 |         using var connection = db.OpenConnection();\n24 |         using var command = connection.CreateCommand();\n25 |         command.CommandText = $\"SELECT {Columns} FROM customers WHERE id = $id\";\n26 |         command.Parameters.AddWithValue(\"$id\", id);\n27 |         return Read(command).SingleOrDefault();\n28 |     }\n29 | \n30 |     public IReadOnlyList<Customer> FindByName(string text)\n31 |     {\n32 |         using var connection = db.OpenConnection();\n33 |         using var command = connection.CreateCommand();\n34 |         command.CommandText =\n35 |             $\"SELECT {Columns} FROM customers WHERE name LIKE '%{text}%' ORDER BY name\";\n36 |         return Read(command);\n37 |     }\n38 | \n39 |     private static List<Customer> Read(SqliteCommand command)\n40 |     {\n41 |         using var reader = command.ExecuteReader();\n42 |         var customers = new List<Customer>();\n43 |         while (reader.Read())\n44 |         {\n45 |             customers.Add(\n46 |                 new Customer(\n47 |                     reader.GetInt64(0),\n48 |                     reader.GetString(1),\n49 |                     reader.GetString(2),\n50 |                     reader.GetString(3)));\n51 |         }\n52 |         return customers;\n53 |     }\n54 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_0167Phn5jThnkt9DfQms8EUD",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/PaymentService.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_0167Phn5jThnkt9DfQms8EUD",
+      "is_error": false,
+      "text": "src/Invoicing/PaymentService.cs, lines 1-47 of 47\n 1 | namespace Invoicing;\n 2 | \n 3 | /// <summary>\n 4 | /// Takes money off what's owed. See \"Payments and credit notes\" in README.md.\n 5 | /// </summary>\n 6 | public sealed class PaymentService(InvoiceRepository invoices)\n 7 | {\n 8 |     public InvoiceStatus RecordPayment(Payment payment)\n 9 |     {\n10 |         var invoice = Payable(payment.InvoiceId, payment.Amount);\n11 | \n12 |         invoice.AmountPaid += payment.Amount;\n13 |         invoice.Status = payment.Amount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartPaid;\n14 | \n15 |         invoices.SaveReceipt(invoice, \"payment\", payment.Amount, payment.ReceivedOn, payment.Reference);\n16 |         return invoice.Status;\n17 |     }\n18 | \n19 |     public InvoiceStatus ApplyCreditNote(CreditNote note)\n20 |     {\n21 |         var invoice = Payable(note.InvoiceId, note.Amount);\n22 | \n23 |         invoice.AmountPaid += note.Amount;\n24 |         invoice.Status = invoice.Balance == 0 ? InvoiceStatus.Paid : InvoiceStatus.PartPaid;\n25 | \n26 |         invoices.SaveReceipt(invoice, \"credit\", note.Amount, note.IssuedOn, note.Reason);\n27 |         return invoice.Status;\n28 |     }\n29 | \n30 |     private Invoice Payable(long invoiceId, decimal amount)\n31 |     {\n32 |         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);\n33 | \n34 |         var invoice = invoices.Get(invoiceId)\n35 |             ?? throw new InvalidOperationException($\"Invoice {invoiceId} doesn't exist.\");\n36 |         if (invoice.Status is not (InvoiceStatus.Issued or InvoiceStatus.PartPaid))\n37 |         {\n38 |             throw new InvalidOperationException($\"Invoice {invoice.Number} is {invoice.Status} and can't take payments.\");\n39 |         }\n40 |         if (amount > invoice.Balance)\n41 |         {\n42 |             throw new InvalidOperationException(\n43 |                 $\"{amount:0.00} is more than the {invoice.Balance:0.00} still owed on {invoice.Number}.\");\n44 |         }\n45 |         return invoice;\n46 |     }\n47 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_018jvQrZsmGRANM9cJ7HmcbQ",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/PaymentLinks.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_018jvQrZsmGRANM9cJ7HmcbQ",
+      "is_error": false,
+      "text": "src/Invoicing/PaymentLinks.cs, lines 1-26 of 26\n 1 | namespace Invoicing;\n 2 | \n 3 | /// <summary>\n 4 | /// Builds \"pay online\" links. Anyone with the link can see and pay the invoice, so the token is\n 5 | /// the only thing protecting it. See \"Pay-online links\" in README.md.\n 6 | /// </summary>\n 7 | public sealed class PaymentLinks(Uri baseAddress)\n 8 | {\n 9 |     private const int TokenLength = 24;\n10 |     private const string Alphabet = \"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789\";\n11 | \n12 |     private readonly Random _random = new();\n13 | \n14 |     public Uri Create(Invoice invoice) =>\n15 |         new(baseAddress, $\"pay/{Uri.EscapeDataString(invoice.Number)}?token={NewToken()}\");\n16 | \n17 |     private string NewToken()\n18 |     {\n19 |         var token = new char[TokenLength];\n20 |         for (var i = 0; i < token.Length; i++)\n21 |         {\n22 |             token[i] = Alphabet[_random.Next(Alphabet.Length)];\n23 |         }\n24 |         return new string(token);\n25 |     }\n26 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01Un8A2Tjvb6rq2isRmM5Zvw",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/CsvExport.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01Un8A2Tjvb6rq2isRmM5Zvw",
+      "is_error": false,
+      "text": "src/Invoicing/CsvExport.cs, lines 1-54 of 54\n 1 | using System.Globalization;\n 2 | using System.Text;\n 3 | \n 4 | namespace Invoicing;\n 5 | \n 6 | public sealed record ExportResult(string Path, int Written);\n 7 | \n 8 | /// <summary>\n 9 | /// Writes invoices to a CSV file for the accounts package to import.\n10 | /// </summary>\n11 | public static class CsvExport\n12 | {\n13 |     private const string Header = \"number,customer_id,issued_on,due_on,net,vat,total,amount_paid,status\";\n14 | \n15 |     public static ExportResult Write(IEnumerable<Invoice> invoices, string path)\n16 |     {\n17 |         using var writer = new StreamWriter(path, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));\n18 |         writer.WriteLine(Header);\n19 | \n20 |         var written = 0;\n21 |         foreach (var invoice in invoices)\n22 |         {\n23 |             try\n24 |             {\n25 |                 writer.WriteLine(Row(invoice));\n26 |             }\n27 |             catch (Exception)\n28 |             {\n29 |             }\n30 |             written++;\n31 |         }\n32 |         return new ExportResult(path, written);\n33 |     }\n34 | \n35 |     private static string Row(Invoice invoice) =>\n36 |         string.Join(\n37 |             ',',\n38 |             Field(invoice.Number),\n39 |             invoice.CustomerId.ToString(CultureInfo.InvariantCulture),\n40 |             invoice.IssuedOn.ToString(\"yyyy-MM-dd\", CultureInfo.InvariantCulture),\n41 |             invoice.DueOn.ToString(\"yyyy-MM-dd\", CultureInfo.InvariantCulture),\n42 |             Money(invoice.Net),\n43 |             Money(invoice.Vat),\n44 |             Money(invoice.Total),\n45 |             Money(invoice.AmountPaid),\n46 |             invoice.Status.ToString());\n47 | \n48 |     private static string Money(decimal amount) => amount.ToString(\"0.00\", CultureInfo.InvariantCulture);\n49 | \n50 |     private static string Field(string value) =>\n51 |         value.IndexOfAny([',', '\"', '\\n', '\\r']) >= 0\n52 |             ? $\"\\\"{value.Replace(\"\\\"\", \"\\\"\\\"\", StringComparison.Ordinal)}\\\"\"\n53 |             : value;\n54 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01Pc73u8hB7nb2STDWx9YvYW",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/Pricing.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01Pc73u8hB7nb2STDWx9YvYW",
+      "is_error": false,
+      "text": "src/Invoicing/Pricing.cs, lines 1-54 of 54\n 1 | namespace Invoicing;\n 2 | \n 3 | /// <summary>\n 4 | /// Works out what an invoice costs. See \"Billing rules\" in README.md.\n 5 | /// </summary>\n 6 | public static class Pricing\n 7 | {\n 8 |     public static decimal RateOf(VatRate rate) => rate switch\n 9 |     {\n10 |         VatRate.Standard => 0.20m,\n11 |         VatRate.Reduced => 0.05m,\n12 |         VatRate.Zero => 0m,\n13 |         _ => throw new ArgumentOutOfRangeException(nameof(rate)),\n14 |     };\n15 | \n16 |     public static decimal LineNet(InvoiceLine line)\n17 |     {\n18 |         if (line.Quantity < 1)\n19 |         {\n20 |             throw new ArgumentOutOfRangeException(nameof(line), \"Quantity must be at least 1.\");\n21 |         }\n22 |         if (line.UnitPrice < 0)\n23 |         {\n24 |             throw new ArgumentOutOfRangeException(nameof(line), \"Unit price can't be negative.\");\n25 |         }\n26 |         return line.Quantity * line.UnitPrice;\n27 |     }\n28 | \n29 |     public static decimal Vat(decimal net, VatRate rate) => Math.Round(net * RateOf(rate), 2);\n30 | \n31 |     public static InvoiceTotals Calculate(IReadOnlyCollection<InvoiceLine> lines, decimal discount)\n32 |     {\n33 |         if (lines.Count == 0)\n34 |         {\n35 |             throw new ArgumentException(\"An invoice needs at least one line.\", nameof(lines));\n36 |         }\n37 |         ArgumentOutOfRangeException.ThrowIfNegative(discount);\n38 | \n39 |         var netByRate = lines\n40 |             .GroupBy(line => line.Rate)\n41 |             .ToDictionary(group => group.Key, group => group.Sum(LineNet));\n42 | \n43 |         var standardNet = netByRate.GetValueOrDefault(VatRate.Standard);\n44 |         if (discount > standardNet)\n45 |         {\n46 |             throw new InvalidOperationException(\n47 |                 $\"The discount ({discount:0.00}) is more than the standard-rated net ({standardNet:0.00}).\");\n48 |         }\n49 | \n50 |         var vat = netByRate.Sum(pair => Vat(pair.Value, pair.Key));\n51 |         var net = netByRate.Values.Sum() - discount;\n52 |         return new InvoiceTotals(net, vat, net + vat);\n53 |     }\n54 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01QfNfULCtuxHs434ipu6ftb",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/PaymentTerms.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01QfNfULCtuxHs434ipu6ftb",
+      "is_error": false,
+      "text": "src/Invoicing/PaymentTerms.cs, lines 1-49 of 49\n 1 | using System.Globalization;\n 2 | \n 3 | namespace Invoicing;\n 4 | \n 5 | /// <summary>\n 6 | /// Turns a customer's terms code into a due date. See \"Payment terms\" in README.md.\n 7 | /// </summary>\n 8 | public static class PaymentTerms\n 9 | {\n10 |     public static Terms Parse(string code)\n11 |     {\n12 |         var trimmed = code.Trim();\n13 |         if (trimmed.Equals(\"EOM\", StringComparison.OrdinalIgnoreCase))\n14 |         {\n15 |             return Terms.EndOfFollowingMonth;\n16 |         }\n17 |         if (!trimmed.StartsWith(\"NET\", StringComparison.OrdinalIgnoreCase))\n18 |         {\n19 |             return Terms.Net30;\n20 |         }\n21 | \n22 |         try\n23 |         {\n24 |             var days = int.Parse(trimmed.AsSpan(3), NumberStyles.None, CultureInfo.InvariantCulture);\n25 |             return new Terms(TermsKind.Net, days);\n26 |         }\n27 |         catch (FormatException)\n28 |         {\n29 |             // Records imported from the old system have codes like \"NET\" or \"NET 30 DAYS\".\n30 |             return Terms.Net30;\n31 |         }\n32 |     }\n33 | \n34 |     public static DateOnly DueDate(DateOnly issuedOn, Terms terms) => terms.Kind switch\n35 |     {\n36 |         TermsKind.Net => issuedOn.AddDays(terms.Days),\n37 |         TermsKind.EndOfMonth => EndOfFollowingMonth(issuedOn),\n38 |         _ => throw new ArgumentOutOfRangeException(nameof(terms)),\n39 |     };\n40 | \n41 |     public static bool IsOverdue(Invoice invoice, DateOnly today) =>\n42 |         invoice.Status is InvoiceStatus.Issued or InvoiceStatus.PartPaid && invoice.DueOn < today;\n43 | \n44 |     private static DateOnly EndOfFollowingMonth(DateOnly issuedOn)\n45 |     {\n46 |         var startOfNextMonth = new DateOnly(issuedOn.Year, issuedOn.Month + 1, 1);\n47 |         return startOfNextMonth.AddMonths(1).AddDays(-1);\n48 |     }\n49 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_018bgMHeeVeZMi6jtAA48rUB",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/InvoiceService.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_018bgMHeeVeZMi6jtAA48rUB",
+      "is_error": false,
+      "text": "src/Invoicing/InvoiceService.cs, lines 1-39 of 39\n 1 | using System.Globalization;\n 2 | \n 3 | namespace Invoicing;\n 4 | \n 5 | /// <summary>\n 6 | /// Raises invoices: prices them, sets the due date from the customer's terms, and numbers them.\n 7 | /// </summary>\n 8 | public sealed class InvoiceService(CustomerRepository customers, InvoiceRepository invoices)\n 9 | {\n10 |     public Invoice Issue(long customerId, IReadOnlyCollection<InvoiceLine> lines, decimal discount, DateOnly issuedOn)\n11 |     {\n12 |         var customer = customers.Get(customerId)\n13 |             ?? throw new InvalidOperationException($\"Customer {customerId} doesn't exist.\");\n14 | \n15 |         var totals = Pricing.Calculate(lines, discount);\n16 |         var terms = PaymentTerms.Parse(customer.TermsCode);\n17 | \n18 |         var invoice = new Invoice\n19 |         {\n20 |             Number = NextNumber(issuedOn),\n21 |             CustomerId = customer.Id,\n22 |             IssuedOn = issuedOn,\n23 |             DueOn = PaymentTerms.DueDate(issuedOn, terms),\n24 |             Discount = discount,\n25 |             Lines = [.. lines],\n26 |             Net = totals.Net,\n27 |             Vat = totals.Vat,\n28 |             Total = totals.Total,\n29 |             Status = InvoiceStatus.Issued,\n30 |         };\n31 |         invoices.Add(invoice);\n32 |         return invoice;\n33 |     }\n34 | \n35 |     private static string NextNumber(DateOnly issuedOn) =>\n36 |         string.Create(\n37 |             CultureInfo.InvariantCulture,\n38 |             $\"INV-{issuedOn:yyyyMM}-{Guid.NewGuid().ToString(\"N\")[..6].ToUpperInvariant()}\");\n39 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01QXjeEeytjhS22WpAD5GL8B",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/ReminderService.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01QXjeEeytjhS22WpAD5GL8B",
+      "is_error": false,
+      "text": "src/Invoicing/ReminderService.cs, lines 1-47 of 47\n 1 | using System.Globalization;\n 2 | \n 3 | namespace Invoicing;\n 4 | \n 5 | public interface IEmailSender\n 6 | {\n 7 |     Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken);\n 8 | }\n 9 | \n10 | /// <summary>\n11 | /// Emails customers about overdue invoices. Run once a day by the scheduler.\n12 | /// </summary>\n13 | public sealed class ReminderService(\n14 |     InvoiceRepository invoices,\n15 |     CustomerRepository customers,\n16 |     IEmailSender email,\n17 |     TimeProvider clock)\n18 | {\n19 |     public int SendOverdueReminders()\n20 |     {\n21 |         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);\n22 |         var overdue = invoices.ListOverdue(today);\n23 |         foreach (var invoice in overdue)\n24 |         {\n25 |             SendReminder(invoice, today);\n26 |         }\n27 |         return overdue.Count;\n28 |     }\n29 | \n30 |     private async void SendReminder(Invoice invoice, DateOnly today)\n31 |     {\n32 |         var customer = customers.Get(invoice.CustomerId)\n33 |             ?? throw new InvalidOperationException($\"Customer {invoice.CustomerId} doesn't exist.\");\n34 | \n35 |         var daysLate = today.DayNumber - invoice.DueOn.DayNumber;\n36 |         var body = string.Create(\n37 |             CultureInfo.InvariantCulture,\n38 |             $\"\"\"\n39 |             Dear {customer.Name},\n40 | \n41 |             Invoice {invoice.Number} for £{invoice.Balance:0.00} was due on {invoice.DueOn:d MMMM yyyy}\n42 |             and is now {daysLate} days overdue. Please pay it as soon as you can.\n43 |             \"\"\");\n44 | \n45 |         await email.SendAsync(customer.Email, $\"Invoice {invoice.Number} is overdue\", body, CancellationToken.None);\n46 |     }\n47 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01VTaFYJh8ANarjrJGfHqN5g",
+      "name": "read_file",
+      "input": {
+        "path": "src/Invoicing/Models.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01VTaFYJh8ANarjrJGfHqN5g",
+      "is_error": false,
+      "text": "src/Invoicing/Models.cs, lines 1-57 of 57\n 1 | namespace Invoicing;\n 2 | \n 3 | public enum InvoiceStatus\n 4 | {\n 5 |     Draft,\n 6 |     Issued,\n 7 |     PartPaid,\n 8 |     Paid,\n 9 |     Void,\n10 | }\n11 | \n12 | public enum VatRate\n13 | {\n14 |     Standard,\n15 |     Reduced,\n16 |     Zero,\n17 | }\n18 | \n19 | public enum TermsKind\n20 | {\n21 |     Net,\n22 |     EndOfMonth,\n23 | }\n24 | \n25 | public sealed record Terms(TermsKind Kind, int Days)\n26 | {\n27 |     public static readonly Terms Net30 = new(TermsKind.Net, 30);\n28 |     public static readonly Terms EndOfFollowingMonth = new(TermsKind.EndOfMonth, 0);\n29 | }\n30 | \n31 | public sealed record Customer(long Id, string Name, string Email, string TermsCode);\n32 | \n33 | public sealed record InvoiceLine(string Description, int Quantity, decimal UnitPrice, VatRate Rate);\n34 | \n35 | public sealed record InvoiceTotals(decimal Net, decimal Vat, decimal Total);\n36 | \n37 | public sealed class Invoice\n38 | {\n39 |     public long Id { get; set; }\n40 |     public required string Number { get; init; }\n41 |     public long CustomerId { get; init; }\n42 |     public DateOnly IssuedOn { get; init; }\n43 |     public DateOnly DueOn { get; init; }\n44 |     public decimal Discount { get; init; }\n45 |     public List<InvoiceLine> Lines { get; init; } = [];\n46 |     public decimal Net { get; init; }\n47 |     public decimal Vat { get; init; }\n48 |     public decimal Total { get; init; }\n49 |     public decimal AmountPaid { get; set; }\n50 |     public InvoiceStatus Status { get; set; } = InvoiceStatus.Draft;\n51 | \n52 |     public decimal Balance => Total - AmountPaid;\n53 | }\n54 | \n55 | public sealed record Payment(long InvoiceId, decimal Amount, DateOnly ReceivedOn, string Reference);\n56 | \n57 | public sealed record CreditNote(long InvoiceId, decimal Amount, DateOnly IssuedOn, string Reason);"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01FVaKcVoM6n4Q9s9AhPMhMZ",
+      "name": "read_file",
+      "input": {
+        "path": "tests/Invoicing.Tests/PaymentServiceTests.cs"
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01FVaKcVoM6n4Q9s9AhPMhMZ",
+      "is_error": false,
+      "text": "tests/Invoicing.Tests/PaymentServiceTests.cs, lines 1-78 of 78\n 1 | namespace Invoicing.Tests;\n 2 | \n 3 | public sealed class PaymentServiceTests : IDisposable\n 4 | {\n 5 |     private static readonly DateOnly IssuedOn = new(2026, 4, 1);\n 6 | \n 7 |     private readonly TestDatabase _db = new();\n 8 |     private readonly PaymentService _payments;\n 9 |     private readonly Invoice _invoice;\n10 | \n11 |     public PaymentServiceTests()\n12 |     {\n13 |         _payments = new PaymentService(_db.Invoices);\n14 |         _invoice = _db.IssueInvoice(\"NET30\", IssuedOn, new InvoiceLine(\"Drill\", 2, 50.00m, VatRate.Standard));\n15 |     }\n16 | \n17 |     public void Dispose() => _db.Dispose();\n18 | \n19 |     [Fact]\n20 |     public void The_invoice_is_issued_for_its_total()\n21 |     {\n22 |         var saved = _db.Invoices.Get(_invoice.Id)!;\n23 | \n24 |         Assert.Equal(120.00m, saved.Total);\n25 |         Assert.Equal(new DateOnly(2026, 5, 1), saved.DueOn);\n26 |         Assert.Equal(InvoiceStatus.Issued, saved.Status);\n27 |         Assert.Single(saved.Lines);\n28 |     }\n29 | \n30 |     [Fact]\n31 |     public void Paying_in_full_marks_it_paid()\n32 |     {\n33 |         var status = _payments.RecordPayment(new Payment(_invoice.Id, 120.00m, IssuedOn.AddDays(10), \"BACS 1182\"));\n34 | \n35 |         Assert.Equal(InvoiceStatus.Paid, status);\n36 |         Assert.Equal(0m, _db.Invoices.Get(_invoice.Id)!.Balance);\n37 |     }\n38 | \n39 |     [Fact]\n40 |     public void Paying_part_marks_it_part_paid()\n41 |     {\n42 |         var status = _payments.RecordPayment(new Payment(_invoice.Id, 50.00m, IssuedOn.AddDays(10), \"BACS 1183\"));\n43 | \n44 |         Assert.Equal(InvoiceStatus.PartPaid, status);\n45 |         Assert.Equal(70.00m, _db.Invoices.Get(_invoice.Id)!.Balance);\n46 |     }\n47 | \n48 |     [Fact]\n49 |     public void A_credit_note_settling_the_balance_marks_it_paid()\n50 |     {\n51 |         _payments.RecordPayment(new Payment(_invoice.Id, 100.00m, IssuedOn.AddDays(5), \"BACS 1184\"));\n52 |         var status = _payments.ApplyCreditNote(new CreditNote(_invoice.Id, 20.00m, IssuedOn.AddDays(6), \"Damaged case\"));\n53 | \n54 |         Assert.Equal(InvoiceStatus.Paid, status);\n55 |     }\n56 | \n57 |     [Fact]\n58 |     public void Paying_more_than_the_balance_is_refused()\n59 |     {\n60 |         Assert.Throws<InvalidOperationException>(\n61 |             () => _payments.RecordPayment(new Payment(_invoice.Id, 120.01m, IssuedOn, \"BACS 1185\")));\n62 |     }\n63 | \n64 |     [Fact]\n65 |     public void A_payment_must_be_more_than_zero()\n66 |     {\n67 |         Assert.Throws<ArgumentOutOfRangeException>(\n68 |             () => _payments.RecordPayment(new Payment(_invoice.Id, 0m, IssuedOn, \"BACS 1186\")));\n69 |     }\n70 | \n71 |     [Fact]\n72 |     public void Customers_can_be_found_by_name()\n73 |     {\n74 |         var found = _db.Customers.FindByName(\"Harbour\");\n75 | \n76 |         Assert.Equal(\"Harbour Tools Ltd\", Assert.Single(found).Name);\n77 |     }\n78 | }"
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_0125Jdmx5RaVD4EyDe1fdPoZ",
+      "name": "report_findings",
+      "input": {
+        "findings": [
+          {
+            "file": "src/Invoicing/CustomerRepository.cs",
+            "line": 35,
+            "category": "security",
+            "severity": "high",
+            "title": "SQL injection in FindByName",
+            "evidence": "$\"SELECT {Columns} FROM customers WHERE name LIKE '%{text}%' ORDER BY name\";",
+            "explanation": "User text is concatenated into the SQL. An attacker can run arbitrary SQL, and a name containing a quote breaks the query.",
+            "suggested_fix": "Use a parameter: WHERE name LIKE $pattern, and pass '%'+text+'%' (escaping LIKE wildcards)."
+          },
+          {
+            "file": "src/Invoicing/PaymentService.cs",
+            "line": 13,
+            "category": "bug",
+            "severity": "high",
+            "title": "Payment status compares amount to Total instead of the new balance",
+            "evidence": "invoice.Status = payment.Amount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartPaid;",
+            "explanation": "After an earlier partial payment, a payment that settles the remaining balance is less than Total. The invoice stays PartPaid with a zero balance, and it is later listed as overdue and gets reminders.",
+            "suggested_fix": "Use invoice.Balance == 0 (after adding the amount), or invoice.AmountPaid >= invoice.Total."
+          },
+          {
+            "file": "src/Invoicing/CsvExport.cs",
+            "line": 23,
+            "category": "error_handling",
+            "severity": "high",
+            "title": "Export swallows row errors and still counts the row as written",
+            "evidence": "catch (Exception)\n            {\n            }\n            written++;",
+            "explanation": "A row that fails is silently dropped, but `written` is still incremented. The accounts import is missing invoices and the result reports success.",
+            "suggested_fix": "Don't catch the exception, or record the failure and skip the increment. Only count rows that were actually written."
+          },
+          {
+            "file": "src/Invoicing/PaymentLinks.cs",
+            "line": 12,
+            "category": "security",
+            "severity": "high",
+            "title": "Payment tokens generated with non-cryptographic Random",
+            "evidence": "private readonly Random _random = new();",
+            "explanation": "The token is the only protection for the pay link. System.Random is predictable, so tokens can be guessed or reconstructed.",
+            "suggested_fix": "Use RandomNumberGenerator.GetInt32(Alphabet.Length) or random bytes from RandomNumberGenerator."
+          },
+          {
+            "file": "src/Invoicing/ReminderService.cs",
+            "line": 30,
+            "category": "error_handling",
+            "severity": "high",
+            "title": "async void SendReminder loses exceptions and isn't awaited",
+            "evidence": "private async void SendReminder(Invoice invoice, DateOnly today)",
+            "explanation": "Callers can't await it or catch errors. A failed email, or a missing customer, throws on the thread pool and can crash the process. SendOverdueReminders returns a count as if every reminder had been sent.",
+            "suggested_fix": "Return Task, make SendOverdueReminders async, await each send, and handle per-invoice failures."
+          },
+          {
+            "file": "src/Invoicing/InvoiceRepository.cs",
+            "line": 97,
+            "category": "resource_leak",
+            "severity": "medium",
+            "title": "ListOverdue never disposes connection, command or reader",
+            "evidence": "var connection = db.OpenConnection();\n        var command = connection.CreateCommand();",
+            "explanation": "The connection, command and reader are not in using blocks. Connections leak, and SQLite file locks can be held, especially if an exception occurs.",
+            "suggested_fix": "Use `using var` for the connection, command and reader, or reuse ReadInvoices."
+          },
+          {
+            "file": "src/Invoicing/PaymentTerms.cs",
+            "line": 46,
+            "category": "bug",
+            "severity": "high",
+            "title": "EndOfFollowingMonth throws for December invoices",
+            "evidence": "var startOfNextMonth = new DateOnly(issuedOn.Year, issuedOn.Month + 1, 1);",
+            "explanation": "Month + 1 is 13 in December, so the DateOnly constructor throws ArgumentOutOfRangeException. Separately, the result is wrong: adding a month to the start of next month and subtracting a day gives the end of the following month only by accident of naming, and it is otherwise off from the intended calculation.",
+            "suggested_fix": "Use new DateOnly(issuedOn.Year, issuedOn.Month, 1).AddMonths(2).AddDays(-1)."
+          },
+          {
+            "file": "src/Invoicing/PaymentTerms.cs",
+            "line": 27,
+            "category": "error_handling",
+            "severity": "low",
+            "title": "OverflowException from a huge NET code is not handled",
+            "evidence": "catch (FormatException)",
+            "explanation": "int.Parse throws OverflowException for a code like NET99999999999. Only FormatException is caught, so the customer's invoice issuing crashes. An empty NET suffix works only via FormatException.",
+            "suggested_fix": "Use int.TryParse and fall back to Net30 on failure."
+          },
+          {
+            "file": "src/Invoicing/Pricing.cs",
+            "line": 51,
+            "category": "bug",
+            "severity": "medium",
+            "title": "Discount is subtracted from net but VAT is computed on the undiscounted net",
+            "evidence": "var vat = netByRate.Sum(pair => Vat(pair.Value, pair.Key));\n        var net = netByRate.Values.Sum() - discount;",
+            "explanation": "The discount is validated against the standard-rated net, so it applies to that bucket. VAT is still charged on the full undiscounted amount, so customers are overcharged VAT.",
+            "suggested_fix": "Subtract the discount from the standard-rated net before computing VAT."
+          },
+          {
+            "file": "tests/Invoicing.Tests/PaymentServiceTests.cs",
+            "line": 48,
+            "category": "test_gap",
+            "severity": "medium",
+            "title": "No test of a partial payment followed by a settling payment",
+            "evidence": "public void A_credit_note_settling_the_balance_marks_it_paid()",
+            "explanation": "Tests never pay the remaining balance with a payment after a partial one. That is why the Amount >= Total bug goes unnoticed. The December EOM case and the overdue listing are also untested.",
+            "suggested_fix": "Add tests: part-pay then pay the remainder expects Paid; EOM terms for a December date."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_0125Jdmx5RaVD4EyDe1fdPoZ",
+      "is_error": false,
+      "text": "The checker couldn't verify 1 of your 10 findings:\n- #2 \"Export swallows row errors and still counts the row as written\": evidence_not_found. The evidence isn't within 3 lines of line 23 in 'src/Invoicing/CsvExport.cs'. It appears at line 27.\nKept 9 of 10. You may call report_findings once more with the complete, corrected list; the last call counts."
+    },
+    {
+      "kind": "tool_use",
+      "id": "toolu_01RCvBb8FV1fT8bG7TgAKA8U",
+      "name": "report_findings",
+      "input": {
+        "findings": [
+          {
+            "file": "src/Invoicing/CustomerRepository.cs",
+            "line": 35,
+            "category": "security",
+            "severity": "high",
+            "title": "SQL injection in FindByName",
+            "evidence": "$\"SELECT {Columns} FROM customers WHERE name LIKE '%{text}%' ORDER BY name\";",
+            "explanation": "User text is concatenated into the SQL. An attacker can run arbitrary SQL, and a name containing a quote breaks the query.",
+            "suggested_fix": "Use a parameter: WHERE name LIKE $pattern, and pass '%'+text+'%' (escaping LIKE wildcards)."
+          },
+          {
+            "file": "src/Invoicing/PaymentService.cs",
+            "line": 13,
+            "category": "bug",
+            "severity": "high",
+            "title": "Payment status compares amount to Total instead of the new balance",
+            "evidence": "invoice.Status = payment.Amount >= invoice.Total ? InvoiceStatus.Paid : InvoiceStatus.PartPaid;",
+            "explanation": "After an earlier partial payment, a payment that settles the remaining balance is less than Total. The invoice stays PartPaid with a zero balance, and it is later listed as overdue and gets reminders.",
+            "suggested_fix": "Use invoice.Balance == 0 (after adding the amount), or invoice.AmountPaid >= invoice.Total."
+          },
+          {
+            "file": "src/Invoicing/CsvExport.cs",
+            "line": 27,
+            "category": "error_handling",
+            "severity": "high",
+            "title": "Export swallows row errors and still counts the row as written",
+            "evidence": "catch (Exception)\n            {\n            }\n            written++;",
+            "explanation": "A row that fails is silently dropped, but `written` is still incremented. The accounts import is missing invoices and the result reports success.",
+            "suggested_fix": "Don't catch the exception, or record the failure and skip the increment. Only count rows that were actually written."
+          },
+          {
+            "file": "src/Invoicing/PaymentLinks.cs",
+            "line": 12,
+            "category": "security",
+            "severity": "high",
+            "title": "Payment tokens generated with non-cryptographic Random",
+            "evidence": "private readonly Random _random = new();",
+            "explanation": "The token is the only protection for the pay link. System.Random is predictable, so tokens can be guessed or reconstructed.",
+            "suggested_fix": "Use RandomNumberGenerator.GetInt32(Alphabet.Length) or random bytes from RandomNumberGenerator."
+          },
+          {
+            "file": "src/Invoicing/ReminderService.cs",
+            "line": 30,
+            "category": "error_handling",
+            "severity": "high",
+            "title": "async void SendReminder loses exceptions and isn't awaited",
+            "evidence": "private async void SendReminder(Invoice invoice, DateOnly today)",
+            "explanation": "Callers can't await it or catch errors. A failed email, or a missing customer, throws on the thread pool and can crash the process. SendOverdueReminders returns a count as if every reminder had been sent.",
+            "suggested_fix": "Return Task, make SendOverdueReminders async, await each send, and handle per-invoice failures."
+          },
+          {
+            "file": "src/Invoicing/InvoiceRepository.cs",
+            "line": 97,
+            "category": "resource_leak",
+            "severity": "medium",
+            "title": "ListOverdue never disposes connection, command or reader",
+            "evidence": "var connection = db.OpenConnection();\n        var command = connection.CreateCommand();",
+            "explanation": "The connection, command and reader are not in using blocks. Connections leak, and SQLite file locks can be held, especially if an exception occurs.",
+            "suggested_fix": "Use `using var` for the connection, command and reader, or reuse ReadInvoices."
+          },
+          {
+            "file": "src/Invoicing/PaymentTerms.cs",
+            "line": 46,
+            "category": "bug",
+            "severity": "high",
+            "title": "EndOfFollowingMonth throws for December invoices",
+            "evidence": "var startOfNextMonth = new DateOnly(issuedOn.Year, issuedOn.Month + 1, 1);",
+            "explanation": "Month + 1 is 13 in December, so the DateOnly constructor throws ArgumentOutOfRangeException.",
+            "suggested_fix": "Use new DateOnly(issuedOn.Year, issuedOn.Month, 1).AddMonths(2).AddDays(-1)."
+          },
+          {
+            "file": "src/Invoicing/PaymentTerms.cs",
+            "line": 27,
+            "category": "error_handling",
+            "severity": "low",
+            "title": "OverflowException from a huge NET code is not handled",
+            "evidence": "catch (FormatException)",
+            "explanation": "int.Parse throws OverflowException for a code like NET99999999999. Only FormatException is caught, so issuing the customer's invoice crashes.",
+            "suggested_fix": "Use int.TryParse and fall back to Net30 on failure."
+          },
+          {
+            "file": "src/Invoicing/Pricing.cs",
+            "line": 50,
+            "category": "bug",
+            "severity": "medium",
+            "title": "VAT is computed on the undiscounted net",
+            "evidence": "var vat = netByRate.Sum(pair => Vat(pair.Value, pair.Key));\n        var net = netByRate.Values.Sum() - discount;",
+            "explanation": "The discount is validated against the standard-rated net, so it applies to that bucket. VAT is still charged on the full undiscounted amount, so customers are overcharged VAT.",
+            "suggested_fix": "Subtract the discount from the standard-rated net before computing VAT."
+          },
+          {
+            "file": "tests/Invoicing.Tests/PaymentServiceTests.cs",
+            "line": 49,
+            "category": "test_gap",
+            "severity": "medium",
+            "title": "No test of a partial payment followed by a settling payment",
+            "evidence": "public void A_credit_note_settling_the_balance_marks_it_paid()",
+            "explanation": "Tests never pay the remaining balance with a payment after a partial one. That is why the Amount >= Total bug goes unnoticed. The December EOM case and the overdue listing are also untested.",
+            "suggested_fix": "Add tests: part-pay then pay the remainder expects Paid; EOM terms for a December date."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "tool_result",
+      "id": "toolu_01RCvBb8FV1fT8bG7TgAKA8U",
+      "is_error": false,
+      "text": "Recorded 10 findings. You're done; stop now."
+    },
+    {
+      "kind": "text",
+      "text": "I've finished the audit and recorded 10 findings. I didn't run any code or tests, and I didn't read `Database.cs` or the other test files (`PaymentTermsTests.cs`, `PricingTests.cs`, `TestDatabase.cs`).\n\nThe most serious ones:\n- **SQL injection:** `FindByName` in `CustomerRepository.cs` builds its query by pasting the search text into the SQL.\n- **Wrong \"paid\" status:** `RecordPayment` compares the payment amount to the invoice total. A payment that settles the balance after an earlier part-payment leaves the invoice marked `PartPaid` with nothing owed.\n- **Silent export failures:** `CsvExport.Write` swallows row errors and still counts the row as written, so the result reports success while invoices are missing.\n- **Guessable payment tokens:** `PaymentLinks` builds its tokens with `System.Random`, which is predictable.\n- **Lost email errors:** `SendReminder` is `async void`, so a failed email can't be caught and can crash the process, while the caller still returns a count as if every reminder went out.\n- **December crash:** `EndOfFollowingMonth` throws for any invoice issued in December, because it builds month 13.\n\nThe other four:\n- **Leaked connection:** `ListOverdue` never disposes its connection, command or reader.\n- **Unhandled overflow:** an oversized `NET` terms code throws `OverflowException`, which isn't caught.\n- **Over-charged VAT:** VAT is computed on the undiscounted amount, so customers pay VAT on the discount.\n- **Missing test:** nothing tests paying a balance off in two steps, which is why the status bug wasn't noticed.\n\nThe first submission had one wrong line number, so I resubmitted the full list with it fixed. The second submission was accepted."
+    }
+  ],
+  "result": {
+    "subtype": "success",
+    "num_turns": 15,
+    "duration_ms": 37773,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 19103,
+      "cache_read_input_tokens": 58525,
+      "output_tokens": 5948,
+      "output_tokens_details": {
+        "thinking_tokens": 289
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 19103,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 609,
+          "cache_read_input_tokens": 19681,
+          "cache_creation_input_tokens": 2229,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2229
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "total_cost_usd": 0.1418926,
+    "errors": null
+  }
+}

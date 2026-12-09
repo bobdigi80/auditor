@@ -169,3 +169,9 @@ class ScanResult(BaseModel):
     """report_findings calls the SDK rejected because the input failed the schema."""
     started_at: str
     """UTC, ISO 8601."""
+    checker_feedback: bool = False
+    """Whether the run used checker feedback (spec 008)."""
+    feedback_given: bool = False
+    """Whether the first report got the checker's feedback."""
+    dropped_before_feedback: int = 0
+    """How many findings the checker dropped from that first report."""
