@@ -1,5 +1,5 @@
 # 014: Write up
-Status: Draft
+Status: Approved (2026-12-09), as drafted: Q1–Q3 recommendations stand (posts in `_drafts/`; build order; Auditor second in "Selected work").
 
 ## Goal
 Tell the Auditor story on ianpotts.dev now that the repo is public. That means:
