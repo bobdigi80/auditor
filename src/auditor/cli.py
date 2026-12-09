@@ -9,7 +9,7 @@ import anyio
 import typer
 
 from auditor import __version__
-from auditor.agent.options import Effort, ScanSettings, resolve_model
+from auditor.agent.options import DEFAULT_MODEL_ALIAS, Effort, ScanSettings, resolve_model
 from auditor.agent.run import QueryFn, ScanRun, api_key_variables, run_scan, sdk_query_fn
 from auditor.checker import check
 from auditor.evals.compare import CompareError, compare_markdown, load_eval
@@ -52,8 +52,8 @@ FeedbackOption = Annotated[
         help="Tell the agent which findings the checker would drop, once, so it can fix them.",
     ),
 ]
-FEEDBACK_DEFAULT = ScanSettings().checker_feedback
-"""The default lives in ScanSettings (spec 013), so the CLI can't drift from it."""
+DEFAULTS = ScanSettings()
+"""Every scan default lives in ScanSettings (specs 013, 011), so the CLI can't drift from it."""
 AllowKeyOption = Annotated[
     bool,
     typer.Option(
@@ -119,11 +119,11 @@ def verify(
 @app.command()
 def scan(
     path: Annotated[Path, typer.Argument(help="The repository to audit.")],
-    model: ModelOption = "haiku",
-    effort: EffortOption = "medium",
-    max_turns: MaxTurnsOption = 40,
-    max_budget: MaxBudgetOption = 0.50,
-    checker_feedback: FeedbackOption = FEEDBACK_DEFAULT,
+    model: ModelOption = DEFAULT_MODEL_ALIAS,
+    effort: EffortOption = DEFAULTS.effort,
+    max_turns: MaxTurnsOption = DEFAULTS.max_turns,
+    max_budget: MaxBudgetOption = DEFAULTS.max_budget_usd,
+    checker_feedback: FeedbackOption = DEFAULTS.checker_feedback,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
@@ -184,11 +184,11 @@ def eval_(
     record: Annotated[
         bool, typer.Option("--record", help="Save each live run as a recording.")
     ] = False,
-    model: ModelOption = "haiku",
-    effort: EffortOption = "medium",
-    max_turns: MaxTurnsOption = 40,
-    max_budget: MaxBudgetOption = 0.50,
-    checker_feedback: FeedbackOption = FEEDBACK_DEFAULT,
+    model: ModelOption = DEFAULT_MODEL_ALIAS,
+    effort: EffortOption = DEFAULTS.effort,
+    max_turns: MaxTurnsOption = DEFAULTS.max_turns,
+    max_budget: MaxBudgetOption = DEFAULTS.max_budget_usd,
+    checker_feedback: FeedbackOption = DEFAULTS.checker_feedback,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,

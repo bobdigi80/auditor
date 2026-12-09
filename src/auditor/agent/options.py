@@ -20,7 +20,9 @@ MODELS = {
     "haiku": "claude-haiku-5-5",
     "sonnet": "claude-sonnet-5-5",
 }
-DEFAULT_MODEL = MODELS["haiku"]
+DEFAULT_MODEL_ALIAS = "haiku"
+"""What the CLI shows as `--model`'s default (spec 011)."""
+DEFAULT_MODEL = MODELS[DEFAULT_MODEL_ALIAS]
 
 CONNECTORS_VARIABLE = "ENABLE_CLAUDEAI_MCP_SERVERS"
 """Set to "false", Claude Code doesn't load the logged-in account's claude.ai connectors."""
