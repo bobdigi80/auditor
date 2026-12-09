@@ -15,7 +15,7 @@ from .fakes import LOANS
 
 def test_options_isolate_the_agent(repo: RepoRoot) -> None:
     settings = ScanSettings(model="claude-test-1", effort="high", max_turns=7, max_budget_usd=0.1)
-    options = build_options(settings, repo, AuditTools(repo).server())
+    options = build_options(settings, repo, AuditTools(repo, checker_feedback=False).server())
 
     assert options.tools == []
     assert options.setting_sources == []
@@ -38,7 +38,7 @@ def test_options_isolate_the_agent(repo: RepoRoot) -> None:
 
 
 def test_our_tools_are_the_only_mcp_server(repo: RepoRoot) -> None:
-    options = build_options(ScanSettings(), repo, AuditTools(repo).server())
+    options = build_options(ScanSettings(), repo, AuditTools(repo, checker_feedback=True).server())
 
     assert isinstance(options.mcp_servers, dict)
     assert list(options.mcp_servers) == ["auditor"]
@@ -51,6 +51,7 @@ def test_default_settings() -> None:
 
     assert (settings.model, settings.effort) == ("claude-haiku-5-5", "medium")
     assert (settings.max_turns, settings.max_budget_usd) == (40, 0.50)
+    assert settings.checker_feedback is True  # spec 013
     assert DEFAULT_MODEL == "claude-haiku-5-5"
 
 
@@ -72,7 +73,10 @@ GIVE_AWAYS = ("sample", "planted", "answer")
 
 
 def _everything_the_model_is_told(root: RepoRoot) -> list[str]:
-    tools = AuditTools(root).definitions()
+    # Both feedback modes: the feedback sentence is something the model is told too.
+    tools = [
+        t for mode in (False, True) for t in AuditTools(root, checker_feedback=mode).definitions()
+    ]
     return [SYSTEM_PROMPT, USER_PROMPT, *(t.description for t in tools)]
 
 

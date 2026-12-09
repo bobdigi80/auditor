@@ -116,10 +116,19 @@ def test_a_live_eval_scores_each_run_and_records_it(
 
 
 def test_the_summary_and_report(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    result = evaluate(monkeypatch, tmp_path, "loans", "--live", "--runs", "2", fake=agent())
+    result = evaluate(
+        monkeypatch,
+        tmp_path,
+        "loans",
+        "--live",
+        "--runs",
+        "2",
+        "--no-checker-feedback",
+        fake=agent(),
+    )
 
     lines = result.stdout.splitlines()
-    assert lines[0] == "loans  2 runs (live, claude-haiku-5-5, medium)"
+    assert lines[0] == "loans  2 runs (live, claude-haiku-5-5, medium, no checker feedback)"
     assert lines[1] == "  recall     0.10  (0.10-0.10)    precision  0.50  (0.50-0.50)"
     assert lines[2] == "    textbook 0.10  (0.10-0.10)    10 bugs"  # spec 007
     assert lines[3] == "  decoys hit 2     invented dropped 2    category agreement 1.00"
@@ -236,11 +245,14 @@ def test_checker_feedback_reaches_the_agent_and_the_report(
     saved = list((tmp_path / "recordings" / "loans").glob("*.json"))
     assert [p.name.startswith("claude-haiku-5-5-fb-") for p in saved] == [True]
 
-    # A plain replay doesn't use feedback recordings; a feedback replay does.
+    # A replay without feedback doesn't use feedback recordings; a plain one (spec 013) does.
+    off = evaluate(monkeypatch, tmp_path, "loans", "--no-checker-feedback", out="off")
+    assert (
+        "No recordings of loans with claude-haiku-5-5 at effort medium without checker feedback in"
+        in off.stdout
+    )
     plain = evaluate(monkeypatch, tmp_path, "loans", out="plain")
-    assert "No recordings of loans with claude-haiku-5-5 at effort medium in" in plain.stdout
-    fed = evaluate(monkeypatch, tmp_path, "loans", "--checker-feedback", out="fed")
-    assert fed.exit_code == 0, fed.output
+    assert plain.exit_code == 0, plain.output
 
 
 def test_a_replay_only_uses_recordings_of_that_model(

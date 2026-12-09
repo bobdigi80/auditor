@@ -221,3 +221,15 @@ I also tripped over my own tooling: I committed batch 1 with two tests failing, 
 **Blog angle:** "the smaller model won two out of three". Model choice depends on the code. Haiku is better and twelve times cheaper per bug when the rules are written down; Sonnet earns its price when the rules live only in the code, which describes most legacy systems.
 
 **Blog angle:** "let the checker talk back". The strict checker that keeps out invented findings was also throwing away a quarter of a stronger model's correct ones. One round of feedback fixed that without loosening the check.
+
+## 2026-12-09 (late): feedback becomes the default, and a test that couldn't fail
+
+Spec 013 is the follow-up to 008: checker feedback, which never hurt precision and turned all 12 of Sonnet's misplaced-line drops into hits, is now on unless you say `--no-checker-feedback`. No live runs and no re-recording: 008 had already recorded all four configurations, and replay picks recordings by mode, so the switch only changed which nine recordings a plain `auditor eval` replays. 497 tests pass and the pinned scores didn't move.
+
+Two small design choices were worth the time. The internal functions (`AuditTools`, `agent_hash`, `recordings_for`) lost their defaults altogether, so every caller has to say which mode it means; that touched about twenty test call sites, and in the process showed that the "the prompt gives nothing away" test had only ever checked the tool descriptions in one mode. And every output now names the mode, on or off, because a saved `eval.md` outlives whatever the default was when it was written.
+
+**The catch was in the deliberate break.** To prove the new tests guard the default, I flipped `ScanSettings` back to off. One test failed. The CLI had its own literal `True`, so every CLI test stayed green while the setting the spec called "the one place the default lives" said the opposite. The fix was one line: the CLI reads its default from `ScanSettings`. The same break then failed five tests. The other CLI options still repeat their defaults, which is now on the backlog.
+
+I also slipped undoing that break: `git checkout` on the file threw away my real change along with the break. The empty diff gave it away before anything was committed.
+
+**Blog angle:** "break it on purpose, then count". A deliberate break that fails one test isn't proof the tests guard a behaviour; it can mean the behaviour lives in two places and you're only testing one of them.

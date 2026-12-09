@@ -37,7 +37,7 @@ def text_of(output: ToolOutput) -> str:
 
 
 async def call(root: RepoRoot, name: str, **args: Any) -> ToolOutput:
-    return await AuditTools(root).handlers[name](args)
+    return await AuditTools(root, checker_feedback=False).handlers[name](args)
 
 
 # Formats (Q2: line numbers in a gutter) -------------------------------------------------------
@@ -114,7 +114,7 @@ async def test_grep_prints_path_line_and_text(repo: RepoRoot) -> None:
 async def test_tool_errors_come_back_as_errors_without_an_absolute_path(
     repo: RepoRoot, tmp_path: Path, name: str, args: dict[str, Any]
 ) -> None:
-    output = await AuditTools(repo).handlers[name](args)
+    output = await AuditTools(repo, checker_feedback=False).handlers[name](args)
 
     assert output["is_error"] is True
     message = text_of(output)
@@ -149,7 +149,7 @@ async def test_grep_across_the_loans_repo_never_finds_the_key() -> None:
 
 
 async def test_report_findings_stores_the_raw_list_and_counts_calls(repo: RepoRoot) -> None:
-    tools = AuditTools(repo)
+    tools = AuditTools(repo, checker_feedback=False)
     first = [finding_data()]
     second = [finding_data(line=1), {"not": "a finding"}]
 
@@ -163,7 +163,7 @@ async def test_report_findings_stores_the_raw_list_and_counts_calls(repo: RepoRo
 
 
 async def test_an_empty_report_is_still_a_report(repo: RepoRoot) -> None:
-    tools = AuditTools(repo)
+    tools = AuditTools(repo, checker_feedback=False)
     await tools.handlers["report_findings"]({"findings": []})
 
     assert tools.reported == []
@@ -178,7 +178,7 @@ DONE = "You're done; stop now."
 
 
 async def test_without_feedback_drops_are_not_mentioned(repo: RepoRoot) -> None:
-    tools = AuditTools(repo)
+    tools = AuditTools(repo, checker_feedback=False)
 
     reply = await tools.handlers["report_findings"]({"findings": [KEPT, MISQUOTED]})
 
@@ -245,7 +245,7 @@ def test_feedback_mode_says_so_in_the_report_description(repo: RepoRoot) -> None
     def description(tools: AuditTools) -> str:
         return next(t.description for t in tools.definitions() if t.name == "report_findings")
 
-    plain = description(AuditTools(repo))
+    plain = description(AuditTools(repo, checker_feedback=False))
     with_feedback = description(AuditTools(repo, checker_feedback=True))
 
     assert plain == "Hand in your findings. Call once, when you have finished."
@@ -293,7 +293,7 @@ def test_a_bad_report_fails_the_schema(report: dict[str, Any]) -> None:
 
 
 def test_the_server_offers_exactly_the_four_tools(repo: RepoRoot) -> None:
-    tools = AuditTools(repo)
+    tools = AuditTools(repo, checker_feedback=False)
 
     assert [t.name for t in tools.definitions()] == list(TOOL_NAMES)
     assert tools.server()["name"] == "auditor"

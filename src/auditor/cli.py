@@ -48,10 +48,12 @@ JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JS
 FeedbackOption = Annotated[
     bool,
     typer.Option(
-        "--checker-feedback",
+        "--checker-feedback/--no-checker-feedback",
         help="Tell the agent which findings the checker would drop, once, so it can fix them.",
     ),
 ]
+FEEDBACK_DEFAULT = ScanSettings().checker_feedback
+"""The default lives in ScanSettings (spec 013), so the CLI can't drift from it."""
 AllowKeyOption = Annotated[
     bool,
     typer.Option(
@@ -121,7 +123,7 @@ def scan(
     effort: EffortOption = "medium",
     max_turns: MaxTurnsOption = 40,
     max_budget: MaxBudgetOption = 0.50,
-    checker_feedback: FeedbackOption = False,
+    checker_feedback: FeedbackOption = FEEDBACK_DEFAULT,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
@@ -186,7 +188,7 @@ def eval_(
     effort: EffortOption = "medium",
     max_turns: MaxTurnsOption = 40,
     max_budget: MaxBudgetOption = 0.50,
-    checker_feedback: FeedbackOption = False,
+    checker_feedback: FeedbackOption = FEEDBACK_DEFAULT,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,

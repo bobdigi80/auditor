@@ -71,7 +71,7 @@ class EvalResult(BaseModel):
     started_at: str
     samples: tuple[SampleEval, ...]
     checker_feedback: bool = False
-    """Spec 008."""
+    """Spec 008. The False default is for eval.json files written before 008, not new runs."""
 
 
 @dataclass(frozen=True)
@@ -210,7 +210,11 @@ async def _replay(
     if not paths:
         return [], (
             f"No recordings of {name} with {settings.model} at effort {settings.effort}"
-            + (" with checker feedback" if settings.checker_feedback else "")
+            + (
+                " with checker feedback"
+                if settings.checker_feedback
+                else " without checker feedback"
+            )
             + " "
             f"in {(recordings_dir / name).as_posix()}."
         )

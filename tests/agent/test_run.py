@@ -17,7 +17,9 @@ from .fakes import LOANS, REJECTED, UNPARSED, Call, FakeQuery, loans_finding, re
 
 pytestmark = pytest.mark.anyio
 
-SETTINGS = ScanSettings(model="claude-test-1", effort="low", max_turns=9, max_budget_usd=0.2)
+SETTINGS = ScanSettings(
+    model="claude-test-1", effort="low", max_turns=9, max_budget_usd=0.2, checker_feedback=False
+)
 
 GOOD = loans_finding(0)
 MISQUOTED = loans_finding(1, evidence="this text is nowhere in the file")

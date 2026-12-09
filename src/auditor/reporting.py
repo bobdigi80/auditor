@@ -15,6 +15,11 @@ from auditor.findings import ScanResult, Severity
 ESTIMATE_NOTE = "estimate; no charge on a subscription"
 
 
+def feedback_label(checker_feedback: bool) -> str:
+    """Name the mode either way (spec 013, Q1): saved files outlive the default."""
+    return "checker feedback" if checker_feedback else "no checker feedback"
+
+
 def run_folder(out: Path, name: str, started: datetime) -> Path:
     """runs/<UTC yyyymmdd-HHMM>-<name>, with a numeric suffix if that exists."""
     base = out / f"{started:%Y%m%d-%H%M}-{name}"
@@ -58,6 +63,8 @@ def summary_lines(result: ScanResult, report: Path | None = None) -> list[str]:
             if result.feedback_given
             else "checker feedback: on, nothing to feed back"
         )
+    else:
+        lines.append("checker feedback: off")
     return lines
 
 
@@ -138,9 +145,7 @@ def eval_summary_lines(result: EvalResult) -> list[str]:
             )
             lines += [
                 f"{sample.sample}  {summary.runs} runs ({result.mode}, {result.model}, "
-                f"{result.effort}"
-                + (", checker feedback" if result.checker_feedback else "")
-                + ")",
+                f"{result.effort}, {feedback_label(result.checker_feedback)})",
                 f"  recall     {_spread(summary.recall)}    "
                 f"precision  {_spread(summary.precision)}",
                 *(
@@ -162,9 +167,8 @@ def render_eval(result: EvalResult) -> str:
     lines = [
         "# Eval report",
         "",
-        f"- Mode: {result.mode}; model {result.model}, effort {result.effort}"
-        + (", checker feedback" if result.checker_feedback else "")
-        + "; "
+        f"- Mode: {result.mode}; model {result.model}, effort {result.effort}, "
+        f"{feedback_label(result.checker_feedback)}; "
         f"caps {result.max_turns} turns, ${result.max_budget_usd:.2f} estimated",
         f"- Started: {result.started_at}",
         "",
