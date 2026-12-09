@@ -122,6 +122,8 @@ async def test_the_scrub_drops_everything_replay_doesnt_need() -> None:
         "see c:/users/someone/file.py",
         "on \\\\server\\share\\repo",
         "admin share \\\\fileserver\\c$\\data",
+        "escaped in code: C:\\\\Users\\\\someone\\\\notes.txt",
+        "the system folder C:\\Windows\\System32",
         "by address \\\\192.168.1.5\\builds",
         f"the root is {ROOT.path.as_posix()}",
         f"home is {Path.home()}",
@@ -144,6 +146,8 @@ async def test_a_recording_with_a_local_path_is_refused(text: str) -> None:
         "in file paths (use / or \\\\\\\\), unescaped control characters",
         'var lines = text.Split("\\\\n\\\\t");',
         'var pattern = @"\\\\d+";',
+        # Spec 012's live run 3: an example in an explanation, not a path on this machine.
+        "a rooted path such as '/etc/x' or 'C:/x' replaces the folder entirely",
     ],
 )
 async def test_escaped_backslashes_in_code_are_not_a_local_path(text: str) -> None:

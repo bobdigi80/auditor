@@ -191,9 +191,14 @@ def from_messages(
     return recording
 
 
-_LOCAL_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9][\w.-]*\\[\w$.-]")
-"""A drive path (C:\\ or c:/), or a UNC path: two backslashes, a host, a backslash and a share.
-A bare double backslash is too common in escaped code to count (spec 007's C# sample)."""
+_LOCAL_PATH = re.compile(
+    r"(?<![A-Za-z])[A-Za-z]:[\\/]+[^\\/\s'\"]+[\\/]+[^\\/\s'\"]"
+    r"|\\\\[A-Za-z0-9][\w.-]*\\[\w$.-]"
+)
+"""A drive path with at least two segments (C:\\Users\\x, c:/src/repo), or a UNC path: two
+backslashes, a host, a backslash and a share. A one-segment example such as 'C:/x' (spec 012) or
+a bare double backslash in escaped code (spec 007) doesn't count; real local paths are deeper,
+and the sample root and home folder are also refused by exact match."""
 
 
 def refuse_local_paths(recording: Recording, root: RepoRoot) -> None:
