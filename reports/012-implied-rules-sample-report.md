@@ -146,6 +146,13 @@ No decoy was flagged in any run. The mirrors (`<=` on whole days, `.Hours` on a 
 **Reading it:** the implied bugs Haiku always found carry a strong local signal. A constant named 48 next to `.Hours`, `Utc` in a parameter name, and `OrderByDescending` next to a method ranking ascending all sit within a screen of the bug. The ones it mostly missed need a comparison across files or methods: `Overlaps` in `Models.cs` against `RoomSearch.cs`, `Series.Includes` against `Recurrence`, and `Book` against `ChangeAttendees`.
 
 ## Decisions needing approval
+**Answered 2026-12-09: all recommendations accepted.**
+- Deviations 1–10 are accepted.
+- B03 stays `textbook`.
+- The key stays strict, and the new real findings join the "known extras" backlog item.
+- The rebuilt run 3 recording stays.
+- Spec 008 is next, across all three samples.
+
 1. **Deviations 1–10.** **Recommend accepting them all.** Deviation 9 (the guard) was approved mid-build and is listed here for the record.
 2. **B03 stays `textbook`** despite 0 of 3. Options:
    - (a) keep the label, judged before any run, and note the miss;

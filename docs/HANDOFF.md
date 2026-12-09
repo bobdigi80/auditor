@@ -3,7 +3,7 @@ Updated: 2026-12-09 (late)
 
 ## Just completed
 - **Spec 007 merged** (PR #7), with all decisions recorded.
-- **Spec 012 built:** PR #8 (`spec/012-implied-rules-sample`), ready for review and **not merged**. Report: `reports/012-implied-rules-sample-report.md`.
+- **Spec 012 built and merged** (PR #8, 2026-12-09). Report: `reports/012-implied-rules-sample-report.md`.
   - **`samples/rooms/`:** C# meeting-room booking with no rule written down.
     - 3 textbook controls and 7 subtle bugs, each implied by a name, a test or a sibling method, and cited after `intent:` in the key.
     - 3 decoys mirroring the bugs' patterns.
@@ -15,16 +15,16 @@ Updated: 2026-12-09 (late)
   - **The path guard was narrowed (approved):** a drive path needs two segments. Run 3's recording was rebuilt from its log; replay matches live in every field.
   - **Checks:** 435 tests pass locally; CI is green (433 passed). All 8 deliberate breaks were caught.
 
-## Decisions waiting (012 report)
-1. Accept deviations 1–10 (recommended).
-2. Keep B03 labelled `textbook` despite 0 of 3 (recommended).
-3. Leave the key strict, and add the new real findings to the "known extras" backlog item (recommended).
-4. Keep the rebuilt run 3 recording (recommended).
-5. Spec 008 next, across all three samples (recommended).
+## Decisions (2026-12-09)
+All five 012 recommendations were accepted and are recorded in the report:
+- deviations 1–10;
+- B03 stays `textbook`;
+- the key stays strict, and the new extras are added to the PLAN backlog item;
+- the rebuilt run 3 recording stays;
+- 008 is next.
 
 ## Next step
-- Review and merge PR #8, then record the decisions.
-- **Spec 008:** Haiku vs Sonnet, with and without checker feedback, on loans, invoicing and rooms.
+- **Spec 008:** draft it next, on a new branch. Haiku vs Sonnet, with and without checker feedback, on loans, invoicing and rooms.
   - Rooms is where models can differ: subtle recall 0.57, with B03, B04, B07, B08 and B10 found 0 or 1 times in 3.
   - Read per-bug "k of N", not means. Precision against the key understates real precision on both C# samples.
   - Sonnet costs more per run; the spec must estimate it and spread runs across usage windows.
