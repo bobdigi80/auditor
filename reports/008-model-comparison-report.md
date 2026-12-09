@@ -142,6 +142,13 @@ So Sonnet is roughly **12× the cost per bug found**. Feedback adds about 5–15
 - **The checker's ±3-line window suits Haiku's citing habits better than Sonnet's.** Feedback handles that without loosening the check (ADR-008 unchanged).
 
 ## Decisions needing approval
+**Answered 2026-12-09: all recommendations accepted.**
+1. Deviations 1–5 are accepted.
+2. Checker feedback becomes the CLI default, in a small follow-up spec.
+3. Haiku stays the default model. The README now says when to use `--model sonnet --checker-feedback`.
+4. D03 stays in the key, and is folded into the "known extras" backlog item.
+5. Next: the 011 write-up.
+
 1. **Deviations 1–5.** **Recommend accepting them all.** Deviation 1 is fixed; the others are additions or corrections.
 2. **Make `--checker-feedback` the CLI default?** Options:
    - (a) yes, in a small follow-up: turn it on by default with `--no-checker-feedback` to turn it off. Nothing goes stale, because all four configurations are recorded (deviation 5);

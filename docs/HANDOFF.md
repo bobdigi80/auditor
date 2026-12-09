@@ -3,7 +3,7 @@ Updated: 2026-12-09 (evening)
 
 ## Just completed
 - **Specs 007 and 012 are merged,** with their decisions recorded.
-- **Spec 008 built:** PR #9 (`spec/008-model-comparison`), ready for review and **not merged**. Report: `reports/008-model-comparison-report.md`. Table: `docs/results/008-comparison.md`.
+- **Spec 008 built and merged** (PR #9, 2026-12-09). Report: `reports/008-model-comparison-report.md`. Table: `docs/results/008-comparison.md`.
   - **Opt-in checker feedback** (`--checker-feedback`): one reply to the first report listing what the checker would drop, then one resubmission. Off, nothing changes (agent hash pinned).
   - **Recordings by model, effort and feedback mode,** with the `-fb` suffix. **`auditor compare`** builds one table across eval results.
   - **27 approved live runs, about $1.96 estimated.** All 36 recordings across the four configurations replay to their live numbers.
@@ -16,16 +16,17 @@ Updated: 2026-12-09 (evening)
   - **Checks:** 483 tests pass locally. All 5 deliberate breaks were caught.
   - **A slip:** batch 1 was committed with two tests failing; fixed in the next commit (deviation 1).
 
-## Decisions waiting (008 report)
-1. Accept deviations 1–5 (recommended).
-2. Make `--checker-feedback` the CLI default in a small follow-up; no re-recording needed (recommended).
-3. Keep Haiku as the default model, and document Sonnet + feedback for implied-rule code (recommended).
-4. D03: leave the key and note it as a flawed decoy under "known extras" (recommended), fix the sample (about $0.75 to re-record), or drop D03.
-5. Next: the 011 write-up (recommended), a Sonnet effort sweep, or 010 (needs tool hardening first).
+## Decisions (2026-12-09)
+All five 008 recommendations were accepted and are recorded in the report:
+- deviations 1–5;
+- feedback becomes the default in a small follow-up spec (in PLAN);
+- Haiku stays the default model, and the README says when to use Sonnet + feedback;
+- D03 is folded into the "known extras" backlog item;
+- 011's write-up is next.
 
 ## Next step
-- Review and merge PR #9, then record the decisions.
-- Then whichever of decision 5 you choose. If it's 011: the portfolio repo is `C:\src\portfolio\_posts`, which CLAUDE.md says not to touch unless asked.
+- **Spec 011: make public and write up.** Draft the spec first. It touches two things that need explicit approval: making the GitHub repo public (CLAUDE.md, "Ask me before"), and writing in the portfolio repo `C:\src\portfolio\_posts` (only when asked). Ask how much of each the spec should cover.
+- The small "feedback on by default" spec can go before or after 011.
 
 ## Gotchas discovered
 - **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).

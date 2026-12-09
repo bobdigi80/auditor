@@ -32,7 +32,10 @@ The first prints one line per finding (`KEPT` or `DROPPED` with the reason) and 
 ```
 uv run auditor scan samples/loans/repo
 uv run auditor scan PATH --model sonnet --effort high --max-turns 40 --max-budget 0.50 --json
+uv run auditor scan PATH --model sonnet --checker-feedback --max-budget 1.50
 ```
+
+**Which model?** Spec 008 compared them (`docs/results/008-comparison.md`). Haiku, the default, did best where the bugs are textbook or the rules are written down, at about a twelfth of Sonnet's cost per bug found. Sonnet did best where the rules are only implied by the code, which is typical of older codebases: it finds inconsistencies between files that Haiku misses. Use Sonnet with `--checker-feedback`. It often cites a method's first line rather than the line it quotes, and feedback lets it correct those instead of having them dropped.
 The agent explores the repository with four tools: `list_files`, `read_file` and `grep` are read-only and confined to PATH, and `report_findings` hands in the results. It gets none of Claude Code's built-in tools and none of your Claude Code settings, CLAUDE.md files, hooks or plugins. Every reported finding then goes through the checker. Progress goes to stderr; the summary shows turns, tokens and the SDK's estimated cost.
 
 Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`, `report.md` (kept findings by severity, dropped ones with reasons) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
