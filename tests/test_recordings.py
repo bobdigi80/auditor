@@ -350,6 +350,7 @@ async def test_recordings_for_filters_by_feedback(tmp_path: Path) -> None:
 
 
 def test_recordings_from_before_spec_008_load_without_feedback() -> None:
-    committed = sorted((Path(__file__).parent / "recordings" / "loans").glob("*.json"))
+    folder = Path(__file__).parent / "recordings" / "loans"
+    committed = [p for p in sorted(folder.glob("*.json")) if "-fb-" not in p.name]
     assert committed
     assert all(load(path).meta.checker_feedback is False for path in committed)

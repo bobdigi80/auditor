@@ -44,7 +44,9 @@ async def _scores() -> dict[str, dict[str, object]]:
         recording = load(path)
         root, key = _sample(path)
         settings = ScanSettings(
-            model=recording.meta.model, effort=cast(Effort, recording.meta.effort)
+            model=recording.meta.model,
+            effort=cast(Effort, recording.meta.effort),
+            checker_feedback=recording.meta.checker_feedback,  # spec 008
         )
         run = await run_scan(root, settings, query=replay_query(recording, _name(path)))
         score = score_run(run.result.check, key)
