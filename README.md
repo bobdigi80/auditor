@@ -136,5 +136,7 @@ Spec-driven, with a human approval gate: **spec → review → build → report 
 
 I'm a .NET developer learning Python, so each report ends with "Python notes" mapping what the build used to its nearest C# equivalent.
 
+**Write-up:** the case study is at [ianpotts.dev/work/auditor.html](https://ianpotts.dev/work/auditor.html), with a series of posts on building it to follow on [ianpotts.dev/writing](https://ianpotts.dev/writing/).
+
 ## Licence
 [MIT](LICENSE). This is a personal learning project, so I'm not taking contributions, but issues are welcome.

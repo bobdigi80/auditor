@@ -247,3 +247,14 @@ The README is now a front page for someone arriving from ianpotts.dev: the "mode
 **Blog angle:** "audit before you publish". What going public actually takes for a project built in the open with an AI: what's in 110 commits, what a test can keep out from now on, and why a noreply address and a gitignored `runs/` on day one meant nothing needed rewriting.
 
 **Later the same night: it's public.** I merged 011 and said go. Five `gh` commands, each read back afterwards: public visibility, secret scanning with push protection, Dependabot alerts, `main` protected against force-pushes and deletion (for me too), and the repo page tidied. A last gitleaks run over 112 commits was clean, and the repo and its licence load without logging in. Within a minute, GitHub's dependency graph had found the loans sample's own `pyproject.toml` as well as the project's, a reminder that a public repo gets read by machines before people.
+
+## 2026-12-09 (late night): writing it up
+
+Spec 014 put Auditor on ianpotts.dev: a case study page, listed second in "Selected work" next to the AI agents I use at work, and four draft posts, one each on isolation, the fair test, the model comparison and checker feedback. The drafts sit in `_drafts/`, where CI builds and tests them but the live site doesn't publish them. Publishing is a separate decision from merging.
+
+**The rule for the writing was the same as for the code: nothing unsourced.** Every number in the page and the posts is in a fact table in the report, with the file it came from. Writing it caught five things in my own drafts before they were committed: a sentence explaining *why* the SDK's caps overshoot, which no source supports; "precision went up" where it went up on two samples and held on the third; "the one leak" where the init message listed plugin skills too; a link to "part 2" that pointed at the case study; and nav icons I'd retyped by hand with broken SVG numbers, replaced with a byte-for-byte copy.
+
+The portfolio's tests had their own surprise: plain `npm test` fails one link test on `main`, because the home page links to a post that only exists in the Jekyll build, and a stale `_site` failed "every page exists". A fresh Docker build passed all 53.
+
+**Blog angle:** "fact-check your own blog post like a pull request". A fact table with a source per number turns "I think that's right" into a review anyone can do, and it caught more in my writing than the tests caught in the code that week.
+

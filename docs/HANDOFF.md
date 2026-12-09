@@ -1,38 +1,37 @@
 # Handoff
-Updated: 2026-12-09 (night, after going public)
+Updated: 2026-12-09 (late night)
 
 ## Just completed
-- **The repo is public:** https://github.com/bobdigi80/auditor (2026-12-09).
-  - Spec 011 was merged (PR #11) with all its decisions accepted. On Ian's "go", I ran and read back all five steps:
-    1. public visibility;
-    2. secret scanning with push protection;
-    3. Dependabot alerts;
-    4. `main` protected against force-push and deletion (including admins; no required PRs or checks, so direct pushes still work);
-    5. the repo page (description, homepage, topics; wiki and projects off).
-  - Results: `reports/011-make-public-report.md`, "Going public". CI is green on `e656247`. Dependabot's dependency graph runs succeeded.
-- **What 011 built:**
-  - an MIT licence;
-  - the front-page README;
-  - every CLI default read from `ScanSettings`;
-  - `tests/test_public_ready.py`, which fails on real email addresses, home paths, `runs/` or `.env` files, and files over 1 MiB;
-  - a clean full-history audit (gitleaks, emails, home paths, ignored files, identities).
-- Earlier today: 013 (feedback on by default), 008, 012 and 007 merged.
+- **Spec 014 built: the write-up** (two PRs open, neither merged):
+  - **Portfolio** (`C:\src\portfolio`, branch `auditor-write-up`):
+    - `work/auditor.html` (the case study), listed second in "Selected work" and linked from `ai-workflows.html`;
+    - four drafts in `_drafts/`, "Building Auditor" Parts 1–4: read the first message, a fair test, the smaller model won, let the checker talk back;
+    - the portfolio's `handoff.md` has the publishing steps.
+  - **This repo** (branch `spec/014-write-up`): `reports/014-write-up-report.md`, with a **fact table** giving the source of every number in the page and posts, and a link check; README "Write-up" link; PLAN; journal.
+  - **Checks:** the portfolio's Jekyll build (Docker) passed 53 of 53 browser tests; HTML validation passed; external links return 200, except the case study's own URL until it's deployed.
+- **The repo is public** (011, earlier tonight), with all five settings read back. Before that, 013 made checker feedback the default.
 
 ## Decisions (2026-12-09)
-- **011:** all recommendations accepted: deviations 1–3; the README results table stays at the feedback rows; go public (done); 014 next.
-- **014 = write-up:** a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, drafted on a branch and PR in the portfolio repo. The approved spec is the go-ahead to touch that repo; nothing before it.
+- **014:** approved as drafted (posts in `_drafts/`; build order; Auditor second).
+- **Awaiting:** 014's decisions:
+  - deviations 1–3;
+  - publishing: one post per PR (recommended) or all at once, and when;
+  - the case-study tag: keep "AI & tooling";
+  - next for Auditor: "known extras" in answer keys (recommended).
 
 ## Next step
-- **Draft spec 014 (the write-up).** Inputs:
-  - `docs/BUILD_JOURNAL.md` (about 20 `**Blog angle:**` markers);
-  - the reports (008's numbers in particular);
-  - `docs/results/008-comparison.md`;
-  - the JobFit posts for format (front matter `title` and `description`, "Part N of a short series" line, British English, first person).
+- Ian reviews both PRs: the portfolio one for the voice, and the fact table in the Auditor report. Ian merges them. Record the decisions in the 014 report on `main`.
+- **Publishing a post** (only when Ian says which and when), in the portfolio:
+  1. `git mv _drafts/<slug>.md _posts/YYYY-MM-DD-<slug>.md`;
+  2. add the URL to `sitemap.xml` and to `WRITING_PAGES` in `tests/e2e/helpers.js`;
+  3. turn "part N" into links to parts already live.
 
-  Questions to settle in the spec: which angles make the 3–4 posts; the post dates and file names; whether the case study is a post or a separate page type in the portfolio; and whether the posts link to specific commits, reports or specs in the now-public repo.
-- **From now on the repo is public:** anything pushed is visible at once. `test_public_ready.py` and gitleaks run on every commit and in CI.
+  One post per PR, as with JobFit.
+- Then the next Auditor spec, probably "known extras" (PLAN backlog).
 
 ## Gotchas discovered
+- **Portfolio tests:** plain `npm test` fails one link test even on `main` (Writing pages only exist in the Jekyll build). For a full run: `npm run site:build`, then `npm run test:site` (Docker Desktop must be running). A stale `_site` fails "every page exists".
+- **The public-readiness test scans tracked files only.** `git add` new files before running it.
 - **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).
 - **Undo a deliberate break the way you made it** (reverse the same edit), never with `git checkout -- <file>`, which also throws away uncommitted real changes to that file (013).
 - **A deliberate break that fails only one test is a finding.** Check whether the behaviour lives in two places (013, deviation 1).

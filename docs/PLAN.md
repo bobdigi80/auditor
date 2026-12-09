@@ -50,8 +50,8 @@ Every package beyond these is approved per spec, with its licence.
 | 009 | (retired) | was "rebuild on the Agent SDK and compare"; 005 now uses the SDK, and the hand-written loop is in "Later / maybe" (ADR-010) |
 | 012 | Implied-rules sample (rooms, C#) | a third sample whose rules are only implied by the code, with proofs that every planted bug is real; built before 008 (decided 2026-12-09) |
 | 013 | Checker feedback on by default | `--checker-feedback` is the default, `--no-checker-feedback` turns it off; no re-recording (from the 008 report, decision 2; before 011, decided 2026-12-09) |
-| 011 | Make public | the repo is public-ready (MIT licence, front-page README, full-history secret and personal-data audit, a public-readiness test, CLI defaults from `ScanSettings`); visibility and repo settings changed only on my explicit go-ahead (split from the write-up 2026-12-09; local paths left as they are, Q2) |
-| 014 | Write up | a case study plus a short series of posts (3–4 of the journal's blog angles), drafted in the portfolio repo on its own branch and PR (split from 011, 2026-12-09) |
+| 011 | Make public | the repo is public-ready (MIT licence, front-page README, full-history secret and personal-data audit, a public-readiness test, CLI defaults from `ScanSettings`); visibility and repo settings changed only on my explicit go-ahead (split from the write-up 2026-12-09; local paths left as they are, Q2) **Built; public 2026-12-09.** |
+| 014 | Write up | a case study plus a short series of posts (3–4 of the journal's blog angles), drafted in the portfolio repo on its own branch and PR (split from 011, 2026-12-09) **Built 2026-12-09:** `work/auditor.html` and four drafts in `_drafts/`; publishing is Ian's call. |
 | 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo |
 
 ## 6. Safety
