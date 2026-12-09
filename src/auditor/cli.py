@@ -44,6 +44,13 @@ MaxBudgetOption = Annotated[
 ]
 OutOption = Annotated[Path, typer.Option(help="Where run folders are written.")]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+FeedbackOption = Annotated[
+    bool,
+    typer.Option(
+        "--checker-feedback",
+        help="Tell the agent which findings the checker would drop, once, so it can fix them.",
+    ),
+]
 AllowKeyOption = Annotated[
     bool,
     typer.Option(
@@ -113,6 +120,7 @@ def scan(
     effort: EffortOption = "medium",
     max_turns: MaxTurnsOption = 40,
     max_budget: MaxBudgetOption = 0.50,
+    checker_feedback: FeedbackOption = False,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
@@ -123,7 +131,7 @@ def scan(
     except ToolError as err:
         _fail(f"{err} ({path})")
     _refuse_api_key(allow_api_key)
-    settings = _settings(model, effort, max_turns, max_budget)
+    settings = _settings(model, effort, max_turns, max_budget, checker_feedback)
 
     def show_tool(name: str, args: dict[str, Any]) -> None:
         detail = args.get("path") or args.get("text") or ""
@@ -177,6 +185,7 @@ def eval_(
     effort: EffortOption = "medium",
     max_turns: MaxTurnsOption = 40,
     max_budget: MaxBudgetOption = 0.50,
+    checker_feedback: FeedbackOption = False,
     out: OutOption = Path("runs"),
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
@@ -190,7 +199,7 @@ def eval_(
         raise typer.BadParameter("only works with --live", param_hint="--record")
     if live:
         _refuse_api_key(allow_api_key)
-    settings = _settings(model, effort, max_turns, max_budget)
+    settings = _settings(model, effort, max_turns, max_budget, checker_feedback)
     names = samples or available_samples(samples_dir)
     if not names:
         _fail(f"No samples with an answer key in {samples_dir.as_posix()}.")
@@ -243,9 +252,15 @@ def eval_(
         raise typer.Exit(1)
 
 
-def _settings(model: str, effort: Effort, max_turns: int, max_budget: float) -> ScanSettings:
+def _settings(
+    model: str, effort: Effort, max_turns: int, max_budget: float, checker_feedback: bool
+) -> ScanSettings:
     return ScanSettings(
-        model=resolve_model(model), effort=effort, max_turns=max_turns, max_budget_usd=max_budget
+        model=resolve_model(model),
+        effort=effort,
+        max_turns=max_turns,
+        max_budget_usd=max_budget,
+        checker_feedback=checker_feedback,
     )
 
 

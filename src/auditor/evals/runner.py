@@ -70,6 +70,8 @@ class EvalResult(BaseModel):
     max_budget_usd: float
     started_at: str
     samples: tuple[SampleEval, ...]
+    checker_feedback: bool = False
+    """Spec 008."""
 
 
 @dataclass(frozen=True)
@@ -140,6 +142,7 @@ async def run_eval(
         max_budget_usd=settings.max_budget_usd,
         started_at=started_at,
         samples=tuple(evaluated),
+        checker_feedback=settings.checker_feedback,
     )
 
 
@@ -195,12 +198,20 @@ async def _replay(
     announce: Announce,
 ) -> tuple[Done, str]:
     try:
-        paths = recordings_for(name, settings.model, settings.effort, recordings_dir)
+        paths = recordings_for(
+            name,
+            settings.model,
+            settings.effort,
+            recordings_dir,
+            checker_feedback=settings.checker_feedback,
+        )
     except RecordingError as err:
         return [], str(err)
     if not paths:
         return [], (
-            f"No recordings of {name} with {settings.model} at effort {settings.effort} "
+            f"No recordings of {name} with {settings.model} at effort {settings.effort}"
+            + (" with checker feedback" if settings.checker_feedback else "")
+            + " "
             f"in {(recordings_dir / name).as_posix()}."
         )
     done: Done = []

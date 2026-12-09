@@ -107,6 +107,8 @@ class RecordingMeta(BaseModel):
     claude_code_version: str | None
     agent_hash: str
     """SHA-256 of the prompts and tool definitions the run used (see agent_hash())."""
+    checker_feedback: bool = False
+    """Spec 008. Recordings made before it have no such field and load as False."""
 
 
 class Recording(BaseModel):
@@ -117,11 +119,12 @@ class Recording(BaseModel):
     result: RecordedResult | None
 
 
-def agent_hash(root: RepoRoot) -> str:
-    """Fingerprint everything the model is told: both prompts and every tool's definition."""
+def agent_hash(root: RepoRoot, *, checker_feedback: bool = False) -> str:
+    """Fingerprint everything the model is told: both prompts and every tool's definition,
+    as they are in the run's feedback mode (spec 008)."""
     tools = [
         {"name": t.name, "description": t.description, "input_schema": t.input_schema}
-        for t in AuditTools(root).definitions()
+        for t in AuditTools(root, checker_feedback=checker_feedback).definitions()
     ]
     text = json.dumps(
         {"system": SYSTEM_PROMPT, "user": USER_PROMPT, "tools": tools}, sort_keys=True
@@ -182,7 +185,8 @@ def from_messages(
             auditor_version=__version__,
             sdk_version=version("claude-agent-sdk"),
             claude_code_version=claude_code,
-            agent_hash=agent_hash(root),
+            agent_hash=agent_hash(root, checker_feedback=settings.checker_feedback),
+            checker_feedback=settings.checker_feedback,
         ),
         events=tuple(events),
         result=result,
@@ -224,11 +228,12 @@ def _strings(value: object) -> Iterator[str]:
 
 
 def save(recording: Recording, folder: Path) -> Path:
-    """<model>-<UTC yyyymmdd-HHMM>-<n>.json, numbered so nothing is overwritten."""
+    """<model>[-fb]-<UTC yyyymmdd-HHMM>-<n>.json, numbered so nothing is overwritten."""
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.fromisoformat(recording.meta.recorded_at).strftime("%Y%m%d-%H%M")
     n = 1
-    while (path := folder / f"{recording.meta.model}-{stamp}-{n}.json").exists():
+    config = recording.meta.model + ("-fb" if recording.meta.checker_feedback else "")
+    while (path := folder / f"{config}-{stamp}-{n}.json").exists():
         n += 1
     path.write_text(recording.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
     return path
@@ -243,15 +248,23 @@ def load(path: Path) -> Recording:
         raise RecordingError(f"{path.name} isn't a valid recording: {err}") from err
 
 
-def recordings_for(sample: str, model: str, effort: str, base: Path = RECORDINGS_DIR) -> list[Path]:
-    """The recordings of one sample made with this model and effort, oldest first."""
+def recordings_for(
+    sample: str,
+    model: str,
+    effort: str,
+    base: Path = RECORDINGS_DIR,
+    *,
+    checker_feedback: bool = False,
+) -> list[Path]:
+    """The recordings of one sample made with this model, effort and feedback mode, oldest
+    first."""
     folder = base / sample
     if not folder.is_dir():
         return []
     found: list[Path] = []
     for path in sorted(folder.glob("*.json")):
         meta = load(path).meta
-        if (meta.model, meta.effort) == (model, effort):
+        if (meta.model, meta.effort, meta.checker_feedback) == (model, effort, checker_feedback):
             found.append(path)
     return found
 
@@ -265,7 +278,9 @@ def replay_query(recording: Recording, name: str = "recording") -> QueryFn:
     async def query(
         prompt: str, options: ClaudeAgentOptions, tools: AuditTools
     ) -> AsyncIterator[Message]:
-        if recording.meta.agent_hash != agent_hash(tools.root):
+        if recording.meta.agent_hash != agent_hash(
+            tools.root, checker_feedback=tools.checker_feedback
+        ):
             raise RecordingStale(
                 f"{name} was made with different prompts or tool definitions. Re-record it."
             )

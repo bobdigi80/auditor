@@ -74,7 +74,7 @@ async def run_scan(
 ) -> ScanRun:
     started_at = datetime.now(UTC)
     clock = time.monotonic()
-    tools = AuditTools(root)
+    tools = AuditTools(root, checker_feedback=settings.checker_feedback)
     options = build_options(settings, root, tools.server())
 
     messages: list[Message] = []
@@ -136,6 +136,9 @@ async def run_scan(
         tool_errors=errors,
         report_rejections=rejections,
         started_at=started_at.isoformat(timespec="seconds"),
+        checker_feedback=settings.checker_feedback,
+        feedback_given=tools.feedback_given,
+        dropped_before_feedback=tools.dropped_before_feedback,
     )
     return ScanRun(result=result, messages=messages)
 
