@@ -148,5 +148,71 @@
       "unlisted": 0
     },
     "invented_dropped": 0
+  },
+  "rooms/claude-haiku-5-5-20261209-1616-1.json": {
+    "status": "completed",
+    "recall": 0.7,
+    "precision": 0.7,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09"
+    ],
+    "decoys_hit": [],
+    "outcomes": {
+      "hit": 7,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 3
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-haiku-5-5-20261209-1617-1.json": {
+    "status": "completed",
+    "recall": 0.6,
+    "precision": 0.6,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B04",
+      "B05",
+      "B06",
+      "B09"
+    ],
+    "decoys_hit": [],
+    "outcomes": {
+      "hit": 6,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 4
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-haiku-5-5-20261209-1617-2.json": {
+    "status": "completed",
+    "recall": 0.5,
+    "precision": 0.5556,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B05",
+      "B06",
+      "B09"
+    ],
+    "decoys_hit": [],
+    "outcomes": {
+      "hit": 5,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 4
+    },
+    "invented_dropped": 1
   }
 }
