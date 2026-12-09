@@ -1,37 +1,36 @@
 # Handoff
-Updated: 2026-12-09 (night)
+Updated: 2026-12-09 (night, after going public)
 
 ## Just completed
-- **Spec 011 built: make public** (branch `spec/011-make-public`, PR open, not merged). Report: `reports/011-make-public-report.md`. ADR-016.
-  - MIT `LICENSE` (Ian Potts), declared in `pyproject.toml` with project URLs. Checked in the sdist and the wheel.
-  - The README is a front page: pitch, how it works, results so far (008, feedback rows), API-key authentication, run steps, samples, how it's built, licence.
-  - Every CLI default reads from `ScanSettings` / `DEFAULT_MODEL_ALIAS` (`cli.DEFAULTS`).
-  - `tests/test_public_ready.py` guards every tracked file against real email addresses, home paths, `runs/` and `.env` files, and files over 1 MiB.
-  - A full-history audit on `d97d8a5` was clean (in the report). **Checks:** 524 pass, 5 skipped (symlink tests: no privilege here; CI runs them).
-  - **Not done yet:** the visibility flip and the GitHub settings. They wait for Ian's "go".
-- Earlier today: 013 merged (PR #10), with its decisions recorded; 008, 012 and 007 merged.
+- **The repo is public:** https://github.com/bobdigi80/auditor (2026-12-09).
+  - Spec 011 was merged (PR #11) with all its decisions accepted. On Ian's "go", I ran and read back all five steps:
+    1. public visibility;
+    2. secret scanning with push protection;
+    3. Dependabot alerts;
+    4. `main` protected against force-push and deletion (including admins; no required PRs or checks, so direct pushes still work);
+    5. the repo page (description, homepage, topics; wiki and projects off).
+  - Results: `reports/011-make-public-report.md`, "Going public". CI is green on `e656247`. Dependabot's dependency graph runs succeeded.
+- **What 011 built:**
+  - an MIT licence;
+  - the front-page README;
+  - every CLI default read from `ScanSettings`;
+  - `tests/test_public_ready.py`, which fails on real email addresses, home paths, `runs/` or `.env` files, and files over 1 MiB;
+  - a clean full-history audit (gitleaks, emails, home paths, ignored files, identities).
+- Earlier today: 013 (feedback on by default), 008, 012 and 007 merged.
 
 ## Decisions (2026-12-09)
-- **011:** approved with Q1–Q5 as recommended:
-  - Ian Potts as the licence holder;
-  - local paths left as they are;
-  - the public-readiness test added;
-  - Ian says "go", then I run the settings;
-  - branch protection blocks force-push and deletion only.
-- **Order:** 011, then **014 = write-up** (a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, on a branch and PR in the portfolio repo; needs Ian's go-ahead to touch that repo).
-- **Awaiting:** 011's decisions (deviations 1–3; the README results table; "go"; 014 next).
+- **011:** all recommendations accepted: deviations 1–3; the README results table stays at the feedback rows; go public (done); 014 next.
+- **014 = write-up:** a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, drafted on a branch and PR in the portfolio repo. The approved spec is the go-ahead to touch that repo; nothing before it.
 
 ## Next step
-- Ian reviews and merges the 011 PR. Record the decisions in the report on `main`.
-- **On "go" (and only then),** run in order, reading each back with `gh api repos/bobdigi80/auditor...`, and record the results in the 011 report and here:
-  1. `gh repo edit --visibility public --accept-visibility-change-consequences`
-  2. secret scanning and push protection on (`security_and_analysis`)
-  3. Dependabot alerts on (`PUT repos/.../vulnerability-alerts`)
-  4. branch protection on `main`: `allow_force_pushes=false`, `allow_deletions=false`, no required reviews or checks
-  5. wiki and projects off; description from `pyproject.toml`; topics; homepage `https://ianpotts.dev`
+- **Draft spec 014 (the write-up).** Inputs:
+  - `docs/BUILD_JOURNAL.md` (about 20 `**Blog angle:**` markers);
+  - the reports (008's numbers in particular);
+  - `docs/results/008-comparison.md`;
+  - the JobFit posts for format (front matter `title` and `description`, "Part N of a short series" line, British English, first person).
 
-  Stop and report on any failure.
-- Then draft spec 014.
+  Questions to settle in the spec: which angles make the 3–4 posts; the post dates and file names; whether the case study is a post or a separate page type in the portfolio; and whether the posts link to specific commits, reports or specs in the now-public repo.
+- **From now on the repo is public:** anything pushed is visible at once. `test_public_ready.py` and gitleaks run on every commit and in CI.
 
 ## Gotchas discovered
 - **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).

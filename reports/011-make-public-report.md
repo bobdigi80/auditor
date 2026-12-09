@@ -122,3 +122,18 @@ uv build --out-dir <somewhere>    # LICENSE in the sdist and the wheel
 - **`git ls-files -z`** separates names with NUL bytes, so paths with spaces or newlines split safely with `.split("\0")`. It's the usual way to feed file lists between programs.
 - **The walrus operator in a comprehension,** `{p: hits for p, t in items if (hits := emails(t))}`, computes a value once, tests it and keeps it. C# would use a `let` clause in a LINQ query: `from x in items let hits = Emails(x.Text) where hits.Any() select ...`.
 - **`pytest.skip(...)` inside a helper** skips whichever test called it. It works by raising a special exception, which is why it can be called from any depth. xUnit has no direct equivalent; the nearest is `Skip.If` from a helper package, or a dynamic `[SkippableFact]`.
+
+## Going public (2026-12-09, after the merge and Ian's "go")
+Before the flip: `main` at `e656247` (the merge of this PR). gitleaks scanned 112 commits and found no leaks, and `test_public_ready.py` passed. Each step was read back with `gh api`:
+
+| Step | Command | Read back |
+|---|---|---|
+| 1. Visibility | `gh repo edit --visibility public --accept-visibility-change-consequences` | `visibility: public`, `private: false`. Anonymous `GET` of the repo page and of `LICENSE` both return 200 |
+| 2. Secret scanning | `PATCH repos/...` `security_and_analysis` | `secret_scanning: enabled`, `secret_scanning_push_protection: enabled` |
+| 3. Dependabot alerts | `PUT repos/.../vulnerability-alerts` | `GET` returns 204 (on). Dependabot security-update PRs stay off. GitHub's first dependency-graph runs (uv at `/`, pip in `samples/loans/repo`) succeeded |
+| 4. Branch protection on `main` | `PUT repos/.../branches/main/protection` | `allow_force_pushes: false`, `allow_deletions: false`, `enforce_admins: true`, no required status checks, no required reviews. Direct pushes still work: this record was pushed straight to `main` |
+| 5. Repo page | `gh repo edit` | description from `pyproject.toml`; homepage `https://ianpotts.dev`; topics `ai-agents`, `claude`, `code-review`, `llm-evaluation`, `python`; wiki and projects off |
+
+CI on `e656247` passed. Nothing failed, and nothing was retried.
+
+**Note on step 4:** `enforce_admins: true` means the force-push and deletion rules apply to the repo owner too. That's intended (history is permanent once public). If a force-push is ever genuinely needed, the protection has to be lifted first, which is a deliberate act.
