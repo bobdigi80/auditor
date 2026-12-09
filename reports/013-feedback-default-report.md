@@ -80,6 +80,11 @@ Spec: `specs/013-feedback-default.md` (approved 2026-12-09; Q1–Q2 recommendati
 - **Future default-mode recordings depend on the feedback reply text.** Any change to that text makes them stale. This was already true of the `-fb` recordings.
 
 ## Decisions needing approval
+**Answered 2026-12-09: all recommendations accepted.**
+1. Deviations 1–3 are accepted.
+2. The other CLI defaults (model, effort, turns, budget) will read from `ScanSettings`, in spec 011's tidy-up.
+3. Next: draft spec 011 (make public).
+
 1. **Deviations 1–3.** **Recommend accepting them all.** Deviation 1 makes the code match what the spec said; 2 and 3 are small extensions of it.
 2. **Make the other CLI defaults read from `ScanSettings` too** (model, effort, turns, budget)? Options:
    - (a) yes, folded into spec 011's tidy-up before the repo goes public;

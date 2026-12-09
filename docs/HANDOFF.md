@@ -2,7 +2,7 @@
 Updated: 2026-12-09 (late)
 
 ## Just completed
-- **Spec 013 built: checker feedback on by default** (branch `spec/013-feedback-default`, PR open, not merged). Report: `reports/013-feedback-default-report.md`. ADR-015.
+- **Spec 013 built and merged: checker feedback on by default** (PR #10, CI green). Report: `reports/013-feedback-default-report.md`. ADR-015.
   - `ScanSettings.checker_feedback` defaults to `True`; the CLI reads it (`FEEDBACK_DEFAULT`). `--no-checker-feedback` turns it off; `--checker-feedback` still parses.
   - `AuditTools`, `agent_hash` and `recordings_for` take `checker_feedback` as a required keyword. `RecordingMeta`, `ScanResult` and `EvalResult` keep a `False` default (old files).
   - Scan and eval output always name the mode. A plain `auditor eval` replays the 9 Haiku `-fb` recordings.
@@ -13,10 +13,9 @@ Updated: 2026-12-09 (late)
 ## Decisions (2026-12-09)
 - **013:** approved with Q1 (always name the mode) and Q2 (required keywords) as recommended.
 - **Order and scope of what follows:** 013 first, then **011 = make public** (MIT licence, README, full-history secret and personal-data scan, tidy local paths in CLAUDE.md/HANDOFF; the visibility flip only on Ian's explicit go-ahead), then **014 = write-up** (a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, drafted on a branch and PR in the portfolio repo).
-- **Awaiting:** 013's three decisions (deviations 1–3; whether the other CLI defaults read from `ScanSettings` in 011's tidy-up; 011 next).
+- **013 decisions (all accepted):** deviations 1–3; the other CLI defaults read from `ScanSettings` as part of 011's tidy-up; 011 next.
 
 ## Next step
-- Ian reviews and merges the 013 PR, and answers its decisions. Record them in the report on `main`.
 - **Draft spec 011 (make public).** Things already known: there's no `LICENSE` file; all 106+ commits use the GitHub noreply address; `runs/` and `.env` are gitignored; `reference/` holds only a `.gitkeep`. Include a full-history gitleaks run and a grep for personal data and local paths. Making the repo public is an "Ask me before" item: the spec prepares, Ian says go.
 
 ## Gotchas discovered
