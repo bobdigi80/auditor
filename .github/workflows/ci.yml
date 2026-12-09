@@ -18,6 +18,11 @@ jobs:
         with:
           enable-cache: true
 
+      # The C# sample's integrity test builds it and runs its own tests (spec 007).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
       - name: Install
         run: uv sync --locked
 
