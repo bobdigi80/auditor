@@ -1,5 +1,5 @@
 # 008: Model and checker-feedback comparison
-Status: Approved (2026-12-09). Q1–Q5: recommendations accepted (3 runs per cell on all three samples; one feedback round; Sonnet at medium effort; `auditor compare` as a tested command; feedback stays opt-in).
+Status: Built (2026-12-09). Approved 2026-12-09. Q1–Q5: recommendations accepted (3 runs per cell on all three samples; one feedback round; Sonnet at medium effort; `auditor compare` as a tested command; feedback stays opt-in).
 
 ## Goal
 Measure two changes against the Haiku baseline on all three samples (loans, invoicing, rooms):
