@@ -189,3 +189,19 @@ Spec 007 gave the eval a second sample: a C# invoicing service on .NET 10, about
 **Blog angle:** "I planted two bugs that weren't bugs". Writing a benchmark means proving the bugs are real before you score anyone against them. A ten-line probe caught what the spec review didn't.
 
 **Blog angle:** "subtle is relative to what's written down". The same model that misses a quiet off-by-one in undocumented Python found 14 of 15 subtle C# bugs once the rules were in the README.
+
+## 2026-12-09 (later): Take the rules away, and recall drops to 0.60
+
+Invoicing taught me that "subtle" bugs aren't subtle when the README spells out the rules, so spec 012 built a sample with no rules written down at all: a C# meeting-room booking service. Each of its seven subtle bugs breaks a rule the code only implies. `Booking.Overlaps` is half-open and a test allows back-to-back bookings, but room search uses `<=`. A constant is called `FreeNoticeHours = 48`, but the check reads `.Hours`, which is never more than 23. Parameters are named `fromUtc` and `toUtc`, and the reminder job passes them local time. I made one rule for fairness: a bug only goes in if something in the repo shows what the code should do, and the answer key says where.
+
+I also gave the decoys a job: each one uses the same pattern as a bug where it's right. There's a `<=` on whole days for building closures, `.Hours` on a time of day for the door screen's "Good morning", and local time on the screen outside the room. Pattern-matching should fall into them; reading for intent shouldn't.
+
+**The number I wanted:** recall 0.60, with subtle bugs at 0.57 against invoicing's 0.93. Haiku always found the bugs with a loud local signal: `.Hours` beside a 48, `Utc` in a parameter name, `OrderByDescending` in the method below one that ranks ascending. It mostly missed the ones that need a comparison across files: search against `Booking.Overlaps`, the series loop against `Series.Includes`, `ChangeAttendees` against `Book`'s capacity check. It didn't fall for a single decoy. And one of my "textbook" controls, rethrowing an exception without the original inside it, was missed in all three runs. I'm leaving its label alone. I judged it before the runs, and moving labels afterwards is how benchmarks get flattering.
+
+**Every planted bug now has a proof.** After 007's two non-bugs, each C# sample gets a test project beside it, out of the agent's sight, with one test per planted bug that asserts the wrong behaviour. Fix a bug by accident and its proof fails. Writing them turned up one more embarrassment: 007's check of the SQL injection had passed for the wrong reason. My payload left `'1'='1%'` at the end, which is false, and the rows only came back because `LIKE '%'` matched everything. The bug was real; the proof wasn't. Now it is.
+
+**The privacy guard tripped again,** this time on the model's own example. Explaining the path-traversal bug, it wrote "a rooted path such as '/etc/x' or 'C:/x'", and the recorder refused to save anything that looks like a Windows path. I narrowed the rule to drive paths with at least two segments, which real local paths always have, rebuilt the refused recording from the run's log, and replay matched the live run field for field.
+
+**Blog angle:** "what a model can't see from one screen". The implied bugs it found every time sat within a few lines of their evidence. The ones it missed needed two files open at once. That's a concrete, testable claim about where an LLM reviewer runs out, and a good reason to try Sonnet next.
+
+**Blog angle:** "prove your planted bugs". A benchmark is only as honest as its answer key. Mine had two bugs that weren't bugs and one proof that passed by accident before I made every bug prove itself.
