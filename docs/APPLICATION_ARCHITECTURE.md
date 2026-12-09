@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), and feedback on by default (013). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), and the public-repo setup (011). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -56,13 +56,17 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 
 ## Configuration
 - No API key: the SDK uses the local Claude Code login. A set `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` stops a scan unless `--allow-api-key`.
-- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--checker-feedback/--no-checker-feedback` (on; 008, default since 013, read from `ScanSettings`), `--out runs`, `--json`.
+- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--checker-feedback/--no-checker-feedback` (on; 008, default since 013), `--out runs`, `--json`. Every scan default is read from `ScanSettings` (`cli.DEFAULTS`), and `--model`'s from `options.DEFAULT_MODEL_ALIAS`, so the CLI can't drift from them (013, 011).
 
 ## Build and CI (built, 001)
 - uv project, `src/` layout, built with `uv_build`; `uv.lock` committed. Python 3.13 managed by uv.
 - `auditor` console script → `auditor.cli:app`; `python -m auditor` also works.
 - Checks: ruff (lint and format), pyright strict, pytest with warnings as errors. GitHub Actions runs all four on pushes to `main` and on PRs, with read-only permissions and SHA-pinned actions. It installs the .NET 10 SDK (`actions/setup-dotnet`) for the C# sample's test (007).
 - `.githooks/pre-commit` runs gitleaks on staged changes and fails closed.
+- **Public repo (011, ADR-016).**
+  - MIT `LICENSE`, declared in `pyproject.toml` (`license`, `license-files`, `[project.urls]`), so the sdist and the wheel carry it.
+  - `tests/test_public_ready.py` scans every tracked text file (`git ls-files`). It fails on an email address that isn't example data or the GitHub noreply address, a home-directory path naming a real-looking user, a tracked `runs/` or `.env` file, or a file over 1 MiB.
+  - GitHub: secret scanning with push protection, and Dependabot alerts. `main` is protected against force-push and deletion only.
 
 ## Repo tools (built, 002)
 - `RepoRoot(path)` resolves the root once. `resolve(relative)` is the only way a tool turns a requested path into a real one. It rejects:

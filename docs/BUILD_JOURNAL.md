@@ -233,3 +233,15 @@ Two small design choices were worth the time. The internal functions (`AuditTool
 I also slipped undoing that break: `git checkout` on the file threw away my real change along with the break. The empty diff gave it away before anything was committed.
 
 **Blog angle:** "break it on purpose, then count". A deliberate break that fails one test isn't proof the tests guard a behaviour; it can mean the behaviour lives in two places and you're only testing one of them.
+
+## 2026-12-09 (night): getting ready to go public
+
+Spec 011 gets the repo ready to be seen. It's not public yet: the switch waits for me to say "go" after I've read the PR. The prep was mostly a check that nothing in 110 commits would embarrass me. gitleaks found no secrets. The only email addresses anywhere in the history are `example.com` ones in the sample data and my GitHub noreply address. Every home-directory path is a placeholder the tests use on purpose (`C:\Users\x`, `someone`). Committing with the noreply address and gitignoring `runs/` from day one paid off here: there was nothing to rewrite.
+
+An audit only covers today, so there's now a test for tomorrow. `test_public_ready.py` reads every tracked file and fails on a real-looking email address, a home path, a `runs/` file or anything over 1 MiB, which are the things gitleaks doesn't look for. **Its first run failed on itself.** The planted examples in its own test cases were real-looking addresses and paths, and the regex source `/Users/|/home/` matched its own pattern. The fixes were to build the planted values at run time (`"js" + "mith"`) and to leave `|` out of a user name. A tripwire has to be able to stand on its own wire. Its first real catch came an hour later, in my own report for this spec: I'd quoted GitHub's generic committer address and written a placeholder home path. I reworded both rather than loosen the test.
+
+The other change finished 013's catch: every CLI default now comes from `ScanSettings`. The spec's planned deliberate break was backwards. It said to change `ScanSettings` and expect a test to fail, but with one source of truth that change carries through and nothing fails, which is the whole point. The right break is to put a hard-coded value back in the CLI.
+
+The README is now a front page for someone arriving from ianpotts.dev: the "model writes, dumb check reads" idea, a small diagram, the 008 results with feedback, and links to every spec, report and decision. The process is half of what's worth showing.
+
+**Blog angle:** "audit before you publish". What going public actually takes for a project built in the open with an AI: what's in 110 commits, what a test can keep out from now on, and why a noreply address and a gitignored `runs/` on day one meant nothing needed rewriting.

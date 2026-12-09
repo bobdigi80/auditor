@@ -3,6 +3,8 @@ name = "auditor"
 version = "0.1.0"
 description = "An AI agent that audits a code repository and reports findings checked against the code."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Ian Potts", email = "5314851+bobdigi80@users.noreply.github.com" }
 ]
@@ -11,6 +13,10 @@ dependencies = [
     "claude-agent-sdk>=0.2.189",
     "typer",
 ]
+
+[project.urls]
+Repository = "https://github.com/bobdigi80/auditor"
+Homepage = "https://ianpotts.dev"
 
 [project.scripts]
 auditor = "auditor.cli:app"

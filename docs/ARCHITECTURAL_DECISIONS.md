@@ -171,3 +171,21 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - Defaults on the data models (`RecordingMeta`, `ScanResult`, `EvalResult`) stay `False`, because they describe files written before 008.
   - Scan and eval output always name the mode, on or off.
 - Consequences: a plain `auditor eval` replays the Haiku feedback recordings, so its numbers differ from older `eval.md` files. Every future baseline is a feedback run. A change to the feedback reply or the tool description makes the default recordings stale, as a prompt change always has.
+
+## ADR-016: MIT licence, a public repo, and a test that keeps it public-ready
+- Date: 2026-12-09
+- Status: Accepted.
+- Context: The repo becomes public as a portfolio piece (spec 011). Git history is permanent once public, and forks and caches keep it. gitleaks guards secrets on every commit, but nothing guarded personal data (email addresses, home-directory paths) or run output.
+- Options considered:
+  - licence: MIT, Apache-2.0, or none;
+  - checking: a one-off audit, or a lasting test;
+  - branch protection: none, force-push and deletion only, or required PRs and checks.
+- Decision:
+  - MIT, `Copyright (c) 2026 Ian Potts`, declared in `pyproject.toml` (PEP 639 `license` and `license-files`), so the built packages carry it.
+  - `tests/test_public_ready.py` runs over every tracked file. It allows no email address except example domains and the project's GitHub noreply address, no home-directory path except placeholder names, no `runs/` or `.env` file, and nothing over 1 MiB. Its own planted values are built at run time, so it passes its own scan.
+  - The process docs (CLAUDE.md, specs, reports, journal, handoff) stay public as they are. They're part of what the project shows, and the local paths in them name no user.
+  - Visibility and repo settings change only on Ian's explicit go-ahead, each read back with `gh api`:
+    - secret scanning and push protection;
+    - Dependabot alerts;
+    - `main` protected against force-push and deletion only. Handoff-only commits still go straight to `main`.
+- Consequences: a hand-pasted email address or home path fails CI. The README is the public front page, and its results are copied from a dated comparison (`docs/results/008-comparison.md`), not live figures.

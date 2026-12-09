@@ -1,22 +1,37 @@
 # Handoff
-Updated: 2026-12-09 (late)
+Updated: 2026-12-09 (night)
 
 ## Just completed
-- **Spec 013 built and merged: checker feedback on by default** (PR #10, CI green). Report: `reports/013-feedback-default-report.md`. ADR-015.
-  - `ScanSettings.checker_feedback` defaults to `True`; the CLI reads it (`FEEDBACK_DEFAULT`). `--no-checker-feedback` turns it off; `--checker-feedback` still parses.
-  - `AuditTools`, `agent_hash` and `recordings_for` take `checker_feedback` as a required keyword. `RecordingMeta`, `ScanResult` and `EvalResult` keep a `False` default (old files).
-  - Scan and eval output always name the mode. A plain `auditor eval` replays the 9 Haiku `-fb` recordings.
-  - No live runs, no re-recording, no snapshot diff. **Checks:** 497 pass, 5 skipped (symlink tests: no symlink privilege on this machine; CI runs them).
-  - The deliberate break first failed only 1 test, because the CLI had its own literal default; fixed (deviation 1), now 5 fail.
-- Earlier today: 008 merged (PR #9) with all decisions recorded; 012 and 007 merged.
+- **Spec 011 built: make public** (branch `spec/011-make-public`, PR open, not merged). Report: `reports/011-make-public-report.md`. ADR-016.
+  - MIT `LICENSE` (Ian Potts), declared in `pyproject.toml` with project URLs. Checked in the sdist and the wheel.
+  - The README is a front page: pitch, how it works, results so far (008, feedback rows), API-key authentication, run steps, samples, how it's built, licence.
+  - Every CLI default reads from `ScanSettings` / `DEFAULT_MODEL_ALIAS` (`cli.DEFAULTS`).
+  - `tests/test_public_ready.py` guards every tracked file against real email addresses, home paths, `runs/` and `.env` files, and files over 1 MiB.
+  - A full-history audit on `d97d8a5` was clean (in the report). **Checks:** 524 pass, 5 skipped (symlink tests: no privilege here; CI runs them).
+  - **Not done yet:** the visibility flip and the GitHub settings. They wait for Ian's "go".
+- Earlier today: 013 merged (PR #10), with its decisions recorded; 008, 012 and 007 merged.
 
 ## Decisions (2026-12-09)
-- **013:** approved with Q1 (always name the mode) and Q2 (required keywords) as recommended.
-- **Order and scope of what follows:** 013 first, then **011 = make public** (MIT licence, README, full-history secret and personal-data scan, tidy local paths in CLAUDE.md/HANDOFF; the visibility flip only on Ian's explicit go-ahead), then **014 = write-up** (a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, drafted on a branch and PR in the portfolio repo).
-- **013 decisions (all accepted):** deviations 1–3; the other CLI defaults read from `ScanSettings` as part of 011's tidy-up; 011 next.
+- **011:** approved with Q1–Q5 as recommended:
+  - Ian Potts as the licence holder;
+  - local paths left as they are;
+  - the public-readiness test added;
+  - Ian says "go", then I run the settings;
+  - branch protection blocks force-push and deletion only.
+- **Order:** 011, then **014 = write-up** (a case study plus 3–4 posts, modelled on the JobFit series in `C:\src\portfolio\_posts`, on a branch and PR in the portfolio repo; needs Ian's go-ahead to touch that repo).
+- **Awaiting:** 011's decisions (deviations 1–3; the README results table; "go"; 014 next).
 
 ## Next step
-- **Draft spec 011 (make public).** Things already known: there's no `LICENSE` file; all 106+ commits use the GitHub noreply address; `runs/` and `.env` are gitignored; `reference/` holds only a `.gitkeep`. Include a full-history gitleaks run and a grep for personal data and local paths. Making the repo public is an "Ask me before" item: the spec prepares, Ian says go.
+- Ian reviews and merges the 011 PR. Record the decisions in the report on `main`.
+- **On "go" (and only then),** run in order, reading each back with `gh api repos/bobdigi80/auditor...`, and record the results in the 011 report and here:
+  1. `gh repo edit --visibility public --accept-visibility-change-consequences`
+  2. secret scanning and push protection on (`security_and_analysis`)
+  3. Dependabot alerts on (`PUT repos/.../vulnerability-alerts`)
+  4. branch protection on `main`: `allow_force_pushes=false`, `allow_deletions=false`, no required reviews or checks
+  5. wiki and projects off; description from `pyproject.toml`; topics; homepage `https://ianpotts.dev`
+
+  Stop and report on any failure.
+- Then draft spec 014.
 
 ## Gotchas discovered
 - **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).
