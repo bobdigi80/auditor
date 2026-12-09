@@ -139,7 +139,8 @@ def test_live_json_output(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
     result = evaluate(monkeypatch, tmp_path, "--live", "--runs", "1", "--json", fake=agent())
 
     assert result.exit_code == 0
-    assert EvalResult.model_validate_json(result.stdout).samples[0].sample == "loans"
+    samples = EvalResult.model_validate_json(result.stdout).samples
+    assert [s.sample for s in samples] == ["invoicing", "loans"]  # every sample by default
 
 
 def test_an_sdk_error_exits_1(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -242,14 +243,14 @@ def test_an_unknown_sample_exits_1(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     result = evaluate(monkeypatch, tmp_path, "nope")
 
     assert result.exit_code == 1
-    assert "There's no sample called 'nope'. Samples: loans." in result.stderr
+    assert "There's no sample called 'nope'. Samples: invoicing, loans." in result.stderr
 
 
 # The runner directly -----------------------------------------------------------------------------
 
 
 def test_available_samples(tmp_path: Path) -> None:
-    assert available_samples(SAMPLES) == ["loans"]
+    assert available_samples(SAMPLES) == ["invoicing", "loans"]
     assert available_samples(tmp_path / "missing") == []
 
 
