@@ -1,5 +1,5 @@
 # 011: Make public
-Status: Draft
+Status: Approved (2026-12-09). Q1–Q5: recommendations accepted (Ian Potts as licence holder; local paths left; public-ready test added; Ian says "go" and I run the settings; branch protection blocks force-push and deletion only).
 
 ## Goal
 Make the repo ready to be public, then make it public on Ian's explicit go-ahead: an MIT licence, a README that works as a front page for someone arriving from ianpotts.dev, a recorded full-history check for secrets and personal data, a test that keeps it public-ready, and the GitHub settings a public repo should have. The write-up is spec 014.
