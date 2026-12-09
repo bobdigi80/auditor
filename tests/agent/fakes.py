@@ -30,6 +30,11 @@ LOANS_KEY = load_answer_key(LOANS.key)
 
 # What the SDK says when a call's input fails the tool's schema (spec 005 report, deviation).
 REJECTED = "Input validation error: 'evidence' is a required property"
+# What it says when the input isn't even valid JSON (spec 007's live run 3, shortened).
+UNPARSED = (
+    "<tool_use_error>InputValidationError: mcp__auditor__report_findings was called with input "
+    'that could not be parsed as JSON.\nYou sent (first 200 of 9141 bytes): {"findings": ['
+)
 
 USAGE = {
     "input_tokens": 1_200,
@@ -47,6 +52,8 @@ class Call:
     args: dict[str, Any] = field(default_factory=dict[str, Any])
     rejected: bool = False
     """The SDK refuses the input before the handler runs."""
+    rejection: str = REJECTED
+    """What the SDK says when it refuses it."""
 
 
 def result_message(
@@ -93,7 +100,7 @@ class FakeQuery:
             block = ToolUseBlock(id=use_id, name=qualified(call.name), input=call.args)
             yield AssistantMessage(content=[block], model="fake")
             if call.rejected:
-                content: list[dict[str, Any]] = [{"type": "text", "text": REJECTED}]
+                content: list[dict[str, Any]] = [{"type": "text", "text": call.rejection}]
                 is_error: bool | None = True
             else:
                 output = await tools.handlers[call.name](call.args)

@@ -4,6 +4,7 @@ import pytest
 
 from auditor.evals.answer_key import (
     AnswerKeyError,
+    Difficulty,
     load_answer_key,
     sample_paths,
 )
@@ -148,6 +149,18 @@ def test_decoys_are_optional(tmp_path: Path) -> None:
         pytest.param(
             HEADER + BUG + "also = [{ lines = [30, 31] }]\n", "anchor", id="also without anchor"
         ),
+        pytest.param(HEADER + BUG + 'difficulty = "hard"\n', "difficulty", id="unknown difficulty"),
+        pytest.param(
+            HEADER + BUG + 'difficulty = "Subtle"\n', "difficulty", id="wrong-case difficulty"
+        ),
+        pytest.param(
+            HEADER
+            + BUG
+            + 'difficulty = "subtle"\n'
+            + BUG.replace("B01", "B02").replace("[10, 12]", "[40, 40]"),
+            "missing on B02",
+            id="difficulty on some bugs only",
+        ),
     ],
 )
 def test_invalid_keys_are_rejected(tmp_path: Path, text: str, expected: str) -> None:
@@ -161,6 +174,22 @@ def test_a_bug_may_have_also_locations(tmp_path: Path) -> None:
 
     assert [place.lines for place in bug.locations] == [(10, 12), (30, 31)]
     assert bug.also[0].anchor == "return total"
+
+
+def test_difficulty_is_optional(tmp_path: Path) -> None:
+    key = load_answer_key(_write(tmp_path, HEADER + BUG))
+
+    assert key.bugs[0].difficulty is None
+    assert key.difficulties == ()
+
+
+def test_a_key_may_mark_every_bug_with_a_difficulty(tmp_path: Path) -> None:
+    second = BUG.replace("B01", "B02").replace("[10, 12]", "[40, 40]")
+    text = HEADER + BUG + 'difficulty = "subtle"\n' + second + 'difficulty = "textbook"\n'
+    key = load_answer_key(_write(tmp_path, text))
+
+    assert [bug.difficulty for bug in key.bugs] == [Difficulty.SUBTLE, Difficulty.TEXTBOOK]
+    assert key.difficulties == (Difficulty.TEXTBOOK, Difficulty.SUBTLE)  # enum order
 
 
 def test_entries_without_also_have_one_location(tmp_path: Path) -> None:

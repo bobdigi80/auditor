@@ -32,7 +32,7 @@ from auditor.evals.recordings import (
 from auditor.findings import ScanStatus
 from auditor.tools import RepoRoot
 
-from .agent.fakes import LOANS, Call, FakeQuery, loans_finding, result_message
+from .agent.fakes import LOANS, UNPARSED, Call, FakeQuery, loans_finding, result_message
 
 pytestmark = pytest.mark.anyio
 
@@ -121,6 +121,8 @@ async def test_the_scrub_drops_everything_replay_doesnt_need() -> None:
         "Found it in C:\\src\\auditor\\samples",
         "see c:/users/someone/file.py",
         "on \\\\server\\share\\repo",
+        "admin share \\\\fileserver\\c$\\data",
+        "by address \\\\192.168.1.5\\builds",
         f"the root is {ROOT.path.as_posix()}",
         f"home is {Path.home()}",
     ],
@@ -131,6 +133,24 @@ async def test_a_recording_with_a_local_path_is_refused(text: str) -> None:
 
     with pytest.raises(RecordingError, match="local path"):
         record([leaky, *messages])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Spec 007's live run, word for word: the SDK echoing a malformed report whose C#
+        # evidence was JSON-escaped. A double backslash before a quote isn't a UNC path.
+        '"evidence":"$\\\\"SELECT {Columns} FROM custo\nCommon causes: unescaped backslashes '
+        "in file paths (use / or \\\\\\\\), unescaped control characters",
+        'var lines = text.Split("\\\\n\\\\t");',
+        'var pattern = @"\\\\d+";',
+    ],
+)
+async def test_escaped_backslashes_in_code_are_not_a_local_path(text: str) -> None:
+    messages = (await live_run()).messages
+    quoted = AssistantMessage(content=[TextBlock(text=text)], model="m")
+
+    assert record([quoted, *messages]).events[0].kind == "text"
 
 
 async def test_urls_are_not_mistaken_for_paths() -> None:
@@ -163,6 +183,21 @@ async def test_replay_reproduces_the_run() -> None:
     )
     assert b.duration_s == a.duration_s == 4.0
     assert (len(b.check.kept), len(b.check.dropped), b.report_rejections) == (1, 1, 1)
+
+
+async def test_replay_skips_a_call_the_sdk_could_not_parse() -> None:
+    """Spec 007's live run 3: the handler never saw this call, so replay mustn't run it."""
+    unparsed = Call(
+        "report_findings",
+        {"__unparsedToolInput": {"raw": '{"findings": [{"file": "x", ', "len": 9141}},
+        rejected=True,
+        rejection=UNPARSED,
+    )
+    live = await live_run([unparsed, CALLS[-1]])
+    replayed = await run_scan(ROOT, SETTINGS, query=replay_query(record(live.messages)))
+
+    assert live.result.report_rejections == replayed.result.report_rejections == 1
+    assert replayed.result.check == live.result.check
 
 
 async def test_replay_of_a_capped_run() -> None:

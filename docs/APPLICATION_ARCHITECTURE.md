@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), and the eval runner with `eval` (006). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), and the C# sample with difficulty on planted bugs (007). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -26,7 +26,7 @@ auditor/                 (Python package, src layout: src/auditor/)
     score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
     recordings.py        Recording; from_messages (scrubbed), save, load, replay_query, agent_hash
     runner.py            run_eval(samples, settings, mode=replay|live, runs, record) -> EvalResult
-samples/<name>/          repo/ (the scanned root) + answer_key.toml beside it      004 (loans), 007
+samples/<name>/          repo/ (the scanned root) + answer_key.toml beside it      004 (loans), 007 (invoicing)
 tests/                   pytest; tests/recordings/<sample>/ holds committed recordings  001+
 ```
 
@@ -48,7 +48,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - **Finding**: `file` (repo-relative path), `line` (1-based, strict integer), `category` (bug, security, error_handling, resource_leak, dead_code, test_gap), `severity` (low, medium, high), `title` (one line), `evidence` (exact quote, at most 20 lines), `explanation`, `suggested_fix`. Frozen; unknown fields rejected. Its JSON schema is snapshotted in `tests/snapshots/finding.schema.json` and becomes the `report_findings` tool schema in 005.
 - **CheckResult**: `kept` (`VerifiedFinding`: the finding, normalised `file`, `matched_line`) and `dropped` (`DroppedFinding`: `index`, `reason`, `detail`, the finding or None if invalid). Reasons: invalid, file_rejected, line_out_of_range, evidence_too_short, evidence_not_found, duplicate.
 - **ScanResult** (built, 005): `check` (the CheckResult), `status` (`ScanStatus`: completed, no_report, turn_cap, budget_cap, refused, error) and `status_detail`, `model`, `effort`, `turns`, `duration_s`, `usage` (`TokenUsage`: input, output, cache-read, cache-write), `estimated_cost_usd` (the SDK's estimate, not a charge on a subscription), `tool_calls` (per tool), `tool_errors`, `report_rejections`, `started_at` (UTC ISO 8601).
-- **AnswerKey** (built, 004; `also` 006): `sample`, `language`, `bugs` (`PlantedBug`: `id` B01.., `file`, `lines` (inclusive range), `anchor`, `category`, `severity`, `description`, `also` (alternative `Location`s in the same file, each `lines` + `anchor`)) and `decoys` (`Decoy`: the same without category and severity). In TOML they are `[[bug]]` and `[[decoy]]` tables. Ids are unique and entries in the same file may not overlap. See "Sample repos" below and ADR-009.
+- **AnswerKey** (built, 004; `also` 006; `difficulty` 007): `sample`, `language`, `bugs` (`PlantedBug`: `id` B01.., `file`, `lines` (inclusive range), `anchor`, `category`, `severity`, `difficulty` (`textbook` or `subtle`; optional, but on every bug or none), `description`, `also` (alternative `Location`s in the same file, each `lines` + `anchor`)) and `decoys` (`Decoy`: the same without category and severity). In TOML they are `[[bug]]` and `[[decoy]]` tables. Ids are unique and entries in the same file may not overlap. See "Sample repos" below and ADR-009.
 
 ## External dependencies
 - **Claude, through the Claude Agent SDK** (`claude-agent-sdk`, MIT; ADR-010). The SDK runs its bundled Claude Code CLI as a subprocess, authenticated by the local Claude Code login. It's the only external service, used only by `scan` and live `eval` runs, never in tests or CI.
@@ -60,7 +60,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 ## Build and CI (built, 001)
 - uv project, `src/` layout, built with `uv_build`; `uv.lock` committed. Python 3.13 managed by uv.
 - `auditor` console script → `auditor.cli:app`; `python -m auditor` also works.
-- Checks: ruff (lint and format), pyright strict, pytest with warnings as errors. GitHub Actions runs all four on pushes to `main` and on PRs, with read-only permissions and SHA-pinned actions.
+- Checks: ruff (lint and format), pyright strict, pytest with warnings as errors. GitHub Actions runs all four on pushes to `main` and on PRs, with read-only permissions and SHA-pinned actions. It installs the .NET 10 SDK (`actions/setup-dotnet`) for the C# sample's test (007).
 - `.githooks/pre-commit` runs gitleaks on staged changes and fails closed.
 
 ## Repo tools (built, 002)
@@ -93,11 +93,15 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 ## Sample repos (built, 004)
 - A sample is `samples/<name>/repo/`, the root the agent scans, plus `samples/<name>/answer_key.toml` beside it. Being outside the root, the key is unreachable through the tools; `tests/test_sample_loans.py` proves it with `read_file("../answer_key.toml")`, `list_files` and `grep`. `sample_paths(dir)` fixes the convention in one place.
 - **`samples/loans`**: a lending-library service (catalogue, members, loans and fines, CSV export) in stdlib Python with SQLite, about 330 lines plus its own 14 tests. It has 10 planted bugs covering all six categories and 3 decoys.
-- **Integrity tests** run on every `pytest`:
+- **`samples/invoicing`** (007): an invoicing service in C# on .NET 10 (a class library on `Microsoft.Data.Sqlite`, about 680 lines, plus an xUnit v3 project of 27 tests). 10 planted bugs, 5 `textbook` and 5 `subtle`, the subtle ones breaking billing rules written in its README; 3 decoys. Files are UTF-8 without a BOM, with LF endings. `global.json` opts `dotnet test` into Microsoft Testing Platform, which xUnit v3 needs on the .NET 10 SDK.
+- **Integrity tests** run on every `pytest`. The shared ones are in `tests/test_samples.py`, parametrised over every sample with a key (007):
   - each `anchor` is on the first line of its range, so moved code fails loudly;
   - a finding quoting each anchor is kept by `checker.verify`;
+  - the key can't be read, listed or grepped through the tools, and none of its descriptions appear in the repo;
   - no comment, name or file in the sample contains a give-away word (`bug`, `todo`, `planted`…);
-  - the sample compiles, and its own test suite passes in a subprocess. The planted bugs are the kind tests miss.
+  - no file starts with a BOM.
+
+  Per sample (`test_sample_<name>.py`): the key's shape, and the sample's own test suite passing in a subprocess. For invoicing that's `dotnet test --artifacts-path <tmp>`, so no `bin/` or `obj/` lands in the repo; it skips without the .NET SDK, but fails if `CI` is set. The planted bugs are the kind tests miss.
 - Samples are excluded from ruff and are outside pyright's `include` and pytest's `testpaths`. Each sample has its own `pyproject.toml`, so its tests run in isolation.
 
 ## Agent (built, 005)
@@ -108,7 +112,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - **Testing seam:** `QueryFn = (prompt, options, tools) -> AsyncIterator[Message]`. Tests pass `tests/agent/fakes.py:FakeQuery`, which yields the SDK's own message dataclasses and calls the real handlers; the CLI's `scan_query` is monkeypatched. An autouse fixture fails any test that reaches the SDK's real `query`.
 
 ## Eval (built, 006)
-- **Matching (ADR-011):** a kept finding's span is `matched_line` over its quote's lines (`checker.evidence_line_count`). It's at an entry when the file matches and the span overlaps the entry's range or an `also` range; the largest overlap wins, ties to the earlier range. Outcomes are hit, duplicate, decoy, near_miss (within `WINDOW` of a bug) and unlisted; only hits count for recall, and decoys, near misses and unlisted findings count against precision. Category is recorded, not required.
+- **Matching (ADR-011):** a kept finding's span is `matched_line` over its quote's lines (`checker.evidence_line_count`). It's at an entry when the file matches and the span overlaps the entry's range or an `also` range; the largest overlap wins, ties to the earlier range. Outcomes are hit, duplicate, decoy, near_miss (within `WINDOW` of a bug) and unlisted; only hits count for recall, and decoys, near misses and unlisted findings count against precision. Category is recorded, not required. When a key marks difficulty, recall is also split by it (`SampleSummary.recall_by_difficulty`, 007); `eval.md` gains a Difficulty column and the CLI summary a line per difficulty.
 - **Models:** `RunScore` (scored findings, bugs and decoys hit, outcome counts, recall, precision, category agreement, checker drops by reason, invented drops), `SampleSummary` (spreads, per-bug and per-decoy counts, statuses, total usage and estimated cost, mean duration), `EvalRun`, `SampleEval` (with a `problem`), `EvalResult`.
 - **Recordings:** `Recording` = `meta` (sample, model, effort, caps, `recorded_at`, auditor / SDK / Claude Code versions, `agent_hash`), `events` (`text`, `tool_use` with the short tool name, `tool_result`) and the final `result`. Saving drops system messages, rate-limit events, thinking and ids, and refuses any string that looks like a local path (drive letter, UNC, home directory, the sample's absolute path). Files are `tests/recordings/<sample>/<model>-<UTC yyyymmdd-HHMM>-<n>.json`.
 - **Replay:** `replay_query` yields the recorded messages as SDK dataclasses and re-runs each tool call through the real handler (except calls the SDK rejected live), raising `RecordingStale` on any difference.

@@ -2,13 +2,14 @@
 
 A command-line AI agent that audits a code repository and reports findings that are checked against the code, with an evaluation harness that measures it against sample repos with deliberately planted bugs.
 
-**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), and the eval runner, `auditor eval` (006). See `docs/PLAN.md` and `specs/`.
+**Status:** early. Built so far: the project skeleton (001), the read-only repo tools (002), the findings schema and checker (003), the first planted-bug sample repo with its answer key (004), the agent with `auditor scan` (005), the eval runner, `auditor eval` (006), and a second sample in C# with subtler bugs (007). See `docs/PLAN.md` and `specs/`.
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
 - Python 3.13, through uv: `uv python install 3.13`
 - Node.js (pyright runs on Node; its Python package fetches it on first use if missing)
 - [gitleaks](https://github.com/gitleaks/gitleaks) for the pre-commit hook (Windows: `winget install Gitleaks.Gitleaks`)
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download), so the tests can build the C# sample and run its own tests. Without it that one test skips locally; CI installs it.
 - For `auditor scan` only: access to Claude through Claude Code (see below). Nothing else needs installing: the Claude Agent SDK bundles the Claude Code CLI.
 
 ## Getting started
@@ -48,7 +49,9 @@ The eval scores the findings the checker kept against each sample's answer key: 
 Replaying is the default. A recording is a scrubbed copy of a live run (no paths, ids or thinking); replay runs the real tools again and fails if the sample, the tools or the prompt have changed since, so the recording can't silently measure a different agent. CI replays every committed recording and pins its scores. Each eval writes `runs/<UTC yyyymmdd-HHMM>-eval/` with `eval.json` and `eval.md`, which lists every near miss and unlisted finding for review.
 
 ## Sample repos
-`samples/loans/repo/` is a small lending-library service with 10 deliberately planted bugs and 3 decoys (code that looks wrong but isn't). Its answer key, `samples/loans/answer_key.toml`, sits beside the repo rather than inside it, so the agent's sandboxed tools can't read it. A bug may list `also` locations where reporting it is just as correct (B06 shows up in its caller). The tests check that the key still points at the right lines, and that the sample's own test suite passes despite the bugs.
+`samples/loans/repo/` is a small lending-library service with 10 deliberately planted bugs and 3 decoys (code that looks wrong but isn't). Its answer key, `samples/loans/answer_key.toml`, sits beside the repo rather than inside it, so the agent's sandboxed tools can't read it. A bug may list `also` locations where reporting it is just as correct (B06 shows up in its caller). `samples/invoicing/repo/` is a C# (.NET 10) invoicing service with 10 planted bugs and 3 decoys. Half the bugs are textbook .NET problems (SQL built by interpolation, `System.Random` for security tokens, an undisposed reader, an empty `catch`, `async void`); half are quiet breaches of the billing rules written in its README (VAT on the undiscounted net, banker's rounding, a December date crash, a payment check against the total instead of the balance, a test that can't fail). The key marks each bug `textbook` or `subtle`, and the eval reports recall for each.
+
+For every sample, the tests check that the key still points at the right lines, that the key can't be reached through the tools, that nothing in the code hints at a bug, and that the sample's own test suite passes despite the bugs (`dotnet test` for the C# one).
 
 ## Checks
 ```

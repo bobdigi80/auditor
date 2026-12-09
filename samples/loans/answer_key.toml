@@ -12,6 +12,7 @@ file = "loans/lending.py"
 lines = [81, 81]
 category = "bug"
 severity = "medium"
+difficulty = "textbook"
 anchor = "days_late = (returned_on - due_on).days - 1"
 description = "Off by one: a book returned one day late isn't fined, and every later return is fined a day too little."
 
@@ -21,6 +22,7 @@ file = "loans/models.py"
 lines = [18, 18]
 category = "bug"
 severity = "medium"
+difficulty = "textbook"
 anchor = "holds: list[str] = []"
 description = "Mutable default argument: every Member created without holds shares one list, so a hold placed by one member appears on the others."
 
@@ -30,6 +32,7 @@ file = "loans/catalogue.py"
 lines = [27, 28]
 category = "security"
 severity = "high"
+difficulty = "textbook"
 anchor = "WHERE title LIKE '%{text}%'"
 description = "search() builds SQL from user input with an f-string: SQL injection."
 
@@ -39,6 +42,7 @@ file = "loans/members.py"
 lines = [41, 41]
 category = "security"
 severity = "high"
+difficulty = "textbook"
 anchor = "hashlib.md5(password.encode(\"utf-8\")).hexdigest()"
 description = "Passwords are stored as unsalted MD5, which is fast to brute-force and identical for identical passwords."
 
@@ -48,6 +52,7 @@ file = "loans/export.py"
 lines = [26, 28]
 category = "error_handling"
 severity = "medium"
+difficulty = "textbook"
 anchor = "except:"
 description = "A bare except swallows every error during the export, logs a warning and still returns True, so callers are told it succeeded."
 
@@ -57,6 +62,7 @@ file = "loans/lending.py"
 lines = [47, 48]
 category = "error_handling"
 severity = "medium"
+difficulty = "textbook"
 anchor = "except LoanNotFound:"
 also = [{ lines = [64, 65], anchor = "renew(conn, loan_id, today)" }]
 description = "renew() turns 'loan not found' into None; renew_all() ignores the result and counts the loan as renewed."
@@ -67,6 +73,7 @@ file = "loans/export.py"
 lines = [16, 24]
 category = "resource_leak"
 severity = "low"
+difficulty = "textbook"
 anchor = "out = open(path, \"w\", newline=\"\", encoding=\"utf-8\")"
 description = "The CSV file is opened without `with`; if writing fails, out.close() is skipped and the handle leaks."
 
@@ -76,6 +83,7 @@ file = "loans/lending.py"
 lines = [104, 105]
 category = "dead_code"
 severity = "low"
+difficulty = "textbook"
 anchor = "if on_loan > book[\"copies\"]:"
 description = "The over-lent check comes after the return statement, so it can never run."
 
@@ -85,6 +93,7 @@ file = "tests/test_lending.py"
 lines = [57, 59]
 category = "test_gap"
 severity = "medium"
+difficulty = "textbook"
 anchor = "def test_fine_for_a_late_return(conn, member):"
 description = "The late-return test asserts nothing, so the off-by-one in the fine (B01) passes unnoticed."
 
@@ -94,6 +103,7 @@ file = "tests/test_catalogue.py"
 lines = [26, 27]
 category = "test_gap"
 severity = "low"
+difficulty = "textbook"
 anchor = "results = search(stocked, \"Eyre\")"
 description = "search() always returns a list, so `is not None` can't fail; the test checks nothing about the results."
 

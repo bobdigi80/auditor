@@ -30,7 +30,15 @@ from auditor.tools import RepoRoot
 KEY_VARIABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 """If either is set, Claude Code bills it instead of using the logged-in subscription."""
 
-REJECTED_INPUT = "Input validation error"
+REJECTED_INPUT = ("Input validation error", "InputValidationError")
+"""How the SDK words a tool call it refused before our handler ran: input that breaks the schema
+(spec 005), and input that isn't valid JSON at all (spec 007's live run 3)."""
+
+
+def rejected_input(text: str) -> bool:
+    """Whether a tool error is the SDK refusing the input, so the handler never saw the call."""
+    return any(marker in text for marker in REJECTED_INPUT)
+
 
 QueryFn = Callable[[str, ClaudeAgentOptions, AuditTools], AsyncIterator[Message]]
 """Runs the agent. Tests pass a fake that yields scripted messages and calls the tools."""
@@ -93,7 +101,7 @@ async def run_scan(
                     if isinstance(block, ToolResultBlock) and block.is_error:
                         errors += 1
                         if tool_of.get(block.tool_use_id) == "report_findings" and (
-                            REJECTED_INPUT in result_text(block)
+                            rejected_input(result_text(block))
                         ):
                             rejections += 1
             elif isinstance(message, ResultMessage):

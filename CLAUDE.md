@@ -77,5 +77,6 @@ uv add <pkg> / uv add --dev <pkg>   # add a dependency, only once a spec approve
 ```
 - uv was installed with winget. If `uv` isn't found in a shell opened before the install, open a new terminal (the shell tool here may need `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_*` on PATH).
 - `python` on this machine is the Windows Store stub. Always go through `uv run`.
+- The .NET 10 SDK is installed; pytest uses it to build `samples/invoicing` and run its tests (spec 007). Build it yourself with `dotnet test --artifacts-path <somewhere outside the repo>`, so no `bin/` or `obj/` lands in the scanned sample.
 
 <!-- Second pass, once stable: add a "Coding conventions" section with only the rules I actually care about. -->

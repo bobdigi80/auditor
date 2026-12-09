@@ -1,0 +1,2 @@
+# The C# sample must stay LF whatever core.autocrlf says: its test checks it (spec 007).
+samples/invoicing/** text eol=lf

@@ -121,13 +121,15 @@ def test_the_summary_and_report(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     lines = result.stdout.splitlines()
     assert lines[0] == "loans  2 runs (live, claude-haiku-5-5, medium)"
     assert lines[1] == "  recall     0.10  (0.10-0.10)    precision  0.50  (0.50-0.50)"
-    assert lines[2] == "  decoys hit 2     invented dropped 2    category agreement 1.00"
-    assert "est. cost $0.0246 (estimate; no charge on a subscription)" in lines[3]
-    assert lines[4].startswith("report: ") and lines[4].endswith("-eval/eval.md")
+    assert lines[2] == "    textbook 0.10  (0.10-0.10)    10 bugs"  # spec 007
+    assert lines[3] == "  decoys hit 2     invented dropped 2    category agreement 1.00"
+    assert "est. cost $0.0246 (estimate; no charge on a subscription)" in lines[4]
+    assert lines[5].startswith("report: ") and lines[5].endswith("-eval/eval.md")
 
     report = (eval_folder(tmp_path) / "eval.md").read_text(encoding="utf-8")
-    assert "| B01 | 2 of 2 |" in report
-    assert "| B02 | 0 of 2 |" in report
+    assert "| Bug | Difficulty | Found |" in report
+    assert "| B01 | textbook | 2 of 2 |" in report
+    assert "| B02 | textbook | 0 of 2 |" in report
     assert "| D01 | 2 of 2 |" in report
     assert f"- Run 1, decoy (D01): `{DECOY.file}:{DECOY.start}-{DECOY.start}`" in report
     assert not (tmp_path / "recordings").exists()  # no --record, nothing saved
@@ -137,7 +139,8 @@ def test_live_json_output(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
     result = evaluate(monkeypatch, tmp_path, "--live", "--runs", "1", "--json", fake=agent())
 
     assert result.exit_code == 0
-    assert EvalResult.model_validate_json(result.stdout).samples[0].sample == "loans"
+    samples = EvalResult.model_validate_json(result.stdout).samples
+    assert [s.sample for s in samples] == ["invoicing", "loans"]  # every sample by default
 
 
 def test_an_sdk_error_exits_1(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -240,14 +243,14 @@ def test_an_unknown_sample_exits_1(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     result = evaluate(monkeypatch, tmp_path, "nope")
 
     assert result.exit_code == 1
-    assert "There's no sample called 'nope'. Samples: loans." in result.stderr
+    assert "There's no sample called 'nope'. Samples: invoicing, loans." in result.stderr
 
 
 # The runner directly -----------------------------------------------------------------------------
 
 
 def test_available_samples(tmp_path: Path) -> None:
-    assert available_samples(SAMPLES) == ["loans"]
+    assert available_samples(SAMPLES) == ["invoicing", "loans"]
     assert available_samples(tmp_path / "missing") == []
 
 

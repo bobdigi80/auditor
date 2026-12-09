@@ -5,7 +5,8 @@ from collections.abc import Sequence
 import pytest
 
 from auditor.checker import check
-from auditor.evals.answer_key import AnswerKey
+from auditor.evals.answer_key import AnswerKey, Difficulty
+from auditor.evals.runner import EvalResult, SampleEval
 from auditor.evals.score import Outcome, RunScore, score_run, summarise
 from auditor.findings import (
     Category,
@@ -19,6 +20,7 @@ from auditor.findings import (
     TokenUsage,
     VerifiedFinding,
 )
+from auditor.reporting import eval_summary_lines, render_eval
 from auditor.tools import RepoRoot
 
 from .agent.fakes import LOANS, LOANS_KEY, loans_finding
@@ -282,6 +284,76 @@ def test_a_summary_over_runs() -> None:
     assert summary.estimated_cost_usd == pytest.approx(0.02)
     assert summary.mean_duration_s == 20.0
     assert summary.category_agreement == pytest.approx(2 / 3)
+
+
+def test_without_difficulty_there_is_no_split() -> None:
+    assert summarise(KEY, [(scan(), score(kept(10)))]).recall_by_difficulty == {}
+
+
+def test_recall_by_difficulty() -> None:
+    marked = KEY.model_copy(
+        update={
+            "bugs": tuple(
+                bug.model_copy(update={"difficulty": d})
+                for bug, d in zip(
+                    KEY.bugs,
+                    [Difficulty.SUBTLE, Difficulty.TEXTBOOK, Difficulty.TEXTBOOK],
+                    strict=True,
+                )
+            )
+        }
+    )
+    runs = [
+        (scan(), score(kept(10), kept(30))),  # B01 (subtle), B02 (textbook)
+        (scan(), score(kept(30), kept(5, file="app/other.py"))),  # B02, B03 (both textbook)
+    ]
+    groups = summarise(marked, runs).recall_by_difficulty
+
+    assert list(groups) == [Difficulty.TEXTBOOK, Difficulty.SUBTLE]
+    assert groups[Difficulty.TEXTBOOK].bugs == ("B02", "B03")
+    assert groups[Difficulty.TEXTBOOK].recall.mean == pytest.approx(0.75)  # 1/2 and 2/2
+    assert (groups[Difficulty.TEXTBOOK].recall.low, groups[Difficulty.TEXTBOOK].recall.high) == (
+        0.5,
+        1.0,
+    )
+    assert groups[Difficulty.SUBTLE].bugs == ("B01",)
+    assert groups[Difficulty.SUBTLE].recall.mean == pytest.approx(0.5)
+
+
+def _rendered(key: AnswerKey) -> tuple[list[str], str]:
+    summary = summarise(key, [(scan(), score(kept(10)))])
+    result = EvalResult(
+        mode="replay",
+        model="m",
+        effort="medium",
+        max_turns=40,
+        max_budget_usd=0.5,
+        started_at="2026-12-09T00:00:00+00:00",
+        samples=(SampleEval(sample="demo", summary=summary),),
+    )
+    return eval_summary_lines(result), render_eval(result)
+
+
+def test_an_unmarked_key_reports_as_before() -> None:
+    lines, report = _rendered(KEY)
+
+    assert not any("textbook" in line or "subtle" in line for line in lines)
+    assert "| Bug | Found |" in report
+    assert "| B01 | 1 of 1 |" in report
+
+
+def test_a_marked_key_reports_recall_by_difficulty() -> None:
+    marked = KEY.model_copy(
+        update={
+            "bugs": tuple(
+                bug.model_copy(update={"difficulty": Difficulty.SUBTLE}) for bug in KEY.bugs
+            )
+        }
+    )
+    lines, report = _rendered(marked)
+
+    assert "    subtle   0.33  (0.33-0.33)    3 bugs" in lines
+    assert "| B01 | subtle | 1 of 1 |" in report
 
 
 def test_a_summary_with_no_costs() -> None:

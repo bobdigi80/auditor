@@ -134,6 +134,10 @@ def eval_summary_lines(result: EvalResult) -> list[str]:
                 f"{result.effort})",
                 f"  recall     {_spread(summary.recall)}    "
                 f"precision  {_spread(summary.precision)}",
+                *(
+                    f"    {difficulty:<9}{_spread(group.recall)}    {len(group.bugs)} bugs"
+                    for difficulty, group in summary.recall_by_difficulty.items()
+                ),
                 f"  decoys hit {sum(summary.decoy_hits.values())}     "
                 f"invented dropped {summary.invented_dropped}    "
                 f"category agreement {_num(summary.category_agreement)}",
@@ -164,8 +168,21 @@ def render_eval(result: EvalResult) -> str:
         summary = sample.summary
         if summary is None:
             continue
-        lines += ["### Planted bugs: found in k of N runs", "", "| Bug | Found |", "|---|---|"]
-        lines += [f"| {bug} | {k} of {summary.runs} |" for bug, k in summary.bug_hits.items()]
+        lines += ["### Planted bugs: found in k of N runs", ""]
+        difficulty_of = {
+            bug: str(difficulty)
+            for difficulty, group in summary.recall_by_difficulty.items()
+            for bug in group.bugs
+        }
+        if difficulty_of:
+            lines += ["| Bug | Difficulty | Found |", "|---|---|---|"]
+            lines += [
+                f"| {bug} | {difficulty_of[bug]} | {k} of {summary.runs} |"
+                for bug, k in summary.bug_hits.items()
+            ]
+        else:
+            lines += ["| Bug | Found |", "|---|---|"]
+            lines += [f"| {bug} | {k} of {summary.runs} |" for bug, k in summary.bug_hits.items()]
         lines += ["", "| Decoy | Flagged |", "|---|---|"]
         lines += [f"| {d} | {k} of {summary.runs} |" for d, k in summary.decoy_hits.items()]
         lines += [
