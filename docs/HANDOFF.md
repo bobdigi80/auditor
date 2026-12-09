@@ -1,33 +1,16 @@
 # Handoff
-Updated: 2026-12-09 (late night)
+Updated: 2026-12-09 (after 014 merged)
 
 ## Just completed
-- **Spec 014 built: the write-up** (two PRs open, neither merged):
-  - **Portfolio** (`C:\src\portfolio`, branch `auditor-write-up`):
-    - `work/auditor.html` (the case study), listed second in "Selected work" and linked from `ai-workflows.html`;
-    - four drafts in `_drafts/`, "Building Auditor" Parts 1–4: read the first message, a fair test, the smaller model won, let the checker talk back;
-    - the portfolio's `handoff.md` has the publishing steps.
-  - **This repo** (branch `spec/014-write-up`): `reports/014-write-up-report.md`, with a **fact table** giving the source of every number in the page and posts, and a link check; README "Write-up" link; PLAN; journal.
-  - **Checks:** the portfolio's Jekyll build (Docker) passed 53 of 53 browser tests; HTML validation passed; external links return 200, except the case study's own URL until it's deployed.
-- **The repo is public** (011, earlier tonight), with all five settings read back. Before that, 013 made checker feedback the default.
+- **Spec 014 merged** (auditor #12, portfolio #25). The case study is **live** at https://ianpotts.dev/work/auditor.html and linked from the home page. Four "Building Auditor" drafts are in the portfolio's `_drafts/`, unpublished. Report with fact table: `reports/014-write-up-report.md`.
+- Earlier tonight: 011 (public repo, five settings read back) and 013 (checker feedback by default).
 
 ## Decisions (2026-12-09)
-- **014:** approved as drafted (posts in `_drafts/`; build order; Auditor second).
-- **Awaiting:** 014's decisions:
-  - deviations 1–3;
-  - publishing: one post per PR (recommended) or all at once, and when;
-  - the case-study tag: keep "AI & tooling";
-  - next for Auditor: "known extras" in answer keys (recommended).
+- **014:** all recommendations accepted: deviations 1–3; publish one post per PR when Ian says which and when; the tag stays "AI & tooling"; "known extras" next.
 
 ## Next step
-- Ian reviews both PRs: the portfolio one for the voice, and the fact table in the Auditor report. Ian merges them. Record the decisions in the 014 report on `main`.
-- **Publishing a post** (only when Ian says which and when), in the portfolio:
-  1. `git mv _drafts/<slug>.md _posts/YYYY-MM-DD-<slug>.md`;
-  2. add the URL to `sitemap.xml` and to `WRITING_PAGES` in `tests/e2e/helpers.js`;
-  3. turn "part N" into links to parts already live.
-
-  One post per PR, as with JobFit.
-- Then the next Auditor spec, probably "known extras" (PLAN backlog).
+- **Draft the "known extras" spec** (PLAN backlog): real problems found after a key was written (invoicing D03 and the others listed in PLAN) count neither for nor against precision, without editing the key to fit a run. It changes the scoring (ADR-011), so it needs a new ADR and will change pinned scores in `recordings.scores.json`.
+- **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`.
 
 ## Gotchas discovered
 - **Portfolio tests:** plain `npm test` fails one link test even on `main` (Writing pages only exist in the Jekyll build). For a full run: `npm run site:build`, then `npm run test:site` (Docker Desktop must be running). A stale `_site` fails "every page exists".

@@ -126,6 +126,12 @@ Sources are files in this repo unless noted. "Journal" is `docs/BUILD_JOURNAL.md
 - **Cross-part links** must be added as the parts go live (deviation 2). Otherwise readers get "part 2" without a link.
 
 ## Decisions needing approval
+**Answered 2026-12-09: all recommendations accepted.** Both PRs merged (portfolio #25, auditor #12); the case study is live at https://ianpotts.dev/work/auditor.html (200, linked from the home page).
+1. Deviations 1–3 are accepted.
+2. The posts are published one per PR, when Ian says which and when.
+3. The case-study tag stays "AI & tooling".
+4. Next for Auditor: "known extras" in answer keys.
+
 1. **Deviations 1–3.** **Recommend accepting them all.**
 2. **Publishing the posts.** Options:
    - (a) one post per PR, as with JobFit, on whatever schedule you choose;
