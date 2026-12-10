@@ -107,6 +107,11 @@ The model's title came out as plain text: `<strong>@team [click](https://evil.ex
 - **Cost:** each labelled run is real money. The demo is estimated under $0.10 in total (at most 3 Haiku runs on a 3-file folder), capped at $0.50 a run.
 
 ## Decisions needing approval
+**Answered 2026-12-10 (in part):**
+1. Deviations 1–7 are accepted.
+
+Decisions 2 (the demo's secret, label and run) and 3 (marker-based lookup) are still open.
+
 1. **Accept deviations 1–7?** **Recommend yes.**
 2. **Before the demo, after you merge this:**
    - (a) **add the `ANTHROPIC_API_KEY` repository secret** (Settings → Secrets and variables → Actions). I won't touch secrets;
