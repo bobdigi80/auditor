@@ -37,6 +37,7 @@ def test_the_key_has_three_textbook_and_seven_subtle_bugs_and_three_decoys() -> 
         Category.TEST_GAP: 1,
     }
     assert len(KEY.decoys) == 3
+    assert [e.id for e in KEY.extras] == ["E01", "E02", "E03", "E04"]  # spec 015
 
 
 def test_every_subtle_bug_cites_its_evidence_of_intent() -> None:

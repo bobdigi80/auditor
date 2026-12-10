@@ -46,8 +46,8 @@ def compare_markdown(results: Sequence[EvalResult]) -> str:
         "Estimated cost is the SDK's estimate; on a subscription it isn't a charge.",
         "",
         "| Configuration | Sample | Runs | Recall | Textbook | Subtle | Precision | Decoys "
-        "| Invented dropped | Fed back | Turns | Tokens in / out | Est. cost |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Extras | Invented dropped | Fed back | Turns | Tokens in / out | Est. cost |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for result in results:
         for sample in result.samples:
@@ -65,6 +65,17 @@ def compare_markdown(results: Sequence[EvalResult]) -> str:
         for bug in bugs:
             cells = [f"{s.bug_hits.get(bug, 0)} of {s.runs}" for _, s in present]
             lines.append(f"| {bug} | {difficulty.get(bug, '')} | " + " | ".join(cells) + " |")
+        extras = list(dict.fromkeys(e for _, s in present for e in s.extra_hits))
+        if extras:
+            lines += ["", f"### {name}: known extras found in k of N runs", ""]
+            lines.append("| Extra | " + " | ".join(label for label, _ in present) + " |")
+            lines.append("|---|" + "---|" * len(present))
+            for extra in extras:
+                cells = [
+                    f"{s.extra_hits[extra]} of {s.runs}" if extra in s.extra_hits else "-"
+                    for _, s in present
+                ]
+                lines.append(f"| {extra} | " + " | ".join(cells) + " |")
     lines.append("")
     return "\n".join(lines)
 
@@ -87,6 +98,7 @@ def _row(result: EvalResult, name: str, summary: SampleSummary, typed: Sequence[
         _mean(subtle.recall) if subtle else "-",
         _mean(summary.precision),
         str(sum(summary.decoy_hits.values())),
+        str(sum(summary.extra_hits.values())) if summary.extra_hits else "-",
         str(summary.invented_dropped),
         str(fed_back) if result.checker_feedback else "-",
         f"{turns:.1f}",

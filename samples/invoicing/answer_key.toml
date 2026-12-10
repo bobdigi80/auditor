@@ -124,9 +124,26 @@ lines = [49, 54]
 anchor = "public SqliteConnection OpenConnection()"
 description = "A factory: the connection is returned, not leaked, and the doc comment hands ownership to the caller. Callers dispose it with using (except ListOverdue, which is B03)."
 
-[[decoy]]
-id = "D03"
+# Known extras (spec 015, ADR-017): real defects nobody planted, found by the agent after this key
+# was written. A finding at one counts neither for nor against precision, and not towards recall.
+# Each has a proof (../proofs/ExtraProofs.cs) and `found_in` says where it came to light.
+
+[[extra]]
+id = "E01"
 file = "src/Invoicing/PaymentTerms.cs"
-lines = [27, 31]
-anchor = "catch (FormatException)"
-description = "A narrow catch for one expected failure, with a comment, implementing the README rule that unreadable terms codes mean net 30."
+lines = [24, 31]
+category = "error_handling"
+severity = "medium"
+anchor = "var days = int.Parse(trimmed.AsSpan(3), NumberStyles.None, CultureInfo.InvariantCulture);"
+description = "A NET code with more digits than an int holds (NET99999999999) throws OverflowException, which the FormatException catch misses, so issuing the invoice fails instead of using net 30 as the README says. Was decoy D03 until spec 015."
+found_in = "spec 007 report (decision 4); spec 008 runs: 5 unlisted at line 24 and 3 at decoy D03, from both models"
+
+[[extra]]
+id = "E02"
+file = "src/Invoicing/InvoiceRepository.cs"
+lines = [135, 136]
+category = "bug"
+severity = "medium"
+anchor = "update.CommandText = \"UPDATE invoices SET amount_paid = $paid, status = $status WHERE id = $id\";"
+description = "SaveReceipt writes the absolute amount_paid that PaymentService worked out from a read made outside the transaction, so two payments at once can both pass the balance check and one overwrites the other: a lost update, with both receipts kept."
+found_in = "spec 007 report (decision 4); spec 008 runs: 1 unlisted (Haiku); 1 more at PaymentService.cs:10-12 stays a near miss of B09"

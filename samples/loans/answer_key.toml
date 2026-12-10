@@ -127,3 +127,17 @@ file = "loans/members.py"
 lines = [9, 9]
 anchor = "API_KEY_HEADER = \"X-Api-Key\""
 description = "Looks like a hard-coded secret, but it's the name of an HTTP header, not a key."
+
+# Known extras (spec 015, ADR-017): real defects nobody planted, found by the agent after this key
+# was written. A finding at one counts neither for nor against precision, and not towards recall.
+# Each has a proof (tests/test_extras_loans.py) and `found_in` says where it came to light.
+
+[[extra]]
+id = "E01"
+file = "loans/lending.py"
+lines = [23, 30]
+category = "bug"
+severity = "low"
+anchor = "if _copies_available(conn, isbn) < 1:"
+description = "borrow checks the copies available and then inserts the loan, outside one transaction, so two borrowers on separate connections can both take the last copy."
+found_in = "spec 008 runs: 2 unlisted (Sonnet)"
