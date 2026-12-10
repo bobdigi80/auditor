@@ -12,6 +12,12 @@ Updated: 2026-12-10 (end of session: 015, 016 and 010 merged; portfolio #26 and 
 The API is billed separately from Claude Pro. Pro includes no API usage, and the API has no free tier; Max, Ultra and Team plans include some monthly API credits. The minimum Console credit purchase is $5 (pricing page, checked 2026-12-10). Ian's setup steps are in the README, "Use it on pull requests" → "Setting up the API key". Recommended: prepaid credits with auto-reload off, so the balance is the spending cap.
 
 ## Next step
+0. **Talk first: Ian would rather not use an API key.** Discuss these options before any setup:
+   - (a) **demo without the Action:** scan the demo PR's code locally on the Claude login, then `auditor comment` and `gh pr comment` by hand. A real comment, no key, but the workflow itself stays untested live;
+   - (b) **a self-hosted runner on Ian's machine,** using his login. It needs care: on a public repo a self-hosted runner must never run fork PRs or untrusted code;
+   - (c) **leave the Action untested live,** saying so in the README and the 010 report.
+
+   Steps 1-3 below apply only if Ian chooses the API key after all.
 1. **Ian sets up the key** (README steps 1–4): Console account, $5 of credits, a key named `auditor-github-actions`, and the repository secret `ANTHROPIC_API_KEY`. Never handle the key or the secret yourself; you can confirm the secret's name exists with `gh secret list` once Ian says it's added.
 2. **The `audit` label:** Ian creates it, or approves `gh label create audit --description "Run Auditor on this pull request (billed)"`.
 3. **The demo, asking before the labelled run:**
