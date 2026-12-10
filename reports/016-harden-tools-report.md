@@ -89,6 +89,10 @@ Each was undone with a reverse edit and checked with `git status`.
 - **Prompt injection** is still open, by design. It's the backlog item against 010.
 
 ## Decisions needing approval
+**Answered 2026-12-10: all recommendations accepted.** Auditor PR #14 and portfolio PR #26 are merged; the live case study shows the re-scored precision (checked: rooms reads "Haiku 0.67 and 0.84. Sonnet 0.87 and 1.00.").
+1. Deviations 1–6 are accepted.
+2. Next: draft spec 010, the PR-comment GitHub Action, including the comment escaping from the backlog.
+
 1. **Accept deviations 1–6?** **Recommend yes.** Deviation 1 corrects the spec's own wording; the rest add tests or narrow behaviour.
 2. **What next?** Options:
    - (a) draft spec 010, the PR-comment GitHub Action, including the comment escaping from the backlog;
