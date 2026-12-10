@@ -15,7 +15,7 @@ repository ──► agent (Claude + 4 read-only tools)
                kept findings (dropped ones listed with a reason)
                  │
                  ▼
-               eval: scored against a hidden answer key of planted bugs and decoys
+               eval: scored against a hidden answer key of planted bugs, decoys and known extras
 ```
 - **The agent** runs on the [Claude Agent SDK](https://docs.claude.com/en/docs/agent-sdk/overview) with only four tools of its own:
   - `list_files`, `read_file` and `grep` are read-only, and confined to the target folder with no `..` or symlink escape;
@@ -24,22 +24,23 @@ repository ──► agent (Claude + 4 read-only tools)
   It gets none of Claude Code's built-in tools, settings, hooks or plugins.
 - **The checker** keeps a finding only if its evidence quote is in the file within 3 lines of the cited line. Invented findings and misquotes are dropped with a reason, never repaired.
 - **Checker feedback** (on by default): the checker tells the agent once which findings it would drop and why, and the agent may resubmit. The final list is still checked, so feedback can't let an unverified finding through.
-- **The eval** runs the agent against three sample repos and scores the kept findings against each repo's answer key: recall, precision, decoys flagged, invented findings dropped, cost. The key sits outside the folder the agent can read. Live runs are recorded, so CI replays every one for free and pins its scores.
+- **The eval** runs the agent against three sample repos and scores the kept findings against each repo's answer key: recall, precision, decoys flagged, known extras found, invented findings dropped, cost. The key sits outside the folder the agent can read. Live runs are recorded, so CI replays every one for free and pins its scores.
 
 ## Results so far
-From spec 008 (December 2026): Claude Haiku 5.5 and Sonnet 5.5 at medium effort, 3 runs per cell, with checker feedback. Recall is the share of planted bugs found; precision is the share of kept findings that were planted bugs.
+From spec 008's runs (December 2026): Claude Haiku 5.5 and Sonnet 5.5 at medium effort, 3 runs per cell, with checker feedback. Recall is the share of planted bugs found. Precision is the share of kept findings that were planted bugs; since spec 015, findings at **known extras** (real defects nobody planted, each proven by a test) count neither way.
 
 | Sample | What kind of bugs | Haiku recall | Haiku precision | Sonnet recall | Sonnet precision |
 |---|---|---|---|---|---|
-| loans (Python) | textbook | 0.87 | 1.00 | 0.67 | 0.95 |
-| invoicing (C#) | half textbook, half breaking rules written in its README | 0.93 | 0.85 | 0.77 | 0.79 |
-| rooms (C#) | mostly breaking rules only implied by the code | 0.67 | 0.64 | 0.87 | 0.84 |
+| loans (Python) | textbook | 0.87 | 1.00 | 0.67 | 1.00 |
+| invoicing (C#) | half textbook, half breaking rules written in its README | 0.93 | 0.88 | 0.77 | 0.88 |
+| rooms (C#) | mostly breaking rules only implied by the code | 0.67 | 0.84 | 0.87 | 1.00 |
 
 - **The smaller model won two samples out of three,** at about a twelfth of Sonnet's estimated cost per bug found.
-- **Sonnet earned its price where the rules are only implied,** which describes most legacy code. It found the inconsistencies between files that Haiku missed.
+- **Sonnet earned its price where the rules are only implied,** which describes most legacy code. It found the inconsistencies between files that Haiku missed, and on rooms every other finding it kept was a real defect too.
 - **Checker feedback** turned all 12 of Sonnet's dropped-but-real findings (right quote, line cited a few lines off) into hits, without loosening the check.
+- **Most of the "false positives" were real.** 38 of the 67 findings that matched nothing in the keys were 7 real defects nobody planted. Each is now a known extra with a proof. Recall is unchanged. Most of the 29 left say "no test covers this", where the samples' test gaps are deliberate.
 
-The full table (with and without feedback, per-bug "found in k of 3 runs", tokens and cost) is in [`docs/results/008-comparison.md`](docs/results/008-comparison.md), and the reading of it is in [`reports/008-model-comparison-report.md`](reports/008-model-comparison-report.md).
+The table with extras excluded is in [`docs/results/015-rescored.md`](docs/results/015-rescored.md), and the triage behind it in [`reports/015-known-extras-report.md`](reports/015-known-extras-report.md). The original 008 table (with and without feedback, per-bug "found in k of 3 runs", tokens and cost) is in [`docs/results/008-comparison.md`](docs/results/008-comparison.md), and the reading of it in [`reports/008-model-comparison-report.md`](reports/008-model-comparison-report.md).
 
 ## Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
@@ -90,8 +91,8 @@ uv run auditor compare runs/<a>-eval/eval.json runs/<b>-eval/eval.json   # one t
 ```
 The eval scores the findings the checker kept against each sample's answer key:
 - recall (planted bugs found);
-- precision (decoys, near misses and unlisted findings count against it);
-- decoys flagged;
+- precision (decoys, near misses and unlisted findings count against it; findings at known extras count neither way);
+- decoys flagged, and known extras found;
 - invented findings the checker dropped;
 - how often the model chose the key's category.
 
@@ -100,17 +101,17 @@ A finding counts when its quote overlaps a planted bug's lines. Over several run
 Replaying is the default. A recording is a scrubbed copy of a live run (no paths, ids or thinking). Replay picks the recordings made with the requested model, effort and feedback mode, and runs the real tools again. It fails if the sample, the tools or the prompt have changed since, so a recording can't silently measure a different agent. CI replays every committed recording and pins its scores. Each eval writes `runs/<UTC yyyymmdd-HHMM>-eval/` with `eval.json` and `eval.md`, which lists every near miss and unlisted finding for review. Every eval header says which feedback mode it ran in. (Since spec 013, a plain `auditor eval` replays the recordings made with feedback.)
 
 ## Sample repos
-Each sample is a small service written for this project, with planted bugs, **decoys** (code that looks wrong but isn't) and an answer key beside the repo, where the agent's tools can't reach it.
+Each sample is a small service written for this project, with planted bugs, **decoys** (code that looks wrong but isn't) and an answer key beside the repo, where the agent's tools can't reach it. The key also lists **known extras**: real defects nobody planted, which the agent found after the key was written. A finding at an extra counts neither for nor against precision, and never towards recall, and every extra has a proof that it's real (spec 015).
 
-- **`samples/loans`** (Python): a lending-library service with 10 planted bugs and 3 decoys, all textbook problems. A bug may list `also` locations where reporting it is just as correct: B06 shows up in its caller.
-- **`samples/invoicing`** (C#, .NET 10): 10 planted bugs and 3 decoys.
+- **`samples/loans`** (Python): a lending-library service with 10 planted bugs, 3 decoys and 1 known extra, all textbook problems. A bug may list `also` locations where reporting it is just as correct: B06 shows up in its caller.
+- **`samples/invoicing`** (C#, .NET 10): 10 planted bugs, 2 decoys and 2 known extras. Its third decoy turned out to be a real bug (a `catch` that misses an overflow), so it's now an extra.
   - Half the bugs are textbook .NET problems: SQL built by interpolation, `System.Random` for security tokens, an undisposed reader, an empty `catch`, `async void`.
   - Half are quiet breaches of the billing rules written in its README: VAT on the undiscounted net, banker's rounding, a December date crash, a payment check against the total instead of the balance, a test that can't fail.
 
   The key marks each bug `textbook` or `subtle`, and the eval reports recall for each.
-- **`samples/rooms`** (C#): a meeting-room booking service whose README states no rules at all. Each of its seven subtle bugs breaks a rule the code itself implies: a half-open `Booking.Overlaps` and a test allowing back-to-back bookings, a constant called `FreeNoticeHours = 48`, parameters named `...Utc`. Each of its three decoys uses the same pattern as a bug (`<=`, `.Hours`, local time) somewhere it's right, so pattern-matching alone gets punished.
+- **`samples/rooms`** (C#): a meeting-room booking service whose README states no rules at all. Each of its seven subtle bugs breaks a rule the code itself implies: a half-open `Booking.Overlaps` and a test allowing back-to-back bookings, a constant called `FreeNoticeHours = 48`, parameters named `...Utc`. Each of its three decoys uses the same pattern as a bug (`<=`, `.Hours`, local time) somewhere it's right, so pattern-matching alone gets punished. It has 4 known extras.
 
-Beside each C# sample, outside what the agent can see, `proofs/` holds one test per planted bug that asserts the wrong behaviour. It passes while the bug is there, and fails if someone fixes it. For every sample, the tests check that:
+Beside each C# sample, outside what the agent can see, `proofs/` holds one test per planted bug and known extra that asserts the wrong behaviour. It passes while the bug is there, and fails if someone fixes it. A race, which no test can make happen on demand, gets a skipped test that says so; the Python sample's extras are proven in `tests/test_extras_loans.py`. For every sample, the tests check that:
 - the key still points at the right lines;
 - the key can't be reached through the tools;
 - nothing in the code hints at a bug;
