@@ -1,29 +1,41 @@
 # Handoff
-Updated: 2026-12-10 (end of session: 015 merged; 016 built, PR #14 open; portfolio PR #26 open)
+Updated: 2026-12-10 (end of session: 015 and 016 merged; case study re-scored and live; spec 010 drafted)
 
 ## State
-- **`main` is clean and green** with spec 015 merged (PR #13): known extras in answer keys, ADR-017. The repo is public at https://github.com/bobdigi80/auditor.
-- **Spec 016, "harden the tools for untrusted repos", is built** on `spec/016-harden-tools`. **PR #14** is open, with CI green and not merged.
-  - Every read goes through `RepoRoot.read_checked`, which proves the open file is the path's file by device and file id (ADR-018).
-  - Hard-linked files are refused, and named pipes no longer hang.
-  - Walks stop after 20,000 files.
-  - No recording went stale.
-  - Checks: 575 pass and 9 skip locally; 582 pass and 2 skip in CI, where all 17 hardening tests ran.
-- **Portfolio PR #26** (`auditor-rescored-precision`, CI green, not merged) updates the case study to 015's re-scored precision and fixes the portfolio handoff's stale branch name.
+- **`main` is clean and green** with specs 015 (known extras, ADR-017) and 016 (tools hardened for untrusted repos, ADR-018) merged. Both reports' decisions are recorded: all recommendations accepted.
+- **Live on ianpotts.dev:** the case study shows 015's re-scored precision (portfolio PR #26 merged; checked live: rooms reads "Haiku 0.67 and 0.84. Sonnet 0.87 and 1.00.").
+- **In progress: spec 010, the PR-comment GitHub Action, drafted** on `spec/010-pr-comment-action` (pushed, no PR; `specs/010-pr-comment-action.md`). Nothing is built.
+- **Still open from the portfolio** (flagged in PR #26, not changed):
+  - the case study's "How it was built" line (eleven specs, 524 tests, 16 decisions) is out of date;
+  - draft Part 2 tells the D03 story that 015 resolved.
 - **Not published:** the four "Building Auditor" drafts in the portfolio's `_drafts/`.
 
-## Next step
-1. **Ian reviews and merges Auditor PR #14** and answers its report's 2 decisions (`reports/016-harden-tools-report.md`):
-   1. accept deviations 1–6;
-   2. next spec: recommend (a), drafting 010, the PR-comment GitHub Action, with the comment escaping from the backlog.
+## Spec 010 in brief
+- `auditor comment` (pure, no network) turns a scan's `result.json` into one PR comment, with the PR's changed files first.
+- A composite `action.yml` and a workflow that runs it when the `audit` label is added.
+  - Two checkouts: `main` as the tool, the PR head as the target.
+  - The agent stays offline; `gh` posts afterwards, editing the same comment on re-runs.
+- Every piece of model text is escaped as hostile: HTML, Markdown, mentions, issue references and autolinks, length caps, and evidence fences longer than any backtick run. It's checked once with `gh api markdown`.
+- **Open questions** (recommendations in the spec):
+  - Q1: an API-key secret, billed;
+  - Q2: run on the label;
+  - Q3: a reusable composite action;
+  - Q4: scan a folder, changed files first.
+- **Needs Ian before the live demo:** add the `ANTHROPIC_API_KEY` secret, create the `audit` label (or approve `gh label create`), and approve each labelled run. The demo is at most 3 Haiku runs, estimated under $0.10, real money on the API key.
 
-   Record the answers after the merge.
-2. **Ian reviews and merges portfolio PR #26.** Then check the live page (https://ianpotts.dev/work/auditor.html) shows the new figures. Two things are flagged in that PR for Ian, and not changed:
-   - the case study's "How it was built" line (eleven specs, 524 tests, 16 decisions) is out of date;
-   - draft Part 2 tells the D03 story that 015 resolved.
+## Next step
+1. **Ian reviews spec 010** and answers Q1–Q4. Then mark it Approved on the branch, push, and build tests-first:
+   1. `comment.py` escaping and rendering;
+   2. the `auditor comment` CLI;
+   3. `tests/test_workflows.py`;
+   4. `action.yml` and `audit-pr.yml`;
+   5. the `examples/pr-demo` app;
+   6. the `gh api markdown` check;
+   7. docs, report and PR;
+   8. the live demo PR, only after the secret and label exist, and asking before each labelled run.
+2. **The portfolio's two flagged items,** on Ian's word.
 3. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. Two new angles in the journal (2026-12-10): the 015 triage, and 016's "a deliberate break that fails nothing".
-4. **Backlog candidates (PLAN):**
-   - spec 010 (its prerequisite is now built);
+4. **Backlog (PLAN):**
    - the Sonnet effort sweep;
    - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
