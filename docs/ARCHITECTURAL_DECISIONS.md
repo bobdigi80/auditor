@@ -189,3 +189,17 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
     - Dependabot alerts;
     - `main` protected against force-push and deletion only. Handoff-only commits still go straight to `main`.
 - Consequences: a hand-pasted email address or home path fails CI. The README is the public front page, and its results are copied from a dated comparison (`docs/results/008-comparison.md`), not live figures.
+
+## ADR-017: Known extras in answer keys
+- Date: 2026-12-10
+- Status: Accepted. Extends ADR-009, ADR-011 and ADR-013.
+- Context: ADR-011 counts every kept finding that matches no key entry against precision, "until an approved key change lists them". Specs 007, 012 and 008 kept finding real defects nobody planted, and one invoicing decoy (D03) turned out to sit on a real bug, so both models were marked wrong for being right. Fixing that risks the opposite: editing the key until a run looks good.
+- Options considered: leave precision understated; add missed real defects as planted bugs (changes recall after the fact); a separate entry kind that counts neither way; fix the samples instead (re-records every recording of that sample).
+- Decision:
+  - A third key entry, `[[extra]]` (`E01`…): `file`, `lines`, `anchor`, `description`, `category`, `severity` and `found_in`. No `difficulty` and no `also`. The shared rules hold across all three kinds: unique ids, no overlaps in one file, first-line anchors, unreachable through the tools.
+  - Scoring gains the outcome `extra`. It's in neither precision's numerator nor its denominator, and never counts towards recall. Near misses stay defined against planted bugs only. Every finding at an extra is `extra` (as every finding at a decoy is `decoy`), and "extras found" is reported per run and as k of N.
+  - An extra is added only if it's a real defect, it isn't a planted bug's consequence, and it's **proven**: a C# test in `proofs/` named by its id, or for Python a `test_Enn_...` in `tests/test_extras_<sample>.py`. A race no test can make happen gets a skipped test with an `n/a:` reason, as planted bugs do.
+  - A missing test isn't an extra: the samples' test gaps are deliberate (spec 015, Q2).
+  - A decoy that turns out to be a real defect is retired to an extra; it isn't kept as an overlapping pair.
+  - A test scores every committed recording with and without its key's extras and asserts the same recall and bugs hit.
+- Consequences: Precision rises where the models found real problems; recall can't move. Dated results stay as they were (`docs/results/008-comparison.md`), and re-scored ones are new files. Adding an extra changes the pinned snapshot, so it shows up as a reviewed diff. `RunScore.extras_hit` and `SampleSummary.extra_hits` default to empty, so older `eval.json` files still load.

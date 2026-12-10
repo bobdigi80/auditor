@@ -1,4 +1,4 @@
-"""The answer key of a sample repo: its planted bugs and decoys (spec 004, ADR-009).
+"""The answer key of a sample repo: planted bugs, decoys and known extras (004, 015; ADR-009).
 
 A sample lives at `samples/<name>/`, with the code the agent scans in `repo/` and the key in
 `answer_key.toml` beside it. The key is outside the scanned root, so the sandbox (ADR-004) keeps
@@ -69,7 +69,7 @@ class Location(BaseModel):
 
 
 class _Entry(Location):
-    """What planted bugs and decoys share: a place in the code, and a quote that pins it."""
+    """What every key entry shares: a place in the code, and a quote that pins it."""
 
     id: str
     file: Annotated[str, Field(min_length=1, max_length=500)]
@@ -128,8 +128,22 @@ class Decoy(_Entry):
     id: Annotated[str, Field(pattern=r"^D\d{2}$")]
 
 
+class Extra(_Entry):
+    """A real defect that wasn't planted, found after the key was written (spec 015, ADR-017).
+
+    A finding here counts neither for nor against precision, and not towards recall. Every extra
+    has a proof that it's real, like a planted bug's (ADR-013)."""
+
+    id: Annotated[str, Field(pattern=r"^E\d{2}$")]
+    category: Category
+    severity: Severity
+    found_in: Text
+    """Where it came to light, e.g. "spec 008 runs, unlisted"."""
+
+
 class AnswerKey(BaseModel):
-    """One sample's key. In TOML, `[[bug]]` and `[[decoy]]` tables become `bugs` and `decoys`."""
+    """One sample's key. In TOML, `[[bug]]`, `[[decoy]]` and `[[extra]]` tables become `bugs`,
+    `decoys` and `extras`."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -137,10 +151,11 @@ class AnswerKey(BaseModel):
     language: Annotated[str, Field(min_length=1, max_length=50)]
     bugs: Annotated[tuple[PlantedBug, ...], Field(alias="bug", min_length=1)]
     decoys: Annotated[tuple[Decoy, ...], Field(alias="decoy")] = ()
+    extras: Annotated[tuple[Extra, ...], Field(alias="extra")] = ()
 
     @model_validator(mode="after")
     def _ids_unique_and_entries_apart(self) -> Self:
-        entries: list[_Entry] = [*self.bugs, *self.decoys]
+        entries: list[_Entry] = [*self.bugs, *self.decoys, *self.extras]
         seen: set[str] = set()
         for entry in entries:
             if entry.id in seen:

@@ -1,44 +1,38 @@
 # Handoff
-Updated: 2026-12-09 (end of session)
+Updated: 2026-12-10 (spec 015 built, PR #13 open, decisions recorded; spec 016 drafted)
 
-## State at the end of the session
-- **`main` is clean and green.** 524 tests, ruff and pyright strict pass, and CI passes. The repo is **public** at https://github.com/bobdigi80/auditor.
-- **Merged today:** 007, 012, 008, 013 (feedback on by default), 011 (made public) and 014 (write-up). Every decision is recorded in its report.
-- **Live on ianpotts.dev:** the case study at https://ianpotts.dev/work/auditor.html, second in "Selected work".
-- **Not published:** four "Building Auditor" drafts in the portfolio's `_drafts/`.
-- **In progress: spec 015, "known extras", drafted and awaiting Ian's review.** It's on branch `spec/015-known-extras` (pushed, no PR; `specs/015-known-extras.md`). Nothing is built.
-
-## Spec 015 in brief
-- A new key entry, `[[extra]]` (`E01`…), for a real defect that wasn't planted. A finding there counts neither for nor against precision, and not towards recall.
-- The guards:
-  - every extra needs a proof test, like a planted bug's;
-  - a test asserts every recording's recall and bugs hit are unchanged;
-  - the report lists each recording's precision before and after;
-  - the 008 table stays, with a separate re-scored table.
-- The build starts by triaging all 67 false positives in the 36 recordings (invoicing 22 unlisted, 3 near misses and 3 at D03; rooms 37 unlisted; loans 2 unlisted) into real defect, test gap, wrong or duplicate. The table goes in the report.
-- **Open questions** (recommendations in the spec):
-  - **Q1, D03:** retire it to an extra, with no re-recording. Fixing the sample instead would mean 12 live runs, about $0.75 estimated.
-  - **Q2:** the samples' deliberate test gaps aren't extras; they're marked in the triage table.
-  - **Q3:** Python extras are proven by a test under `tests/`.
-  - **Q4:** update the README "Results so far" to the re-scored precision, then a small portfolio PR for the case study's three precision figures.
+## State
+- **`main` is clean and green**, as at the end of 2026-12-09. The repo is public at https://github.com/bobdigi80/auditor, and the case study is live at https://ianpotts.dev/work/auditor.html.
+- **Spec 015, "known extras", is built** on `spec/015-known-extras`, with the PR open and not merged. The branch's checks: 561 tests pass, 6 skipped (the 5 symlink tests, plus the loans E01 race proof, skipped by design); ruff and pyright strict are clean. No live runs and no usage.
+- **What 015 did:**
+  - added `[[extra]]` key entries, which count neither for nor against precision (ADR-017);
+  - triaged all 67 false positives: 38 are 7 real defects (now extras: invoicing E01–E02, rooms E01–E04, loans E01), 23 are deliberate test gaps, 5 are wrong, and 1 stays a near miss;
+  - retired D03 to invoicing E01;
+  - pinned recall unchanged with a property test;
+  - wrote the re-scored table to `docs/results/015-rescored.md` and re-scored the README.
+- **Not published:** the four "Building Auditor" drafts are still in the portfolio's `_drafts/`.
 
 ## Next step
-1. **Ian reviews spec 015** and answers Q1–Q4. Then mark it Approved on the branch, push, and build tests-first:
-   1. key schema;
-   2. scoring;
-   3. integrity tests extended to extras;
-   4. triage and proofs;
-   5. snapshot regenerated, with the recall-unchanged test;
-   6. `docs/results/015-rescored.md` via `auditor compare`;
-   7. docs, report, PR.
-2. With Q1 (a) there are no live runs. With (b), ask before each re-recording batch.
-3. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. The portfolio's own handoff still says the write-up is "on branch `auditor-write-up`"; correct that in the next portfolio PR (that repo makes handoff changes through PRs).
-4. Backlog candidates after 015 (PLAN):
-   - hardening the tools for untrusted repos, which 010's GitHub Action needs;
+1. **Ian reviews and merges PR #13** (spec 015). Its decisions are already answered and recorded in the report: all recommendations accepted.
+2. **After #13 merges:** a portfolio PR changing the case study's precision figures to the README's re-scored ones (Haiku 1.00 / 0.88 / 0.84, Sonnet 1.00 / 0.88 / 1.00 for loans / invoicing / rooms, with feedback). It should say extras are excluded since spec 015, link `docs/results/015-rescored.md`, and fix that repo's handoff (it still says the write-up is "on branch `auditor-write-up`"). Run the portfolio's full test steps (see Gotchas). Approved 2026-12-10.
+3. **Ian reviews spec 016, "harden the tools for untrusted repos"** (`specs/016-harden-tools.md` on `spec/016-harden-tools`, pushed, no PR) and answers Q1–Q3:
+   - Q1: in-process only, no Docker;
+   - Q2: refuse every hard-linked file;
+   - Q3: a walk cap of 20,000 entries.
+
+   The recommendations are in the spec. Build tests-first once it's Approved. Merge `main` into the branch first if #13 has landed by then.
+4. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. A fifth angle now exists: the 015 triage (journal, 2026-12-10).
+5. **Backlog candidates (PLAN):**
    - the Sonnet effort sweep;
-   - stripping a UTF-8 BOM (re-records everything).
+   - stripping a UTF-8 BOM (re-records everything);
+   - `also` on extras;
+   - the rooms capacity hole;
+   - escaping model text in 010's PR comment.
 
 ## Gotchas discovered
+- **Check every number in a report against its source before committing.** In 015 a count of extras (8 for 7) went into a commit message, and the check caught it before it reached the README.
+- **Extras change the pinned snapshot.** After adding or removing a key entry of any kind, run `UPDATE_SNAPSHOTS=1 uv run pytest tests/test_committed_recordings.py`, and check the diff touches only precision and the outcome counts. `test_known_extras_never_change_recall` guards recall.
+- **A replay eval for a results table can go to the scratchpad:** `auditor eval --model <m> [--no-checker-feedback] --out <scratch>`, then `auditor compare <the four folders> --out docs/results/<file>.md`.
 - **Portfolio tests:** plain `npm test` fails one link test even on `main` (Writing pages only exist in the Jekyll build). For a full run: `npm run site:build`, then `npm run test:site` (Docker Desktop must be running). A stale `_site` fails "every page exists".
 - **The public-readiness test scans tracked files only.** `git add` new files before running it.
 - **Run the tests as their own step before `git commit`.** A `pytest | grep` in an `&&` chain never fails the chain (008, deviation 1).

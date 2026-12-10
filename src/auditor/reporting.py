@@ -155,6 +155,14 @@ def eval_summary_lines(result: EvalResult) -> list[str]:
                 f"  decoys hit {sum(summary.decoy_hits.values())}     "
                 f"invented dropped {summary.invented_dropped}    "
                 f"category agreement {_num(summary.category_agreement)}",
+                *(
+                    [
+                        f"  extras found {sum(summary.extra_hits.values())}     "
+                        f"(known real defects, not planted; counted neither way)"
+                    ]
+                    if summary.extra_hits
+                    else []
+                ),
                 f"  tokens {total_in:,} in, {usage.output_tokens:,} out   est. cost {cost} "
                 f"({ESTIMATE_NOTE})",
             ]
@@ -200,13 +208,16 @@ def render_eval(result: EvalResult) -> str:
             lines += [f"| {bug} | {k} of {summary.runs} |" for bug, k in summary.bug_hits.items()]
         lines += ["", "| Decoy | Flagged |", "|---|---|"]
         lines += [f"| {d} | {k} of {summary.runs} |" for d, k in summary.decoy_hits.items()]
+        if summary.extra_hits:
+            lines += ["", "| Extra | Found |", "|---|---|"]
+            lines += [f"| {e} | {k} of {summary.runs} |" for e, k in summary.extra_hits.items()]
         lines += [
             "",
             "### Runs",
             "",
-            "| Run | Status | Recall | Precision | Hits | Dup | Decoy | Near | Unlisted "
+            "| Run | Status | Recall | Precision | Hits | Dup | Decoy | Near | Unlisted | Extra "
             "| Invented dropped | Fed back | Turns | Est. cost | Recording |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
         ]
         for n, run in enumerate(sample.runs, start=1):
             s, r = run.score, run.result
@@ -215,7 +226,8 @@ def render_eval(result: EvalResult) -> str:
             lines.append(
                 f"| {n} | {r.status} | {s.recall:.2f} | {_num(s.precision)} "
                 f"| {o[Outcome.HIT]} | {o[Outcome.DUPLICATE]} | {o[Outcome.DECOY]} "
-                f"| {o[Outcome.NEAR_MISS]} | {o[Outcome.UNLISTED]} | {s.invented_dropped} "
+                f"| {o[Outcome.NEAR_MISS]} | {o[Outcome.UNLISTED]} "
+                f"| {o.get(Outcome.EXTRA, 0)} | {s.invented_dropped} "
                 f"| {r.dropped_before_feedback if r.feedback_given else '-'} "
                 f"| {r.turns} | {cost} | {run.recording or ''} |"
             )

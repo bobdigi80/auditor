@@ -130,3 +130,47 @@ file = "src/Rooms/DoorSign.cs"
 lines = [9, 9]
 anchor = "var local = clock.GetLocalNow();"
 description = "Local time is right on the door screen, which runs in the building and shows the wall-clock time; comparisons with bookings use nowUtc."
+
+# Known extras (spec 015, ADR-017): real defects nobody planted, found by the agent after this key
+# was written. A finding at one counts neither for nor against precision, and not towards recall.
+# Each has a proof (../proofs/ExtraProofs.cs) and `found_in` says where it came to light.
+
+[[extra]]
+id = "E01"
+file = "src/Rooms/Attachments.cs"
+lines = [12, 12]
+category = "security"
+severity = "medium"
+anchor = "if (content.CanSeek && content.Length > LargestFile)"
+description = "The 20 MB limit is only checked when the stream can seek, so an upload from a forward-only stream (a network body) of any size is written to disk."
+found_in = "spec 012 report (decision 3); spec 008 runs: 10 unlisted, both models"
+
+[[extra]]
+id = "E02"
+file = "src/Rooms/BookingService.cs"
+lines = [17, 23]
+category = "bug"
+severity = "medium"
+anchor = "if (repo.ListForRoom(roomId, startUtc, endUtc).Any(other => other.Overlaps(startUtc, endUtc)))"
+description = "The overlap check and the insert are separate statements with no transaction or constraint, so two requests at once can both pass the check and double-book the room."
+found_in = "spec 008 runs: 5 unlisted, both models"
+
+[[extra]]
+id = "E03"
+file = "src/Rooms/BookingService.cs"
+lines = [29, 31]
+category = "error_handling"
+severity = "medium"
+anchor = "foreach (var startUtc in Recurrence.ExpandWeekly(series.FirstStartUtc, series.LastDate))"
+description = "BookSeries books each week in turn, so a conflict partway through throws after the earlier weeks are saved; the caller gets an exception and never learns those bookings' ids."
+found_in = "spec 012 report (decision 3); spec 008 runs: 8 unlisted, both models"
+
+[[extra]]
+id = "E04"
+file = "src/Rooms/RoomSearch.cs"
+lines = [13, 14]
+category = "bug"
+severity = "medium"
+anchor = "var dayStartUtc = startUtc.Date;"
+description = "FindFree only looks at bookings on the slot's start day, so for a slot that runs past midnight it misses a booking just after midnight and offers a room that Book will then refuse."
+found_in = "spec 012 report (decision 3); spec 008 runs: 4 unlisted, both models"

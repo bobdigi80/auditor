@@ -20,6 +20,7 @@ def test_the_key_has_ten_textbook_bugs_across_every_category_and_three_decoys() 
     assert {bug.category for bug in KEY.bugs} == set(Category)
     assert {bug.difficulty for bug in KEY.bugs} == {Difficulty.TEXTBOOK}  # spec 007, Q3
     assert len(KEY.decoys) == 3
+    assert [e.id for e in KEY.extras] == ["E01"]  # spec 015
 
 
 def test_the_sample_compiles(tmp_path: Path) -> None:
