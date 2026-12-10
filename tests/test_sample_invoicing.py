@@ -14,7 +14,7 @@ SAMPLE = sample_paths(Path(__file__).resolve().parents[1] / "samples" / "invoici
 KEY = load_answer_key(SAMPLE.key)
 
 
-def test_the_key_has_five_textbook_and_five_subtle_bugs_and_three_decoys() -> None:
+def test_the_key_has_five_textbook_and_five_subtle_bugs_two_decoys_and_two_extras() -> None:
     assert (KEY.sample, KEY.language) == ("invoicing", "csharp")
     assert len(KEY.bugs) == 10
     assert Counter(bug.difficulty for bug in KEY.bugs) == {
@@ -28,7 +28,9 @@ def test_the_key_has_five_textbook_and_five_subtle_bugs_and_three_decoys() -> No
         Category.RESOURCE_LEAK: 1,
         Category.TEST_GAP: 1,
     }
-    assert len(KEY.decoys) == 3
+    # D03 was retired to extra E01 in spec 015: the catch it called correct misses an overflow.
+    assert [d.id for d in KEY.decoys] == ["D01", "D02"]
+    assert [e.id for e in KEY.extras] == ["E01", "E02"]
 
 
 def test_the_sample_has_lf_line_endings() -> None:

@@ -192,6 +192,8 @@ def test_every_extra_in_a_python_sample_has_exactly_one_proof(name: str) -> None
     proofs = Path(__file__).with_name(f"test_extras_{name}.py")
     source = proofs.read_text(encoding="utf-8") if proofs.is_file() else ""
     assert sorted(PYTHON_EXTRA_TEST.findall(source)) == sorted(e.id for e in KEYS[name].extras)
+    for reason in re.findall(r'reason="([^"]*)"', source):
+        assert reason.startswith("n/a: "), f"{name}: a skipped proof needs an n/a reason"
 
 
 @pytest.mark.parametrize("name", WITH_PROOFS)
