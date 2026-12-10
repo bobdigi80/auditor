@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), and known extras in answer keys (015). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), and tools hardened for untrusted repos (016). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -78,7 +78,14 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - Paths in results are repo-relative POSIX strings, sorted by string, so results are in the same order on Windows and Linux.
 - Limits are module constants in `tools/files.py`: 1,000 paths, 400 lines per read, 1 MiB per file, 200 matches, 1,000 characters per line.
 - `split_lines` splits on `\n` only and strips `\r`. The checker (003) should use the same function, so line numbers agree.
-- Walking never enters symlinked or junctioned directories. A symlinked file is kept only if `resolve` accepts its target.
+- Walking never enters symlinked or junctioned directories. A symlinked file is kept only if `resolve` accepts its target. A walk visits at most `MAX_WALK_FILES` (20,000) files per call; `FileList` and `GrepResult` then set `walk_stopped`, and the model is told to narrow the path or pattern (016).
+- **Checked reads (016, ADR-018).** `RepoRoot.read_checked(relative, max_size=, head=)` is the only way the tools and the checker read a file. It returns a `CheckedFile` (display path, size and bytes).
+  1. It resolves the path, then opens it (binary, non-blocking).
+  2. It refuses anything that isn't a regular file, has more than one hard link, or reports file id 0.
+  3. It resolves the path again and requires the same device and file id as the open handle. A mismatch gives "changed while it was being read".
+  4. It reads from the handle only. `max_size` raises `FileTooLarge` before reading.
+
+  `grep` counts refused files as skipped; `list_files` leaves them out. The private no-op `sandbox._between(step)` is the seam tests use to swap a path between steps. A test scans `tools/files.py`, `checker.py` and `agent/tools.py` for any other file read.
 - Every failure is a `ToolError` whose message is written for the model, and never contains an absolute path.
 
 ## Checker (built, 003)

@@ -203,3 +203,21 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - A decoy that turns out to be a real defect is retired to an extra; it isn't kept as an overlapping pair.
   - A test scores every committed recording with and without its key's extras and asserts the same recall and bugs hit.
 - Consequences: Precision rises where the models found real problems; recall can't move. Dated results stay as they were (`docs/results/008-comparison.md`), and re-scored ones are new files. Adding an extra changes the pinned snapshot, so it shows up as a reviewed diff. `RunScore.extras_hit` and `SampleSummary.extra_hits` default to empty, so older `eval.json` files still load.
+
+## ADR-018: Every read proves the open file is inside the root
+- Date: 2026-12-10
+- Status: Accepted. Extends ADR-004.
+- Context: ADR-004 confines the tools by checking each path before reading it. The 002 report left two gaps that only matter when the repo was written by someone else, which spec 010's GitHub Action will do: a hard link inside the repo to a file outside it, and a folder swapped for a link between the check and the read. PLAN had assumed a network-less Docker sandbox would close them.
+- Options considered: a Docker sandbox for whole scans; `O_NOFOLLOW` and link counts (Windows has no `O_NOFOLLOW`); check, open, then prove the open handle's identity in-process.
+- Decision:
+  - `RepoRoot.read_checked` is the only way the tools and the checker read a file:
+    1. resolve and check the path;
+    2. open it (non-blocking, so a named pipe can't hang);
+    3. refuse anything that isn't a regular file, has more than one hard link, or reports file id 0;
+    4. resolve and check the path again, and require its device and file id to match the open handle's;
+    5. read from the handle only.
+  - A file with more than one hard link is refused even if both names are inside the repo, because nothing can tell where the other name is.
+  - A walk visits at most 20,000 files per call (`MAX_WALK_FILES`) and says when it stopped.
+  - A test fails if `tools/files.py`, `checker.py` or `agent/tools.py` reads a file any other way.
+  - No Docker for confinement. It stays in the backlog for running a target's tests.
+- Consequences: Successful tool output is unchanged, so no recording goes stale. On Windows, an open file pins the folders above it, so the after-open swap can't happen there at all; those tests run in CI on Linux. A repo that legitimately uses hard links can't be read through those files.
