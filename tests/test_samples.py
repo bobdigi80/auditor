@@ -18,6 +18,7 @@ from auditor.checker import normalise, verify
 from auditor.evals.answer_key import (
     AnswerKey,
     Decoy,
+    Extra,
     Location,
     PlantedBug,
     SamplePaths,
@@ -44,7 +45,7 @@ GIVE_AWAYS = ("bug", "planted", "fixme", "todo", "intentional", "decoy", "answer
 def _places() -> Iterator[object]:
     """Every place an entry can be reported, in every sample: its own range, then each `also`."""
     for name, key in KEYS.items():
-        for entry in (*key.bugs, *key.decoys):
+        for entry in (*key.bugs, *key.decoys, *key.extras):
             for n, place in enumerate(entry.locations):
                 suffix = "" if n == 0 else f"-also{n}"
                 yield pytest.param(name, entry, place, id=f"{name}-{entry.id}{suffix}")
@@ -67,7 +68,7 @@ def test_every_sample_is_found() -> None:
 
 @pytest.mark.parametrize(("name", "entry", "place"), PLACES)
 def test_each_anchor_is_on_the_first_line_of_its_range(
-    name: str, entry: PlantedBug | Decoy, place: Location
+    name: str, entry: PlantedBug | Decoy | Extra, place: Location
 ) -> None:
     # The first line, not anywhere in the range: a one-line shift inside a multi-line range
     # would otherwise go unnoticed (found by breaking the sample on purpose).
@@ -81,12 +82,12 @@ def test_each_anchor_is_on_the_first_line_of_its_range(
 
 @pytest.mark.parametrize(("name", "entry", "place"), PLACES)
 def test_the_checker_keeps_a_finding_quoting_each_anchor(
-    name: str, entry: PlantedBug | Decoy, place: Location
+    name: str, entry: PlantedBug | Decoy | Extra, place: Location
 ) -> None:
     finding = Finding(
         file=entry.file,
         line=place.start,
-        category=entry.category if isinstance(entry, PlantedBug) else Category.BUG,
+        category=entry.category if isinstance(entry, PlantedBug | Extra) else Category.BUG,
         severity=Severity.LOW,
         title=f"Key entry {entry.id}",
         evidence=place.anchor,
@@ -114,7 +115,8 @@ def test_the_key_is_out_of_the_agents_reach(name: str) -> None:
 
     # The key's own wording must not be findable from inside the repo.
     assert "is an inclusive, 1-based range" in paths.key.read_text(encoding="utf-8")
-    phrases = ["is an inclusive, 1-based range", *(e.description for e in (*key.bugs, *key.decoys))]
+    entries = (*key.bugs, *key.decoys, *key.extras)
+    phrases = ["is an inclusive, 1-based range", *(e.description for e in entries)]
     for phrase in phrases:
         assert grep(root, phrase).matches == (), phrase
 
@@ -149,14 +151,18 @@ def _has_bom(path: Path) -> bool:
         return file.read(3) == b"\xef\xbb\xbf"
 
 
-# Bug proofs (spec 012) -------------------------------------------------------------------------
-# samples/<name>/proofs/ is a test project beside the scanned root. Each planted bug has a test
-# named after its id that asserts the wrong behaviour; one no test can observe is a skipped test
-# whose reason starts "n/a: ".
+# Proofs (specs 012 and 015) --------------------------------------------------------------------
+# samples/<name>/proofs/ is a test project beside the scanned root. Each planted bug and each known
+# extra has a test named after its id that asserts the wrong behaviour; one no test can observe is
+# a skipped test whose reason starts "n/a: ". A Python sample's extras are proven in
+# tests/test_extras_<name>.py instead, one `test_Enn_...` each (spec 015, Q3).
 
-PROOF_TEST = re.compile(r"public (?:async Task|void) (B\d{2})_\w+\(")
-SKIPPED_PROOF = re.compile(r'\[Fact\(Skip = "([^"]*)"\)\]\s*public (?:async Task|void) (B\d{2})_')
+PROOF_TEST = re.compile(r"public (?:async Task|void) ([BE]\d{2})_\w+\(")
+SKIPPED_PROOF = re.compile(
+    r'\[Fact\(Skip = "([^"]*)"\)\]\s*public (?:async Task|void) ([BE]\d{2})_'
+)
 WITH_PROOFS = [name for name in NAMES if (PATHS[name].repo.parent / "proofs").is_dir()]
+PYTHON_EXTRA_TEST = re.compile(r"^def test_(E\d{2})_\w+\(", re.MULTILINE)
 
 
 def _proof_source(name: str) -> str:
@@ -171,13 +177,21 @@ def test_every_csharp_sample_has_proofs(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", WITH_PROOFS)
-def test_every_planted_bug_has_exactly_one_proof(name: str) -> None:
+def test_every_planted_bug_and_extra_has_exactly_one_proof(name: str) -> None:
     source = _proof_source(name)
     proved = sorted(PROOF_TEST.findall(source))
-    assert proved == sorted(bug.id for bug in KEYS[name].bugs)
+    key = KEYS[name]
+    assert proved == sorted(entry.id for entry in (*key.bugs, *key.extras))
 
-    for reason, bug_id in SKIPPED_PROOF.findall(source):
-        assert reason.startswith("n/a: "), f"{name} {bug_id}: a skipped proof needs an n/a reason"
+    for reason, entry_id in SKIPPED_PROOF.findall(source):
+        assert reason.startswith("n/a: "), f"{name} {entry_id}: a skipped proof needs an n/a reason"
+
+
+@pytest.mark.parametrize("name", [n for n in NAMES if n not in WITH_PROOFS])
+def test_every_extra_in_a_python_sample_has_exactly_one_proof(name: str) -> None:
+    proofs = Path(__file__).with_name(f"test_extras_{name}.py")
+    source = proofs.read_text(encoding="utf-8") if proofs.is_file() else ""
+    assert sorted(PYTHON_EXTRA_TEST.findall(source)) == sorted(e.id for e in KEYS[name].extras)
 
 
 @pytest.mark.parametrize("name", WITH_PROOFS)
