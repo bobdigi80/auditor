@@ -1,5 +1,5 @@
 # 015: Known extras in answer keys
-Status: Approved (2026-12-10), as drafted: Q1–Q4 recommendations stand (D03 retired to an extra, no re-recording; deliberate test gaps aren't extras; Python extras proven by a pytest under `tests/`; README re-scored, portfolio PR as a follow-up decision).
+Status: Built (2026-12-10). Approved 2026-12-10, as drafted: Q1–Q4 recommendations stand (D03 retired to an extra, no re-recording; deliberate test gaps aren't extras; Python extras proven by a pytest under `tests/`; README re-scored, portfolio PR as a follow-up decision).
 
 ## Goal
 Stop the eval counting real problems against the agent. A **known extra** is a real defect in a sample that wasn't planted. It's recorded in the answer key with proof that it's real, and a finding at it counts **neither for nor against precision**, and not towards recall.
