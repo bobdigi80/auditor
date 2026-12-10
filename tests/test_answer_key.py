@@ -30,6 +30,18 @@ anchor = "except KeyError:"
 description = "Expected and handled."
 """
 
+EXTRA = """
+[[extra]]
+id = "E01"
+file = "app/core.py"
+lines = [40, 41]
+category = "error_handling"
+severity = "medium"
+anchor = "except ValueError:"
+description = "Misses OverflowException."
+found_in = "spec 008 runs, decoy D03"
+"""
+
 HEADER = 'sample = "demo"\nlanguage = "python"\n'
 
 # Appended straight after BUG, so it belongs to that [[bug]] table (spec 006).
@@ -161,12 +173,60 @@ def test_decoys_are_optional(tmp_path: Path) -> None:
             "missing on B02",
             id="difficulty on some bugs only",
         ),
+        pytest.param(
+            HEADER + BUG + EXTRA.replace('"E01"', '"D02"'), "id", id="D prefix on an extra"
+        ),
+        pytest.param(
+            HEADER + BUG + EXTRA.replace("[40, 41]", "[12, 13]"),
+            "overlap",
+            id="extra overlapping a bug",
+        ),
+        pytest.param(
+            HEADER + BUG + DECOY + EXTRA.replace("[40, 41]", "[20, 20]"),
+            "overlap",
+            id="extra overlapping a decoy",
+        ),
+        pytest.param(
+            HEADER + BUG + EXTRA + EXTRA.replace("[40, 41]", "[60, 60]"),
+            "duplicate id E01",
+            id="duplicate extra id",
+        ),
+        pytest.param(
+            HEADER + BUG + EXTRA.replace('found_in = "spec 008 runs, decoy D03"\n', ""),
+            "found_in",
+            id="extra without found_in",
+        ),
+        pytest.param(
+            HEADER + BUG + EXTRA.replace('severity = "medium"\n', ""),
+            "severity",
+            id="extra without severity",
+        ),
+        pytest.param(HEADER + BUG + EXTRA + ALSO, "also", id="also on an extra"),
+        pytest.param(
+            HEADER + BUG + EXTRA + 'difficulty = "subtle"\n',
+            "difficulty",
+            id="difficulty on an extra",
+        ),
     ],
 )
 def test_invalid_keys_are_rejected(tmp_path: Path, text: str, expected: str) -> None:
     with pytest.raises(AnswerKeyError, match="isn't a valid answer key") as err:
         load_answer_key(_write(tmp_path, text))
     assert expected in str(err.value)
+
+
+def test_extras_are_optional(tmp_path: Path) -> None:
+    assert load_answer_key(_write(tmp_path, HEADER + BUG + DECOY)).extras == ()
+
+
+def test_an_extra_loads(tmp_path: Path) -> None:
+    key = load_answer_key(_write(tmp_path, HEADER + BUG + DECOY + EXTRA))
+
+    extra = key.extras[0]
+    assert (extra.id, extra.file, extra.lines) == ("E01", "app/core.py", (40, 41))
+    assert (extra.category, extra.severity) == (Category.ERROR_HANDLING, Severity.MEDIUM)
+    assert extra.found_in == "spec 008 runs, decoy D03"
+    assert [p.lines for p in extra.locations] == [(40, 41)]
 
 
 def test_a_bug_may_have_also_locations(tmp_path: Path) -> None:
