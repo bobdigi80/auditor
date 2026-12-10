@@ -1,5 +1,5 @@
 # 016: Harden the tools for untrusted repos
-Status: Approved (2026-12-10), as drafted: Q1–Q3 recommendations stand (in-process only, no Docker; refuse every hard-linked file; a walk cap of 20,000 entries).
+Status: Built (2026-12-10). Approved 2026-12-10, as drafted: Q1–Q3 recommendations stand (in-process only, no Docker; refuse every hard-linked file; a walk cap of 20,000 entries).
 
 ## Goal
 Close the two confinement gaps the 002 report left open (a hard link to a file outside the repo, and a path swapped for a link between the check and the read), so the tools stay confined to the target repo when that repo was written by someone else. Spec 010's GitHub Action scans other people's pull requests, so it needs this first.
