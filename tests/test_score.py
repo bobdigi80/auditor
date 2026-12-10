@@ -6,7 +6,7 @@ import pytest
 
 from auditor.checker import check
 from auditor.evals.answer_key import AnswerKey, Difficulty
-from auditor.evals.runner import EvalResult, SampleEval
+from auditor.evals.runner import EvalResult, EvalRun, SampleEval
 from auditor.evals.score import Outcome, RunScore, score_run, summarise
 from auditor.findings import (
     Category,
@@ -70,6 +70,26 @@ KEY = AnswerKey.model_validate(
         ],
     }
 )
+
+
+EXTRA_KEY = AnswerKey.model_validate(
+    {
+        **KEY.model_dump(by_alias=True),
+        "extra": [
+            {
+                "id": "E01",
+                "file": "app/core.py",
+                "lines": [40, 40],
+                "category": "error_handling",
+                "severity": "medium",
+                "anchor": "a",
+                "description": "d",
+                "found_in": "f",
+            }
+        ],
+    }
+)
+"""KEY plus one known extra (spec 015), at app/core.py:40."""
 
 
 def kept(
@@ -200,6 +220,78 @@ def test_category_is_recorded_not_required() -> None:
     assert result.category_agreement == 0.5
 
 
+# Known extras (spec 015) -----------------------------------------------------------------------
+
+
+def with_extra(*findings: VerifiedFinding) -> RunScore:
+    return score_run(CheckResult(kept=findings), EXTRA_KEY)
+
+
+def test_a_finding_at_an_extra_counts_neither_for_nor_against_precision() -> None:
+    result = with_extra(kept(10), kept(40), kept(90))
+
+    assert outcomes(result) == [
+        (Outcome.HIT, "B01"),
+        (Outcome.EXTRA, "E01"),
+        (Outcome.UNLISTED, None),
+    ]
+    assert result.extras_hit == ("E01",)
+    assert result.outcomes[Outcome.EXTRA] == 1
+    assert result.precision == 0.5  # 1 hit, 1 unlisted; the extra is in neither
+    assert result.recall == pytest.approx(1 / 3)  # extras never count towards recall
+    assert result.findings[1].category_agrees is None
+
+
+def test_only_extras_kept_has_no_precision() -> None:
+    result = with_extra(kept(40))
+
+    assert (result.recall, result.precision) == (0.0, None)
+
+
+def test_every_finding_at_an_extra_is_an_extra() -> None:
+    result = with_extra(kept(40), kept(40, category=Category.SECURITY))
+
+    assert outcomes(result) == [(Outcome.EXTRA, "E01"), (Outcome.EXTRA, "E01")]
+    assert result.extras_hit == ("E01",)
+
+
+def test_an_extra_no_finding_touches_changes_nothing() -> None:
+    findings = (kept(10), kept(5, file="app/other.py"), kept(20), kept(14), kept(90))
+    without = score(*findings)
+    with_it = with_extra(*findings)
+
+    assert with_it == without
+    assert with_it.extras_hit == ()
+
+
+@pytest.mark.parametrize("line", [37, 41, 43])
+def test_near_an_extra_is_unlisted_not_a_near_miss(line: int) -> None:
+    assert outcomes(with_extra(kept(line))) == [(Outcome.UNLISTED, None)]
+
+
+def test_a_span_over_a_bug_and_an_extra_follows_the_overlap_rule() -> None:
+    assert outcomes(with_extra(kept(30, lines=11))) == [(Outcome.HIT, "B02")]  # tie: B02 first
+    assert outcomes(with_extra(kept(39, lines=12))) == [(Outcome.EXTRA, "E01")]  # tie: E01 first
+    assert outcomes(with_extra(kept(40, lines=12))) == [(Outcome.HIT, "B02")]  # 2 lines vs 1
+
+
+def test_a_summary_counts_extras_found_per_run() -> None:
+    runs = [
+        (scan(), with_extra(kept(10), kept(40))),
+        (scan(), with_extra(kept(40), kept(40))),
+        (scan(), with_extra(kept(10))),
+    ]
+    summary = summarise(EXTRA_KEY, runs)
+
+    assert summary.extra_hits == {"E01": 2}
+    assert summary.outcomes[Outcome.EXTRA] == 3
+    assert summary.precision.mean == pytest.approx(1.0)  # two runs at 1.0, one with none
+
+
+def test_a_key_without_extras_summarises_no_extras() -> None:
+    assert summarise(KEY, [(scan(), score(kept(10)))]).extra_hits == {}
+
+
 # Metrics -------------------------------------------------------------------------------------
 
 
@@ -215,6 +307,7 @@ def test_recall_and_precision() -> None:
         Outcome.DECOY: 1,
         Outcome.NEAR_MISS: 1,
         Outcome.UNLISTED: 1,
+        Outcome.EXTRA: 0,
     }
 
 
@@ -320,8 +413,9 @@ def test_recall_by_difficulty() -> None:
     assert groups[Difficulty.SUBTLE].recall.mean == pytest.approx(0.5)
 
 
-def _rendered(key: AnswerKey) -> tuple[list[str], str]:
-    summary = summarise(key, [(scan(), score(kept(10)))])
+def _rendered(key: AnswerKey, *findings: VerifiedFinding) -> tuple[list[str], str]:
+    run = score_run(CheckResult(kept=findings or (kept(10),)), key)
+    summary = summarise(key, [(scan(), run)])
     result = EvalResult(
         mode="replay",
         model="m",
@@ -329,7 +423,9 @@ def _rendered(key: AnswerKey) -> tuple[list[str], str]:
         max_turns=40,
         max_budget_usd=0.5,
         started_at="2026-12-09T00:00:00+00:00",
-        samples=(SampleEval(sample="demo", summary=summary),),
+        samples=(
+            SampleEval(sample="demo", runs=(EvalRun(result=scan(), score=run),), summary=summary),
+        ),
     )
     return eval_summary_lines(result), render_eval(result)
 
@@ -340,6 +436,18 @@ def test_an_unmarked_key_reports_as_before() -> None:
     assert not any("textbook" in line or "subtle" in line for line in lines)
     assert "| Bug | Found |" in report
     assert "| B01 | 1 of 1 |" in report
+    assert not any("extras" in line for line in lines)
+    assert "| Extra | Found |" not in report
+
+
+def test_a_key_with_extras_reports_them() -> None:
+    lines, report = _rendered(EXTRA_KEY, kept(10), kept(40))
+
+    assert any("extras found 1" in line for line in lines)
+    assert "| Extra | Found |" in report
+    assert "| E01 | 1 of 1 |" in report
+    assert "| Hits | Dup | Decoy | Near | Unlisted | Extra |" in report
+    assert "| 1 | 0 | 0 | 0 | 0 | 1 |" in report
 
 
 def test_a_marked_key_reports_recall_by_difficulty() -> None:

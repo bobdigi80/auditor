@@ -20,7 +20,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 1,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -46,7 +47,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 1,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -72,7 +74,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4
+      "unlisted": 4,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -97,7 +100,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 1,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -123,7 +127,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -148,7 +153,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 2
+      "unlisted": 2,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -175,7 +181,8 @@
       "duplicate": 0,
       "decoy": 1,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -198,7 +205,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4
+      "unlisted": 4,
+      "extra": 0
     },
     "invented_dropped": 1
   },
@@ -220,7 +228,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 3
+      "unlisted": 3,
+      "extra": 0
     },
     "invented_dropped": 2
   },
@@ -245,7 +254,8 @@
       "duplicate": 0,
       "decoy": 1,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -271,7 +281,8 @@
       "duplicate": 0,
       "decoy": 1,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -295,7 +306,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 2
+      "unlisted": 2,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -319,7 +331,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -343,7 +356,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 1
   },
@@ -368,7 +382,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -392,7 +407,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -417,7 +433,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -442,7 +459,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -464,7 +482,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 2
   },
@@ -487,7 +506,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 2
   },
@@ -509,7 +529,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 3
   },
@@ -531,7 +552,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -553,7 +575,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -577,7 +600,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 0
+      "unlisted": 0,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -600,7 +624,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 3
+      "unlisted": 3,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -622,7 +647,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4
+      "unlisted": 4,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -643,7 +669,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4
+      "unlisted": 4,
+      "extra": 0
     },
     "invented_dropped": 1
   },
@@ -667,7 +694,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 5
+      "unlisted": 5,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -689,7 +717,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 2
+      "unlisted": 2,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -711,7 +740,8 @@
       "duplicate": 1,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 5
+      "unlisted": 5,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -736,7 +766,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4
+      "unlisted": 4,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -760,7 +791,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4
+      "unlisted": 4,
+      "extra": 0
     },
     "invented_dropped": 2
   },
@@ -784,7 +816,8 @@
       "duplicate": 1,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -808,7 +841,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 2
+      "unlisted": 2,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -833,7 +867,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 1
+      "unlisted": 1,
+      "extra": 0
     },
     "invented_dropped": 0
   },
@@ -858,7 +893,8 @@
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 2
+      "unlisted": 2,
+      "extra": 0
     },
     "invented_dropped": 0
   }

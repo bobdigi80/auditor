@@ -11,7 +11,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from auditor.checker import WINDOW, evidence_line_count
-from auditor.evals.answer_key import AnswerKey, Decoy, Difficulty, Location, PlantedBug
+from auditor.evals.answer_key import AnswerKey, Decoy, Difficulty, Extra, Location, PlantedBug
 from auditor.findings import (
     Category,
     CheckResult,
@@ -33,6 +33,8 @@ class Outcome(StrEnum):
     DECOY = "decoy"
     NEAR_MISS = "near_miss"
     UNLISTED = "unlisted"
+    EXTRA = "extra"
+    """At a known extra (spec 015): a real, unplanted defect. Counts neither way."""
 
 
 FALSE_POSITIVES = frozenset({Outcome.DECOY, Outcome.NEAR_MISS, Outcome.UNLISTED})
@@ -67,6 +69,8 @@ class RunScore(BaseModel):
     bugs_total: int
     bugs_hit: tuple[str, ...]
     decoys_hit: tuple[str, ...]
+    extras_hit: tuple[str, ...] = ()
+    """Known extras found (spec 015). Defaulted so eval.json files from before 015 still load."""
     outcomes: dict[Outcome, int]
     recall: float
     precision: float | None
@@ -80,6 +84,7 @@ class RunScore(BaseModel):
 def score_run(check: CheckResult, key: AnswerKey) -> RunScore:
     hit_ids: list[str] = []
     decoy_ids: list[str] = []
+    extra_ids: list[str] = []
     scored: list[ScoredFinding] = []
 
     for index, kept in enumerate(check.kept):
@@ -100,6 +105,10 @@ def score_run(check: CheckResult, key: AnswerKey) -> RunScore:
             if entry.id not in decoy_ids:
                 decoy_ids.append(entry.id)
             scored.append(_scored(*span, Outcome.DECOY, entry.id))
+        elif isinstance(entry, Extra):
+            if entry.id not in extra_ids:
+                extra_ids.append(entry.id)
+            scored.append(_scored(*span, Outcome.EXTRA, entry.id))
         else:
             near = _nearest_bug(key, kept.file, start, end)
             outcome = Outcome.NEAR_MISS if near is not None else Outcome.UNLISTED
@@ -115,6 +124,7 @@ def score_run(check: CheckResult, key: AnswerKey) -> RunScore:
         bugs_total=len(key.bugs),
         bugs_hit=tuple(sorted(hit_ids)),
         decoys_hit=tuple(sorted(decoy_ids)),
+        extras_hit=tuple(sorted(extra_ids)),
         outcomes={o: outcomes[o] for o in Outcome},
         recall=hits / len(key.bugs),
         precision=hits / (hits + false_positives) if hits + false_positives else None,
@@ -150,10 +160,13 @@ def _overlap(start: int, end: int, place: Location) -> int:
     return min(end, place.end) - max(start, place.start) + 1
 
 
-def _entry_at(key: AnswerKey, file: str, start: int, end: int) -> PlantedBug | Decoy | None:
+type Entry = PlantedBug | Decoy | Extra
+
+
+def _entry_at(key: AnswerKey, file: str, start: int, end: int) -> Entry | None:
     """The entry the span overlaps most; a tie goes to the overlapped range that starts first."""
-    best: tuple[int, int, PlantedBug | Decoy] | None = None
-    for entry in (*key.bugs, *key.decoys):
+    best: tuple[int, int, Entry] | None = None
+    for entry in (*key.bugs, *key.decoys, *key.extras):
         if entry.file != file:
             continue
         for place in entry.locations:
@@ -214,6 +227,8 @@ class SampleSummary(BaseModel):
     bug_hits: dict[str, int]
     """Per bug id, in how many runs it was hit. Every bug is listed, 0 included."""
     decoy_hits: dict[str, int]
+    extra_hits: dict[str, int] = {}
+    """Per known extra, in how many runs it was found (spec 015). Empty when the key has none."""
     outcomes: dict[Outcome, int]
     statuses: dict[str, int]
     invented_dropped: int
@@ -243,6 +258,7 @@ def summarise(
         category_agreement=agreeing / hits if hits else None,
         bug_hits={bug.id: sum(bug.id in s.bugs_hit for s in scores) for bug in key.bugs},
         decoy_hits={d.id: sum(d.id in s.decoys_hit for s in scores) for d in key.decoys},
+        extra_hits={e.id: sum(e.id in s.extras_hit for s in scores) for e in key.extras},
         outcomes={o: outcomes[o] for o in Outcome},
         statuses=dict(sorted(Counter(str(r.status) for r in results).items())),
         invented_dropped=sum(s.invented_dropped for s in scores),

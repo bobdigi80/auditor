@@ -11,7 +11,7 @@ from auditor.evals.compare import CompareError, compare_markdown, config_label, 
 from auditor.evals.runner import EvalResult, EvalRun, SampleEval
 from auditor.evals.score import summarise
 
-from .test_score import KEY, kept, scan, score
+from .test_score import EXTRA_KEY, KEY, kept, scan, score, with_extra
 
 runner = CliRunner()
 
@@ -77,6 +77,35 @@ def test_the_bug_grid_shows_k_of_n_per_configuration() -> None:
     assert "| B01 | subtle | 2 of 2 | 2 of 2 |" in text
     assert "| B02 | textbook | 1 of 2 | 2 of 2 |" in text
     assert "| B03 | textbook | 0 of 2 | 0 of 2 |" in text
+
+
+def test_extras_have_a_column_and_a_grid_when_the_key_has_them() -> None:
+    runs = [(scan(), with_extra(kept(10), kept(40))), (scan(), with_extra(kept(10)))]
+    result = HAIKU.model_copy(
+        update={
+            "samples": (
+                SampleEval(
+                    sample="demo",
+                    runs=tuple(EvalRun(result=r, score=s) for r, s in runs),
+                    summary=summarise(EXTRA_KEY, runs),
+                ),
+            )
+        }
+    )
+    text = compare_markdown([HAIKU, result])
+    lines = text.splitlines()
+
+    header = next(line for line in lines if line.startswith("| Configuration |"))
+    assert "| Decoys | Extras |" in header
+    rows = [line for line in lines if line.startswith("| haiku")]
+    assert rows[0].split(" | ")[8] == "-"  # no extras in that key
+    assert rows[1].split(" | ")[8] == "1"
+    assert "### demo: known extras found in k of N runs" in text
+    assert "| E01 | - | 1 of 2 |" in text  # "-": that configuration's key has no E01
+
+
+def test_without_extras_there_is_no_extras_grid() -> None:
+    assert "known extras" not in compare_markdown([HAIKU, SONNET_FB])
 
 
 def test_compare_needs_something_to_compare() -> None:
