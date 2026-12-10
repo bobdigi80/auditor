@@ -1,5 +1,5 @@
 # 010: PR-comment GitHub Action
-Status: Approved (2026-12-10), as drafted: Q1–Q4 recommendations stand (API-key secret, billed; run on the `audit` label; a reusable composite action; scan a folder with changed files first).
+Status: Built (2026-12-10; live demo after merge). Approved 2026-12-10, as drafted: Q1–Q4 recommendations stand (API-key secret, billed; run on the `audit` label; a reusable composite action; scan a folder with changed files first).
 
 ## Goal
 Audit a pull request on demand in GitHub Actions and post the verified findings as one comment on it. Text from the model reaches a public page for the first time here, so it's escaped as untrusted.

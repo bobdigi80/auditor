@@ -1,47 +1,41 @@
 # Handoff
-Updated: 2026-12-10 (end of session: 015 and 016 merged; case study re-scored and live; spec 010 drafted)
+Updated: 2026-12-10 (end of session: spec 010 built, PR open; the live demo waits for merge, the secret and the label)
 
 ## State
-- **`main` is clean and green** with specs 015 (known extras, ADR-017) and 016 (tools hardened for untrusted repos, ADR-018) merged. Both reports' decisions are recorded: all recommendations accepted.
-- **Live on ianpotts.dev:** the case study shows 015's re-scored precision (portfolio PR #26 merged; checked live: rooms reads "Haiku 0.67 and 0.84. Sonnet 0.87 and 1.00.").
-- **In progress: spec 010, the PR-comment GitHub Action, drafted** on `spec/010-pr-comment-action` (pushed, no PR; `specs/010-pr-comment-action.md`). Nothing is built.
-- **Still open from the portfolio** (flagged in PR #26, not changed):
-  - the case study's "How it was built" line (eleven specs, 524 tests, 16 decisions) is out of date;
-  - draft Part 2 tells the D03 story that 015 resolved.
-- **Not published:** the four "Building Auditor" drafts in the portfolio's `_drafts/`.
+- **`main`:** specs 015 and 016 merged; the case study shows the re-scored precision, live.
+- **Spec 010, the PR-comment Action, is built** on `spec/010-pr-comment-action`, with the PR open and not merged:
+  - `auditor comment`, pure (`result.json` in, Markdown out), with every model field escaped as hostile;
+  - `action.yml`, a composite action, and `.github/workflows/audit-pr.yml`, gated on the `audit` label, with two checkouts and fork PRs skipped;
+  - `examples/pr-demo/`, the demo target;
+  - ADR-019.
 
-## Spec 010 in brief
-- `auditor comment` (pure, no network) turns a scan's `result.json` into one PR comment, with the PR's changed files first.
-- A composite `action.yml` and a workflow that runs it when the `audit` label is added.
-  - Two checkouts: `main` as the tool, the PR head as the target.
-  - The agent stays offline; `gh` posts afterwards, editing the same comment on re-runs.
-- Every piece of model text is escaped as hostile: HTML, Markdown, mentions, issue references and autolinks, length caps, and evidence fences longer than any backtick run. It's checked once with `gh api markdown`.
-- **Open questions** (recommendations in the spec):
-  - Q1: an API-key secret, billed;
-  - Q2: run on the label;
-  - Q3: a reusable composite action;
-  - Q4: scan a folder, changed files first.
-- **Needs Ian before the live demo:** add the `ANTHROPIC_API_KEY` secret, create the `audit` label (or approve `gh label create`), and approve each labelled run. The demo is at most 3 Haiku runs, estimated under $0.10, real money on the API key.
+  Checks: 639 pass and 9 skip locally. Escaping was confirmed once with `gh api markdown`: the only links are ours.
+- **Not yet done: the live demo.** The workflow takes the action from `main`, so it can only run after the merge (deviation 1).
+- **Still open from the portfolio:** the case study's out-of-date "How it was built" line, and draft Part 2's D03 story.
 
 ## Next step
-1. **Ian reviews spec 010** and answers Q1–Q4. Then mark it Approved on the branch, push, and build tests-first:
-   1. `comment.py` escaping and rendering;
-   2. the `auditor comment` CLI;
-   3. `tests/test_workflows.py`;
-   4. `action.yml` and `audit-pr.yml`;
-   5. the `examples/pr-demo` app;
-   6. the `gh api markdown` check;
-   7. docs, report and PR;
-   8. the live demo PR, only after the secret and label exist, and asking before each labelled run.
-2. **The portfolio's two flagged items,** on Ian's word.
-3. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. Two new angles in the journal (2026-12-10): the 015 triage, and 016's "a deliberate break that fails nothing".
-4. **Backlog (PLAN):**
+1. **Ian reviews and merges the 010 PR,** and answers the report's decisions (`reports/010-pr-comment-action-report.md`). Record them on `main` after the merge.
+2. **The live demo, only with Ian's go-ahead at each step:**
+   1. Ian adds the `ANTHROPIC_API_KEY` repository secret. Never touch secrets.
+   2. Create the `audit` label (`gh label create audit --description "Run Auditor on this pull request (billed)"`) if Ian approves, or Ian creates it.
+   3. On a branch `demo/010-pr-comment`, change `items // 3` to `items // 2` in `examples/pr-demo/basket.py` and update its test so it still passes. Open the PR and **ask before adding the label**: one Haiku run, about $0.01–0.02, capped at $0.50.
+   4. Watch the run (`gh run watch`). Check the comment: the bug found, nothing unescaped.
+   5. Add the comment's text and link to the 010 report on `main`, then close the demo PR without merging.
+
+   If the run fails before the scan, it costs nothing; fix it in a small PR.
+3. **Portfolio items,** on Ian's word.
+4. **Publishing posts:** only on Ian's word. There are three new journal angles from 2026-12-10 (015, 016, 010).
+5. **Backlog (PLAN):**
    - the Sonnet effort sweep;
    - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
-   - the rooms capacity hole.
+   - the rooms capacity hole;
+   - marker-based comment lookup, if another bot comments in a repo using the action.
 
 ## Gotchas discovered
+- **Never undo a break with `str.replace(broken, original)` when `broken` can be empty.** `"abc".replace("", "x")` gives `"xaxbxcx"`. Save the original bytes and write them back.
+- **The audit-pr workflow takes the action from the default branch.** A change to `action.yml` can only be tried live after it's merged.
+- **Printing model text on the Windows console fails** (cp1252 has no WORD JOINER). Write to a UTF-8 file instead.
 - **Windows won't move a folder while a file under it is open.** A swap after the open can't be staged on Windows, so those tests skip here and run in CI on Linux.
 - **To see a Linux-only test fail locally,** use Docker Desktop:
   ```
