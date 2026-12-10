@@ -3,7 +3,7 @@ Updated: 2026-12-10 (end of session: 015, 016 and 010 merged; portfolio #26 and 
 
 ## State
 - **`main` is clean and green.** It has specs 015 (known extras, ADR-017), 016 (tools hardened for untrusted repos, ADR-018) and 010 (PR-comment Action, ADR-019) merged: 15 specs Built, 19 ADRs, 648 tests (CI: 646 passed + 2 skipped).
-- **Live on ianpotts.dev:** the case study shows 015's re-scored precision, and its build line from portfolio #27: "Fourteen specs in nine days, with 584 tests and … 18 architectural decisions". **That line is now one spec behind** (should be 15 / 648 / 19 after 010).
+- **Live on ianpotts.dev:** the case study shows 015's re-scored precision, and its build line from portfolio #27: "Fourteen specs in nine days, with 584 tests and … 18 architectural decisions". Portfolio PR #28 brings it up to 15 specs / 648 tests / 19 decisions.
 - **Drafts:** Part 2 tells how the D03 story ended; Part 4 uses the re-scored precision. All four are still unpublished.
 - **The PR-comment Action is merged but has never run live.** It needs the `ANTHROPIC_API_KEY` secret and the `audit` label (neither exists yet), and Ian's approval for the run.
 - **010 decisions:** 1 (deviations) accepted. 2 (the demo) is waiting on the key. 3 (marker lookup in the backlog) is unanswered; recommend yes.
@@ -21,7 +21,7 @@ The API is billed separately from Claude Pro. Pro includes no API usage, and the
    4. Add the comment and its link to `reports/010-pr-comment-action-report.md` on `main`, record decisions 2 and 3, and close the demo PR without merging.
 
    If the run fails, read the job log first. A failure before the scan step costs nothing.
-4. **Portfolio:** a one-line PR updating the case study's build line to "Fifteen specs in nine days, with 648 tests and an append-only log of 19 architectural decisions". Check the counts on `main` first (`git grep -l "^Status: Built" -- specs | wc -l`, `grep -c "^## ADR-" docs/ARCHITECTURAL_DECISIONS.md`, and the latest CI test line).
+4. **Portfolio PR #28** (`auditor-build-line`, CI green) updates the case study build line to fifteen specs, 648 tests and 19 decisions. Ian merges it; then check the live page.
 5. **Publishing posts:** only on Ian's word, one per PR. Journal angles from 2026-12-10: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI".
 6. **Backlog (PLAN):**
    - the Sonnet effort sweep;
