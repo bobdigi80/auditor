@@ -281,3 +281,15 @@ I caught one mistake of my own while writing the report: I'd counted 8 extras, a
 **Later the same evening:** I accepted every 015 recommendation, keeping the 3 races as extras with their skipped proofs, and chose the next spec: hardening the tools before anything scans someone else's code. The 016 draft fixes the two gaps the 002 report parked (a hard link to a file outside the repo, and a folder swapped for a link between the check and the read) in-process, without the Docker sandbox the backlog had assumed. The idea is to open the file first, then prove the open handle is the file the repo's path names, by comparing file identity numbers. Before writing that down I checked on this Windows machine that Python reports those numbers for an open handle on NTFS, and that making a hard link needs no special privilege, so the tests can run here and not only in CI.
 
 **Blog angle:** "the race you can test without threads": a check-then-use race made deterministic with a hook between the steps, and why proving identity after the open beats trying to stop the swap.
+
+## 2026-12-10 (night): hardening, and a break that failed nothing
+
+Spec 016 closes the two holes the 002 report parked for "before we scan anyone else's code": a hard link inside the repo pointing at a file outside it, and a folder swapped for a link between the moment the path is checked and the moment it's read. The backlog had assumed this needed a Docker sandbox. It didn't. Every read now goes through one function, which checks the path, opens the file, checks the path again and insists the open file is the same one (by device and file id), then reads only from what it opened. Hard-linked files are refused outright, because nothing can tell where the other name points.
+
+**The deliberate break that failed nothing was the best moment of the build.** I switched off the file-identity comparison, the heart of the fix, and every test still passed. My swap tests all left the path pointing outside the repo, so the second path check caught them on its own; the identity check was never being tested. The attack it exists for is subtler: point the folder outside just long enough for the open, then put it back before the second check. I wrote that test, it runs on Windows, and with the check switched off it now fails, as it should.
+
+Windows had its own surprise: it won't let you move a folder while a file inside it is open, so the "swap after the open" attack can't even be staged here. Those tests run in CI on Linux, and to see the third deliberate break (read from the path instead of the open file) fail, I ran the tests once in a throwaway Linux container. Building it also turned up a third hole: on Linux, asking `read_file` for a named pipe would have hung the tool forever.
+
+Nothing re-recorded, nothing live: all 36 recordings replay byte for byte.
+
+**Blog angle:** "a deliberate break that fails nothing is a finding": how switching off the core of a security fix exposed that the tests were proving something easier, and the race test that needs no threads.

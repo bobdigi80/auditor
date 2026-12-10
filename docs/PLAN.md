@@ -53,6 +53,7 @@ Every package beyond these is approved per spec, with its licence.
 | 011 | Make public | the repo is public-ready (MIT licence, front-page README, full-history secret and personal-data audit, a public-readiness test, CLI defaults from `ScanSettings`); visibility and repo settings changed only on my explicit go-ahead (split from the write-up 2026-12-09; local paths left as they are, Q2) **Built; public 2026-12-09.** |
 | 014 | Write up | a case study plus a short series of posts (3–4 of the journal's blog angles), drafted in the portfolio repo on its own branch and PR (split from 011, 2026-12-09) **Built 2026-12-09:** `work/auditor.html` and four drafts in `_drafts/`; publishing is Ian's call. |
 | 015 | Known extras in answer keys | `[[extra]]` entries for real, proven, unplanted defects, counted neither for nor against precision; all 67 false positives triaged; D03 retired; recall pinned unchanged (from the 007, 012 and 008 reports) **Built 2026-12-10:** 7 extras, re-scored in `docs/results/015-rescored.md`. |
+| 016 | Harden the tools for untrusted repos | every read proves the open file is the path's file inside the root; hard-linked files refused; walks capped at 20,000 files; no recording goes stale (from the 002 report, decision 2) **Built 2026-12-10.** |
 | 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo |
 
 ## 6. Safety
@@ -64,7 +65,7 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 
 ## 8. Later / maybe
 - Let the agent run the target's tests in a network-less Docker sandbox to confirm a suspected bug.
-- **Harden the tools for untrusted repos (before 010).** A hard link inside a repo can point at a file outside it, and a path can be swapped for a symlink between `resolve` and the read. Neither matters for our own sample repos. Likely fix: run scans of untrusted repos in the network-less Docker sandbox. (From the 002 report, decision 2.)
+- **Harden the tools for untrusted repos (before 010).** A hard link inside a repo can point at a file outside it, and a path can be swapped for a symlink between `resolve` and the read. Neither matters for our own sample repos. Likely fix: run scans of untrusted repos in the network-less Docker sandbox. (From the 002 report, decision 2.) **Done in 016** (ADR-018), in-process: checked reads by file identity, hard links refused, walks capped. No Docker needed.
 - Suggested fixes as a patch, verified by the tests passing.
 - **A hand-written Messages API tool-use loop**, compared with the Agent SDK version: ADR-003's "learn how agents work" goal, if API access ever makes sense. (From spec 005 and ADR-010; was spec 009.)
 - More languages for sample repos (TypeScript).

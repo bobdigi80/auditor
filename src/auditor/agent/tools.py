@@ -19,7 +19,7 @@ from auditor.tools import FileExcerpt, FileList, GrepResult, RepoRoot, ToolError
 from auditor.tools import grep as grep_tool
 from auditor.tools import list_files as list_files_tool
 from auditor.tools import read_file as read_file_tool
-from auditor.tools.files import MAX_LINES
+from auditor.tools.files import MAX_LINES, walk_stopped_note
 
 SERVER_NAME = "auditor"
 TOOL_NAMES = ("list_files", "read_file", "grep", "report_findings")
@@ -59,10 +59,12 @@ def format_excerpt(excerpt: FileExcerpt) -> str:
 
 def format_file_list(found: FileList) -> str:
     if not found.paths:
-        return "No files found."
+        return "No files found." + (f" ({walk_stopped_note()})" if found.walk_stopped else "")
     lines = list(found.paths)
     if found.truncated:
         lines.append(f"(showing {len(found.paths)} of {found.total})")
+    if found.walk_stopped:
+        lines.append(f"({walk_stopped_note()})")
     return "\n".join(lines)
 
 
@@ -73,6 +75,8 @@ def format_grep(result: GrepResult) -> str:
         summary += f", {result.files_skipped} skipped"
     if result.truncated:
         summary += ", list cut short"
+    if result.walk_stopped:
+        summary += f", {walk_stopped_note()}"
     lines.append(f"({summary})")
     return "\n".join(lines)
 

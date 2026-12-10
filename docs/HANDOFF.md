@@ -1,35 +1,43 @@
 # Handoff
-Updated: 2026-12-10 (spec 015 built, PR #13 open, decisions recorded; spec 016 drafted)
+Updated: 2026-12-10 (end of session: 015 merged; 016 built, PR #14 open; portfolio PR #26 open)
 
 ## State
-- **`main` is clean and green**, as at the end of 2026-12-09. The repo is public at https://github.com/bobdigi80/auditor, and the case study is live at https://ianpotts.dev/work/auditor.html.
-- **Spec 015, "known extras", is built** on `spec/015-known-extras`, with the PR open and not merged. The branch's checks: 561 tests pass, 6 skipped (the 5 symlink tests, plus the loans E01 race proof, skipped by design); ruff and pyright strict are clean. No live runs and no usage.
-- **What 015 did:**
-  - added `[[extra]]` key entries, which count neither for nor against precision (ADR-017);
-  - triaged all 67 false positives: 38 are 7 real defects (now extras: invoicing E01–E02, rooms E01–E04, loans E01), 23 are deliberate test gaps, 5 are wrong, and 1 stays a near miss;
-  - retired D03 to invoicing E01;
-  - pinned recall unchanged with a property test;
-  - wrote the re-scored table to `docs/results/015-rescored.md` and re-scored the README.
-- **Not published:** the four "Building Auditor" drafts are still in the portfolio's `_drafts/`.
+- **`main` is clean and green** with spec 015 merged (PR #13): known extras in answer keys, ADR-017. The repo is public at https://github.com/bobdigi80/auditor.
+- **Spec 016, "harden the tools for untrusted repos", is built** on `spec/016-harden-tools`. **PR #14** is open, with CI green and not merged.
+  - Every read goes through `RepoRoot.read_checked`, which proves the open file is the path's file by device and file id (ADR-018).
+  - Hard-linked files are refused, and named pipes no longer hang.
+  - Walks stop after 20,000 files.
+  - No recording went stale.
+  - Checks: 575 pass and 9 skip locally; 582 pass and 2 skip in CI, where all 17 hardening tests ran.
+- **Portfolio PR #26** (`auditor-rescored-precision`, CI green, not merged) updates the case study to 015's re-scored precision and fixes the portfolio handoff's stale branch name.
+- **Not published:** the four "Building Auditor" drafts in the portfolio's `_drafts/`.
 
 ## Next step
-1. **Ian reviews and merges PR #13** (spec 015). Its decisions are already answered and recorded in the report: all recommendations accepted.
-2. **After #13 merges:** a portfolio PR changing the case study's precision figures to the README's re-scored ones (Haiku 1.00 / 0.88 / 0.84, Sonnet 1.00 / 0.88 / 1.00 for loans / invoicing / rooms, with feedback). It should say extras are excluded since spec 015, link `docs/results/015-rescored.md`, and fix that repo's handoff (it still says the write-up is "on branch `auditor-write-up`"). Run the portfolio's full test steps (see Gotchas). Approved 2026-12-10.
-3. **Ian reviews spec 016, "harden the tools for untrusted repos"** (`specs/016-harden-tools.md` on `spec/016-harden-tools`, pushed, no PR) and answers Q1–Q3:
-   - Q1: in-process only, no Docker;
-   - Q2: refuse every hard-linked file;
-   - Q3: a walk cap of 20,000 entries.
+1. **Ian reviews and merges Auditor PR #14** and answers its report's 2 decisions (`reports/016-harden-tools-report.md`):
+   1. accept deviations 1–6;
+   2. next spec: recommend (a), drafting 010, the PR-comment GitHub Action, with the comment escaping from the backlog.
 
-   The recommendations are in the spec. Build tests-first once it's Approved. Merge `main` into the branch first if #13 has landed by then.
-4. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. A fifth angle now exists: the 015 triage (journal, 2026-12-10).
-5. **Backlog candidates (PLAN):**
+   Record the answers after the merge.
+2. **Ian reviews and merges portfolio PR #26.** Then check the live page (https://ianpotts.dev/work/auditor.html) shows the new figures. Two things are flagged in that PR for Ian, and not changed:
+   - the case study's "How it was built" line (eleven specs, 524 tests, 16 decisions) is out of date;
+   - draft Part 2 tells the D03 story that 015 resolved.
+3. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. Two new angles in the journal (2026-12-10): the 015 triage, and 016's "a deliberate break that fails nothing".
+4. **Backlog candidates (PLAN):**
+   - spec 010 (its prerequisite is now built);
    - the Sonnet effort sweep;
    - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
-   - the rooms capacity hole;
-   - escaping model text in 010's PR comment.
+   - the rooms capacity hole.
 
 ## Gotchas discovered
+- **Windows won't move a folder while a file under it is open.** A swap after the open can't be staged on Windows, so those tests skip here and run in CI on Linux.
+- **To see a Linux-only test fail locally,** use Docker Desktop:
+  ```
+  MSYS_NO_PATHCONV=1 docker run --rm -v "C:\src\auditor:/src:ro" ghcr.io/astral-sh/uv:python3.13-bookworm-slim bash -c "mkdir /work && cd /src && tar --exclude=.venv --exclude=runs --exclude=.git -cf - . | tar -xf - -C /work && cd /work && uv sync --locked -q && uv run pytest <tests>"
+  ```
+  It copies the repo, so the local `.venv` is never touched.
+- **Every read must go through `RepoRoot.read_checked`.** `test_no_module_reads_a_file_directly` fails on `open`, `read_bytes` or `read_text` in `tools/files.py`, `checker.py` or `agent/tools.py`.
+- **Bash heredocs fail here on scripts with quotes and escapes,** even with `<<'EOF'`. Write the script with the Write tool into the scratchpad, then run it with `uv run python <path>`.
 - **Check every number in a report against its source before committing.** In 015 a count of extras (8 for 7) went into a commit message, and the check caught it before it reached the README.
 - **Extras change the pinned snapshot.** After adding or removing a key entry of any kind, run `UPDATE_SNAPSHOTS=1 uv run pytest tests/test_committed_recordings.py`, and check the diff touches only precision and the outcome counts. `test_known_extras_never_change_recall` guards recall.
 - **A replay eval for a results table can go to the scratchpad:** `auditor eval --model <m> [--no-checker-feedback] --out <scratch>`, then `auditor compare <the four folders> --out docs/results/<file>.md`.

@@ -18,7 +18,7 @@ repository ──► agent (Claude + 4 read-only tools)
                eval: scored against a hidden answer key of planted bugs, decoys and known extras
 ```
 - **The agent** runs on the [Claude Agent SDK](https://docs.claude.com/en/docs/agent-sdk/overview) with only four tools of its own:
-  - `list_files`, `read_file` and `grep` are read-only, and confined to the target folder with no `..` or symlink escape;
+  - `list_files`, `read_file` and `grep` are read-only, and confined to the target folder with no `..`, symlink or hard-link escape. Every read proves the file it opened is the one the path names, so swapping a folder for a link mid-read doesn't work either;
   - `report_findings` hands in the results against a strict schema.
 
   It gets none of Claude Code's built-in tools, settings, hooks or plugins.

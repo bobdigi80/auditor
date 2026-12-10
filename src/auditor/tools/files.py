@@ -9,7 +9,6 @@ from auditor.tools.sandbox import (
     BINARY_SNIFF_BYTES,
     RepoRoot,
     ToolError,
-    is_binary,
     is_ignored_dir,
 )
 
@@ -18,6 +17,8 @@ MAX_LINES = 400
 MAX_FILE_BYTES = 1_048_576
 MAX_MATCHES = 200
 MAX_LINE_CHARS = 1_000
+MAX_WALK_FILES = 20_000
+"""Files a walk may visit per call, matched or not, so a huge repo can't stall a tool (016)."""
 ELLIPSIS = "…"
 
 
@@ -32,6 +33,8 @@ class FileList:
     paths: tuple[str, ...]
     total: int
     truncated: bool
+    walk_stopped: bool = False
+    """The walk hit MAX_WALK_FILES, so `total` counts only what it visited (spec 016)."""
 
 
 @dataclass(frozen=True)
@@ -57,20 +60,22 @@ class GrepResult:
     files_searched: int
     files_skipped: int
     truncated: bool
+    walk_stopped: bool = False
+    """The walk hit MAX_WALK_FILES before searching everything (spec 016)."""
 
 
 def list_files(root: RepoRoot, path: str = ".", pattern: str | None = None) -> FileList:
     """Text files under `path`, sorted, optionally filtered by a glob `pattern`."""
     try:
-        found = sorted(
-            root.display(file)
-            for file in _walk(root, path, pattern)
-            if not _is_binary_or_unreadable(file)
-        )
+        walk = _walk(root, path, pattern)
+        found = sorted(root.display(file) for file in walk.files if _is_readable_text(root, file))
     except OSError:
         raise ToolError(f"Couldn't list '{path}'.") from None
     return FileList(
-        paths=tuple(found[:MAX_PATHS]), total=len(found), truncated=len(found) > MAX_PATHS
+        paths=tuple(found[:MAX_PATHS]),
+        total=len(found),
+        truncated=len(found) > MAX_PATHS,
+        walk_stopped=walk.stopped,
     )
 
 
@@ -82,16 +87,11 @@ def load_text_lines(root: RepoRoot, path: str) -> TextFile:
         raise ToolError(f"'{path}' does not exist.")
     if target.is_dir():
         raise ToolError(f"'{path}' is a directory. Use list_files to see what's in it.")
-    try:
-        if target.stat().st_size > MAX_FILE_BYTES:
-            raise ToolError(f"'{path}' is too large to read (over {MAX_FILE_BYTES:,} bytes).")
-        data = target.read_bytes()
-    except OSError:
-        raise ToolError(f"Couldn't read '{path}'.") from None
-    if b"\x00" in data[:BINARY_SNIFF_BYTES]:
+    checked = root.read_checked(path, max_size=MAX_FILE_BYTES)
+    if b"\x00" in checked.data[:BINARY_SNIFF_BYTES]:
         raise ToolError(f"'{path}' is a binary file.")
-    lines = split_lines(data.decode("utf-8", errors="replace"))
-    return TextFile(path=root.display(target), lines=tuple(lines))
+    lines = split_lines(checked.data.decode("utf-8", errors="replace"))
+    return TextFile(path=checked.path, lines=tuple(lines))
 
 
 def read_file(root: RepoRoot, path: str, start: int = 1, end: int | None = None) -> FileExcerpt:
@@ -134,11 +134,13 @@ def grep(
     matches: list[GrepMatch] = []
     searched = skipped = 0
     try:
-        for file in sorted(_walk(root, path, pattern), key=root.display):
-            if file.stat().st_size > MAX_FILE_BYTES:
+        walk = _walk(root, path, pattern)
+        for file in sorted(walk.files, key=root.display):
+            try:
+                data = root.read_checked(root.display(file), max_size=MAX_FILE_BYTES).data
+            except ToolError:  # too large, hard-linked, changed or unreadable (spec 016)
                 skipped += 1
                 continue
-            data = file.read_bytes()
             if b"\x00" in data[:BINARY_SNIFF_BYTES]:
                 continue
             searched += 1
@@ -146,11 +148,18 @@ def grep(
                 haystack = line.casefold() if ignore_case else line
                 if needle in haystack:
                     if len(matches) == MAX_MATCHES:
-                        return GrepResult(tuple(matches), searched, skipped, truncated=True)
+                        return GrepResult(
+                            tuple(matches), searched, skipped, True, walk_stopped=walk.stopped
+                        )
                     matches.append(GrepMatch(root.display(file), number, _cut(line)))
     except OSError:
         raise ToolError(f"Couldn't search '{path}'.") from None
-    return GrepResult(tuple(matches), searched, skipped, truncated=False)
+    return GrepResult(tuple(matches), searched, skipped, False, walk_stopped=walk.stopped)
+
+
+def walk_stopped_note() -> str:
+    """What the model is told when a walk hits its cap (spec 016)."""
+    return f"stopped after visiting {MAX_WALK_FILES:,} files; narrow the path or pattern"
 
 
 def split_lines(text: str) -> list[str]:
@@ -175,15 +184,39 @@ def _matches(relative: str, pattern: str | None) -> bool:
     return candidate.full_match(pattern)
 
 
-def _is_binary_or_unreadable(file: Path) -> bool:
+def _is_readable_text(root: RepoRoot, file: Path) -> bool:
+    """Listed only if its head can be read through the checks, and has no NUL byte."""
     try:
-        return is_binary(file)
-    except OSError:
-        return True
+        head = root.read_checked(root.display(file), head=BINARY_SNIFF_BYTES).data
+    except ToolError:
+        return False
+    return b"\x00" not in head
 
 
-def _walk(root: RepoRoot, path: str, pattern: str | None) -> Iterator[Path]:
-    """Files under `path` that are inside the root, not ignored, and match `pattern`.
+@dataclass(frozen=True)
+class _Walk:
+    files: tuple[Path, ...]
+    stopped: bool
+    """True if it gave up after visiting MAX_WALK_FILES files."""
+
+
+def _walk(root: RepoRoot, path: str, pattern: str | None) -> _Walk:
+    """Files under `path` that are inside the root, not ignored, and match `pattern`, from
+    at most MAX_WALK_FILES files visited."""
+    found: list[Path] = []
+    visited = 0
+    for file in _candidates(root, path, pattern):
+        if file is None:
+            visited += 1
+            if visited > MAX_WALK_FILES:
+                return _Walk(tuple(found), stopped=True)
+        else:
+            found.append(file)
+    return _Walk(tuple(found), stopped=False)
+
+
+def _candidates(root: RepoRoot, path: str, pattern: str | None) -> Iterator[Path | None]:
+    """Yields None for each file visited, then the file itself if it's kept.
 
     Symlinked and junctioned directories aren't entered. Symlinked files are only kept if
     they resolve to somewhere `root.resolve` accepts.
@@ -192,6 +225,7 @@ def _walk(root: RepoRoot, path: str, pattern: str | None) -> Iterator[Path]:
     if not start.exists():
         raise ToolError(f"'{path}' does not exist.")
     if start.is_file():
+        yield None
         if _matches(root.display(start), pattern):
             yield start
         return
@@ -206,6 +240,7 @@ def _walk(root: RepoRoot, path: str, pattern: str | None) -> Iterator[Path]:
             and not (here / name).is_junction()
         ]
         for name in names:
+            yield None
             file = here / name
             relative = root.display(file)
             if file.is_symlink():
