@@ -7,11 +7,13 @@ from typing import Annotated, Any, Literal, NoReturn, cast
 
 import anyio
 import typer
+from pydantic import ValidationError
 
 from auditor import __version__
 from auditor.agent.options import DEFAULT_MODEL_ALIAS, Effort, ScanSettings, resolve_model
 from auditor.agent.run import QueryFn, ScanRun, api_key_variables, run_scan, sdk_query_fn
 from auditor.checker import check
+from auditor.comment import render_comment, scanned_paths
 from auditor.evals.compare import CompareError, compare_markdown, load_eval
 from auditor.evals.recordings import RECORDINGS_DIR
 from auditor.evals.runner import (
@@ -22,7 +24,7 @@ from auditor.evals.runner import (
     available_samples,
     run_eval,
 )
-from auditor.findings import CheckResult, ScanStatus
+from auditor.findings import CheckResult, ScanResult, ScanStatus
 from auditor.reporting import (
     eval_summary_lines,
     run_folder,
@@ -306,6 +308,47 @@ def compare(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     typer.echo(text, nl=False)
+
+
+@app.command()
+def comment(
+    result_json: Annotated[Path, typer.Argument(help="A scan's result.json.")],
+    changed: Annotated[
+        Path | None,
+        typer.Option(
+            help="The PR's changed files, one repo-relative path per line "
+            "(as `gh pr diff --name-only` writes them)."
+        ),
+    ] = None,
+    path_prefix: Annotated[
+        str, typer.Option(help="The scanned folder, relative to the repository root.")
+    ] = "",
+    run_url: Annotated[
+        str | None, typer.Option(help="A link to the workflow run (GitHub run URLs only).")
+    ] = None,
+    out: Annotated[
+        Path | None, typer.Option(help="Write the comment here instead of printing it.")
+    ] = None,
+) -> None:
+    """Turn a scan's result.json into a pull-request comment. Calls no model and no network."""
+    try:
+        result = ScanResult.model_validate_json(result_json.read_text(encoding="utf-8"))
+    except OSError as err:
+        _fail(f"Can't read {result_json}: {err.strerror}")
+    except ValidationError:
+        _fail(f"{result_json} isn't a scan result.")
+    in_pr = None
+    if changed is not None:
+        try:
+            lines = changed.read_text(encoding="utf-8").splitlines()
+        except OSError as err:
+            _fail(f"Can't read {changed}: {err.strerror}")
+        in_pr = scanned_paths(lines, path_prefix)
+    text = render_comment(result, changed=in_pr, run_url=run_url)
+    if out is None:
+        typer.echo(text, nl=False)
+    else:
+        out.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _fail(message: str) -> NoReturn:
