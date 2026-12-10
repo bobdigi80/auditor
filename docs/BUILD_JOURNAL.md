@@ -293,3 +293,5 @@ Windows had its own surprise: it won't let you move a folder while a file inside
 Nothing re-recorded, nothing live: all 36 recordings replay byte for byte.
 
 **Blog angle:** "a deliberate break that fails nothing is a finding": how switching off the core of a security fix exposed that the tests were proving something easier, and the race test that needs no threads.
+
+**Later still: 010 drafted.** With 016 merged, the PR-comment Action has its prerequisite. Drafting it made me notice that this is the first time anything the model writes will be shown on a public page, so "model text is hostile" now covers the comment's formatting as well as its facts. The checker already proves every quote is in the code. The new part is making sure a finding can't ping a team, link off-site or break out of its code block. The draft has one overclaim I caught before committing: I'd written that the two-checkout split stops a PR changing "the code that holds the API key". It stops a PR changing the scanner, but on `pull_request` GitHub runs the workflow file from the PR's own branch. The draft now says so, and the risk is spelled out.
