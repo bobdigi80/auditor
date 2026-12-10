@@ -1,0 +1,54 @@
+name: Audit PR
+
+# Spec 010: add the `audit` label to a pull request to audit it once. Each run is billed to the
+# ANTHROPIC_API_KEY secret, so it only ever starts from that deliberate act. To run it again,
+# remove the label and add it back.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  audit:
+    # Forks get no secrets on pull_request, and their code mustn't run with the key anyway.
+    if: >-
+      github.event.label.name == 'audit' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The scanner comes from the default branch, so the pull request can't change it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: tool
+          persist-credentials: false
+
+      # The code to scan: the pull request's head. Nothing here is run, only read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: target
+          persist-credentials: false
+
+      - uses: ./tool
+        with:
+          # This repo audits its demo app; another repo would scan its own folder, or ".".
+          path: examples/pr-demo
+          target-dir: target
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github-token: ${{ github.token }}
+          pr-number: ${{ github.event.pull_request.number }}
+
+  fork-notice:
+    if: >-
+      github.event.label.name == 'audit' &&
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Explain the skip
+        run: echo "::notice::Pull requests from forks aren't audited; they get no secrets."
