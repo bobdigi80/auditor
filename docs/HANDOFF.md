@@ -1,36 +1,34 @@
 # Handoff
-Updated: 2026-12-10 (end of session: spec 010 built, PR open; the live demo waits for merge, the secret and the label)
+Updated: 2026-12-10 (end of session: 015, 016 and 010 merged; portfolio #26 and #27 merged; the PR-comment demo waits for the API key)
 
 ## State
-- **`main`:** specs 015 and 016 merged; the case study shows the re-scored precision, live.
-- **Spec 010, the PR-comment Action, is built** on `spec/010-pr-comment-action`, with the PR open and not merged:
-  - `auditor comment`, pure (`result.json` in, Markdown out), with every model field escaped as hostile;
-  - `action.yml`, a composite action, and `.github/workflows/audit-pr.yml`, gated on the `audit` label, with two checkouts and fork PRs skipped;
-  - `examples/pr-demo/`, the demo target;
-  - ADR-019.
+- **`main` is clean and green.** It has specs 015 (known extras, ADR-017), 016 (tools hardened for untrusted repos, ADR-018) and 010 (PR-comment Action, ADR-019) merged: 15 specs Built, 19 ADRs, 648 tests (CI: 646 passed + 2 skipped).
+- **Live on ianpotts.dev:** the case study shows 015's re-scored precision, and its build line from portfolio #27: "Fourteen specs in nine days, with 584 tests and … 18 architectural decisions". **That line is now one spec behind** (should be 15 / 648 / 19 after 010).
+- **Drafts:** Part 2 tells how the D03 story ended; Part 4 uses the re-scored precision. All four are still unpublished.
+- **The PR-comment Action is merged but has never run live.** It needs the `ANTHROPIC_API_KEY` secret and the `audit` label (neither exists yet), and Ian's approval for the run.
+- **010 decisions:** 1 (deviations) accepted. 2 (the demo) is waiting on the key. 3 (marker lookup in the backlog) is unanswered; recommend yes.
 
-  Checks: 639 pass and 9 skip locally. Escaping was confirmed once with `gh api markdown`: the only links are ours.
-- **Not yet done: the live demo.** The workflow takes the action from `main`, so it can only run after the merge (deviation 1).
-- **Portfolio PR #27** (`auditor-figures-and-drafts`, CI green, not merged) fixes the case study's "How it was built" line (fourteen specs, nine days, 584 tests, 18 decisions). It also updates draft Part 2 (the D03 story ends with spec 015) and draft Part 4 (re-scored precision, with the first-measured figures kept). When 010 merges, the build line becomes 15 specs, 648 tests and 19 decisions; that's a one-line follow-up in the portfolio.
+## Billing, answered today
+The API is billed separately from Claude Pro. Pro includes no API usage, and the API has no free tier; Max, Ultra and Team plans include some monthly API credits. The minimum Console credit purchase is $5 (pricing page, checked 2026-12-10). Ian's setup steps are in the README, "Use it on pull requests" → "Setting up the API key". Recommended: prepaid credits with auto-reload off, so the balance is the spending cap.
 
 ## Next step
-1. **Ian reviews and merges the 010 PR (#15).** Decision 1 (deviations) is accepted and recorded; decisions 2 (the demo) and 3 (marker lookup) are open.
-2. **The live demo, only with Ian's go-ahead at each step:**
-   1. Ian adds the `ANTHROPIC_API_KEY` repository secret. Never touch secrets.
-   2. Create the `audit` label (`gh label create audit --description "Run Auditor on this pull request (billed)"`) if Ian approves, or Ian creates it.
-   3. On a branch `demo/010-pr-comment`, change `items // 3` to `items // 2` in `examples/pr-demo/basket.py` and update its test so it still passes. Open the PR and **ask before adding the label**: one Haiku run, about $0.01–0.02, capped at $0.50.
-   4. Watch the run (`gh run watch`). Check the comment: the bug found, nothing unescaped.
-   5. Add the comment's text and link to the 010 report on `main`, then close the demo PR without merging.
+1. **Ian sets up the key** (README steps 1–4): Console account, $5 of credits, a key named `auditor-github-actions`, and the repository secret `ANTHROPIC_API_KEY`. Never handle the key or the secret yourself; you can confirm the secret's name exists with `gh secret list` once Ian says it's added.
+2. **The `audit` label:** Ian creates it, or approves `gh label create audit --description "Run Auditor on this pull request (billed)"`.
+3. **The demo, asking before the labelled run:**
+   1. On branch `demo/010-pr-comment`, change `items // 3` to `items // 2` in `examples/pr-demo/basket.py`, and its test's expected 600 to match, so the demo's own tests still pass. Open the PR.
+   2. Ask Ian, then add the label: one Haiku run, about $0.01, capped at $0.50.
+   3. `gh run watch`. Check the comment: the planted bug found, nothing unescaped, the header's cost.
+   4. Add the comment and its link to `reports/010-pr-comment-action-report.md` on `main`, record decisions 2 and 3, and close the demo PR without merging.
 
-   If the run fails before the scan, it costs nothing; fix it in a small PR.
-3. **Ian reviews and merges portfolio PR #27.** After 010 merges, update its build line to 15 / 648 / 19.
-4. **Publishing posts:** only on Ian's word. There are three new journal angles from 2026-12-10 (015, 016, 010).
-5. **Backlog (PLAN):**
+   If the run fails, read the job log first. A failure before the scan step costs nothing.
+4. **Portfolio:** a one-line PR updating the case study's build line to "Fifteen specs in nine days, with 648 tests and an append-only log of 19 architectural decisions". Check the counts on `main` first (`git grep -l "^Status: Built" -- specs | wc -l`, `grep -c "^## ADR-" docs/ARCHITECTURAL_DECISIONS.md`, and the latest CI test line).
+5. **Publishing posts:** only on Ian's word, one per PR. Journal angles from 2026-12-10: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI".
+6. **Backlog (PLAN):**
    - the Sonnet effort sweep;
    - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
    - the rooms capacity hole;
-   - marker-based comment lookup, if another bot comments in a repo using the action.
+   - marker-based comment lookup.
 
 ## Gotchas discovered
 - **Never undo a break with `str.replace(broken, original)` when `broken` can be empty.** `"abc".replace("", "x")` gives `"xaxbxcx"`. Save the original bytes and write them back.

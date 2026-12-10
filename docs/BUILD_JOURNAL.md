@@ -305,3 +305,11 @@ The safe design has a funny consequence: the workflow takes the scanner from `ma
 **I broke my own file with a test script.** My script for deliberate breaks undid each break with `replace(broken, original)`. One break replaced a line with nothing, and Python's `str.replace("", x)` inserts `x` between every character: `comment.py` grew 19,000 lines. The script's own "is it restored?" check caught it. Nothing uncommitted was in the file, so `git restore` put it back, and the script now writes the saved original bytes instead.
 
 **Blog angle:** "your AI's output is user input": the comment-escaping checklist, checked against GitHub's renderer, and why the scanner shouldn't come from the pull request it scans.
+
+## 2026-12-10: End of a long day
+
+Four specs merged in one day: 015 (known extras: 38 of the 67 "false positives" were real), 016 (the tools hardened for untrusted repos), 010 (findings posted on pull requests), plus two portfolio PRs that put the re-scored precision and the current build figures on the case study. No live model runs all day; everything was re-scored from recordings. Auditor is now 15 specs and 19 architectural decisions in nine days, with 648 tests.
+
+What's left is the first live run of the Action, and it can't happen yet for a reason I like. The scanner comes from `main`, so the PR that added it couldn't run it. It also needs something new: **an API key, which is money on top of my Pro subscription.** The API is billed separately and Pro includes no API credits, so the demo needs at least the $5 minimum in Console credits, of which one Haiku scan of the demo folder should use about a cent. I've written the setup down in the README, with the prepaid balance (auto-reload off) as the real spending cap.
+
+**Blog angle:** "the free part ends at CI": a project built entirely on a subscription meets the one place it can't use it, and why that's the right line (Anthropic's terms ask SDK tools to use an API key, and a key in CI should be prepaid and capped anyway).

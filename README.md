@@ -113,6 +113,22 @@ jobs:
 
 `auditor comment runs/<scan>/result.json --changed changed.txt` prints the same comment locally, with no model and no network.
 
+### Setting up the API key
+The Action can't use a Claude subscription: in GitHub Actions the scan runs on an Anthropic API key. **The API is billed separately from Claude Pro.** A Pro subscription includes no API usage, and the API has no free tier. (Max, Ultra and Team plans include some monthly API credits; Pro doesn't.) Checked against [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-10.
+
+1. **Open the [Claude Console](https://platform.claude.com/)** and sign in. It's a separate account and bill from claude.ai, even with the same email.
+2. **Buy credits** on the [Billing page](https://platform.claude.com/spending/billing). The minimum is $5. Credits are prepaid, so leave automatic reload off and the balance is a hard ceiling on what the Action can spend.
+3. **Create a key** on the Console's API keys page. Give it a name you'll recognise (e.g. `auditor-github-actions`), and copy it. It's shown only once.
+4. **Add it to the repository as a secret.** Either:
+   - on GitHub: Settings → Secrets and variables → Actions → New repository secret, named `ANTHROPIC_API_KEY`; or
+   - from a terminal: `gh secret set ANTHROPIC_API_KEY --repo <owner>/<repo>`, which prompts for the value, so it never lands in your shell history.
+5. **Create the label:** `gh label create audit --description "Run Auditor on this pull request (billed)"`.
+6. **Use it:** add the `audit` label to a pull request. The comment appears in a minute or two, and the job's summary shows the same text.
+
+**What a run costs:** Claude Haiku 5.5 is $0.10 per million input tokens and $0.50 per million output tokens (prompts under 100,000 tokens). The SDK estimated this project's Haiku scans of its samples (12–25 files) at about $0.01 each, so $5 covers a few hundred scans of a small folder. `max-budget` (default 0.50) caps the SDK's estimate of any one scan.
+
+**If the key leaks or you stop using it,** delete it in the Console (any workflow using it fails from then on), and delete the repository secret. Never put the key in a committed file, a workflow file or an issue. Auditor's own `.env` is gitignored for local use, and the scan refuses to run with a key set unless you pass `--allow-api-key`.
+
 ## Measure it: `auditor eval`
 ```
 uv run auditor eval                                   # replay committed recordings: free
