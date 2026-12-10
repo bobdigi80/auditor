@@ -277,3 +277,7 @@ The rule is written so it can't flatter a run. An extra takes a finding out of p
 I caught one mistake of my own while writing the report: I'd counted 8 extras, and had written that into a commit message, when there are 7. Checking every number in the report against the snapshot found it before it reached the README.
 
 **Blog angle:** "when the student is right and the exam is wrong", part two. What the triage found, why a missing test doesn't count, why races get the weakest proof, and the one test that stops the fix becoming a way to raise your own score.
+
+**Later the same evening:** I accepted every 015 recommendation, keeping the 3 races as extras with their skipped proofs, and chose the next spec: hardening the tools before anything scans someone else's code. The 016 draft fixes the two gaps the 002 report parked (a hard link to a file outside the repo, and a folder swapped for a link between the check and the read) in-process, without the Docker sandbox the backlog had assumed. The idea is to open the file first, then prove the open handle is the file the repo's path names, by comparing file identity numbers. Before writing that down I checked on this Windows machine that Python reports those numbers for an open handle on NTFS, and that making a hard link needs no special privilege, so the tests can run here and not only in CI.
+
+**Blog angle:** "the race you can test without threads": a check-then-use race made deterministic with a hook between the steps, and why proving identity after the open beats trying to stop the swap.

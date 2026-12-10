@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-10 (spec 015 built; PR open)
+Updated: 2026-12-10 (spec 015 built, PR #13 open, decisions recorded; spec 016 drafted)
 
 ## State
 - **`main` is clean and green**, as at the end of 2026-12-09. The repo is public at https://github.com/bobdigi80/auditor, and the case study is live at https://ianpotts.dev/work/auditor.html.
@@ -13,21 +13,21 @@ Updated: 2026-12-10 (spec 015 built; PR open)
 - **Not published:** the four "Building Auditor" drafts are still in the portfolio's `_drafts/`.
 
 ## Next step
-1. **Ian reviews the 015 PR** and answers the report's 4 decisions (`reports/015-known-extras-report.md`):
-   1. the triage, especially the 3 races with only `n/a:` proofs;
-   2. `also` on extras (recommend: backlog);
-   3. a portfolio PR for the case study's precision figures (recommend: yes, next session);
-   4. `Waitlist.Join` capacity (recommend: backlog only).
+1. **Ian reviews and merges PR #13** (spec 015). Its decisions are already answered and recorded in the report: all recommendations accepted.
+2. **After #13 merges:** a portfolio PR changing the case study's precision figures to the README's re-scored ones (Haiku 1.00 / 0.88 / 0.84, Sonnet 1.00 / 0.88 / 1.00 for loans / invoicing / rooms, with feedback). It should say extras are excluded since spec 015, link `docs/results/015-rescored.md`, and fix that repo's handoff (it still says the write-up is "on branch `auditor-write-up`"). Run the portfolio's full test steps (see Gotchas). Approved 2026-12-10.
+3. **Ian reviews spec 016, "harden the tools for untrusted repos"** (`specs/016-harden-tools.md` on `spec/016-harden-tools`, pushed, no PR) and answers Q1–Q3:
+   - Q1: in-process only, no Docker;
+   - Q2: refuse every hard-linked file;
+   - Q3: a walk cap of 20,000 entries.
 
-   Record the answers on `main` after the merge, as for 014.
-2. **If decision 3 is yes:** a portfolio PR changing the case study's precision figures to the README's re-scored ones (Haiku 1.00 / 0.88 / 0.84, Sonnet 1.00 / 0.88 / 1.00 for loans / invoicing / rooms, with feedback). It should say extras are excluded since spec 015, link `docs/results/015-rescored.md`, and fix that repo's handoff (it still says the write-up is "on branch `auditor-write-up`"). Run the portfolio's full test steps (see Gotchas).
-3. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. A fifth angle now exists: the 015 triage (journal, 2026-12-10).
-4. **Backlog candidates (PLAN):**
-   - hardening the tools for untrusted repos, which 010's GitHub Action needs;
+   The recommendations are in the spec. Build tests-first once it's Approved. Merge `main` into the branch first if #13 has landed by then.
+4. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. A fifth angle now exists: the 015 triage (journal, 2026-12-10).
+5. **Backlog candidates (PLAN):**
    - the Sonnet effort sweep;
    - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
-   - the rooms capacity hole.
+   - the rooms capacity hole;
+   - escaping model text in 010's PR comment.
 
 ## Gotchas discovered
 - **Check every number in a report against its source before committing.** In 015 a count of extras (8 for 7) went into a commit message, and the check caught it before it reached the README.
