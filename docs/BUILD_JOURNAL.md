@@ -266,3 +266,14 @@ The thread through the day was the answer key. 008 found that one of my decoys i
 
 **Blog angle:** "when the student is right and the exam is wrong". What to do when your benchmark marks a correct answer wrong, without turning the fix into a way to raise your own score.
 
+## 2026-12-10: the exam was wrong more often than the student
+
+Spec 015 went through all 67 findings the eval had marked as false positives, one by one. **38 of them were real.** They come down to 7 defects nobody planted: an overflow the invoicing `catch` misses (it was sitting under one of my decoys), a size limit skipped for streams that can't seek, a series booking that half-succeeds, a room search blind to anything after midnight, and three check-then-write races. Each is now a "known extra" in its sample's key, with a proof. Four of the proofs are runnable tests that fail the moment someone fixes the defect, which I checked by fixing three of them for a minute. The three races only get a skipped test saying why no test can make them happen, which is the weakest evidence in the set and is flagged as such.
+
+The rest: 23 findings say "no test covers this", which is true but deliberate (the samples' suites have to pass with the bugs in), and 5 are just wrong. Sonnet flagged a precedence problem and in the same breath said "this probably works".
+
+The rule is written so it can't flatter a run. An extra takes a finding out of precision and nothing else. A test scores every recording with and without the extras and checks that recall doesn't move, and it didn't move in any of the 36. Precision with feedback went from 0.64 to 0.84 for Haiku on rooms, and from 0.84 to 1.00 for Sonnet: on the sample with no written rules, every finding Sonnet kept that wasn't a planted bug was a real defect anyway. Recall, tokens and cost matched 008's table to the digit, which was the check that only precision had changed.
+
+I caught one mistake of my own while writing the report: I'd counted 8 extras, and had written that into a commit message, when there are 7. Checking every number in the report against the snapshot found it before it reached the README.
+
+**Blog angle:** "when the student is right and the exam is wrong", part two. What the triage found, why a missing test doesn't count, why races get the weakest proof, and the one test that stops the fix becoming a way to raise your own score.
