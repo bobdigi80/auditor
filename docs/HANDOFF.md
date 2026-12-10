@@ -11,10 +11,10 @@ Updated: 2026-12-10 (end of session: spec 010 built, PR open; the live demo wait
 
   Checks: 639 pass and 9 skip locally. Escaping was confirmed once with `gh api markdown`: the only links are ours.
 - **Not yet done: the live demo.** The workflow takes the action from `main`, so it can only run after the merge (deviation 1).
-- **Still open from the portfolio:** the case study's out-of-date "How it was built" line, and draft Part 2's D03 story.
+- **Portfolio PR #27** (`auditor-figures-and-drafts`, CI green, not merged) fixes the case study's "How it was built" line (fourteen specs, nine days, 584 tests, 18 decisions). It also updates draft Part 2 (the D03 story ends with spec 015) and draft Part 4 (re-scored precision, with the first-measured figures kept). When 010 merges, the build line becomes 15 specs, 648 tests and 19 decisions; that's a one-line follow-up in the portfolio.
 
 ## Next step
-1. **Ian reviews and merges the 010 PR,** and answers the report's decisions (`reports/010-pr-comment-action-report.md`). Record them on `main` after the merge.
+1. **Ian reviews and merges the 010 PR (#15).** Decision 1 (deviations) is accepted and recorded; decisions 2 (the demo) and 3 (marker lookup) are open.
 2. **The live demo, only with Ian's go-ahead at each step:**
    1. Ian adds the `ANTHROPIC_API_KEY` repository secret. Never touch secrets.
    2. Create the `audit` label (`gh label create audit --description "Run Auditor on this pull request (billed)"`) if Ian approves, or Ian creates it.
@@ -23,7 +23,7 @@ Updated: 2026-12-10 (end of session: spec 010 built, PR open; the live demo wait
    5. Add the comment's text and link to the 010 report on `main`, then close the demo PR without merging.
 
    If the run fails before the scan, it costs nothing; fix it in a small PR.
-3. **Portfolio items,** on Ian's word.
+3. **Ian reviews and merges portfolio PR #27.** After 010 merges, update its build line to 15 / 648 / 19.
 4. **Publishing posts:** only on Ian's word. There are three new journal angles from 2026-12-10 (015, 016, 010).
 5. **Backlog (PLAN):**
    - the Sonnet effort sweep;
