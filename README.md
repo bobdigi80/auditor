@@ -81,6 +81,38 @@ Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`
 ### Authentication
 The scan runs on the Claude Agent SDK, which authenticates however your local Claude Code is set up. If you run this yourself, use an Anthropic API key (`ANTHROPIC_API_KEY`), as Anthropic's terms for SDK-based tools ask. A key in the environment is billed, so `auditor scan` and live evals stop if `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, unless you pass `--allow-api-key`. That way spending money is always a deliberate choice. The `--max-budget` cap applies to the SDK's cost estimate, and can be overshot by about one turn.
 
+## Use it on pull requests
+Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated.
+
+```yaml
+# .github/workflows/audit-pr.yml (this repo's own is a working example)
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  audit:
+    if: github.event.label.name == 'audit' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@<sha>        # the PR's code, to be read, never run
+        with: { ref: "${{ github.event.pull_request.head.sha }}", path: target, persist-credentials: false }
+      - uses: bobdigi80/auditor@<sha>       # pin a commit
+        with:
+          path: .                            # the folder to scan
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github-token: ${{ github.token }}
+          pr-number: ${{ github.event.pull_request.number }}
+```
+- **Each run is billed to the API key.** It runs only when someone adds the label, and `max-budget` (default 0.50) caps the SDK's estimate of each scan.
+- **The comment can't be turned against you.** A scanned repo can steer what the model writes, so every piece of model text is escaped before it's posted. No mentions, issue links, URLs, images, HTML or headings get through, and quoted code can't break out of its block. Only findings whose quotes the checker found in the code are shown.
+- **Pull requests from forks are skipped.** GitHub gives them no secrets. Never switch this to `pull_request_target`. And since a branch in your own repo can change the workflow file, only label PRs from people you'd trust with the key.
+
+`auditor comment runs/<scan>/result.json --changed changed.txt` prints the same comment locally, with no model and no network.
+
 ## Measure it: `auditor eval`
 ```
 uv run auditor eval                                   # replay committed recordings: free

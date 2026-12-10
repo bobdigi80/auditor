@@ -221,3 +221,30 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - A test fails if `tools/files.py`, `checker.py` or `agent/tools.py` reads a file any other way.
   - No Docker for confinement. It stays in the backlog for running a target's tests.
 - Consequences: Successful tool output is unchanged, so no recording goes stale. On Windows, an open file pins the folders above it, so the after-open swap can't happen there at all; those tests run in CI on Linux. A repo that legitimately uses hard links can't be read through those files.
+
+## ADR-019: Findings reach pull requests through a label-gated Action, with model text escaped
+- Date: 2026-12-10
+- Status: Accepted. Amends ADR-010 for GitHub Actions only; extends ADR-004 and ADR-005.
+- Context: Spec 010 posts findings as a PR comment. That's the first time model text reaches a public page, the first scan of code someone else wrote, and the first runs that can't use my Claude login.
+- Options considered:
+  - auth: an API-key secret, or a subscription OAuth token;
+  - trigger: a label, every push, or manual dispatch;
+  - where posting lives: inside the agent as a tool, in Auditor's Python, or in a workflow step;
+  - shape: inline review comments, or one summary comment.
+- Decision:
+  - In Actions, the scan uses an `ANTHROPIC_API_KEY` secret (billed), as the README tells everyone else to. Locally, ADR-010 is unchanged.
+  - It runs only when the `audit` label is added. Pull requests from forks are skipped, and `pull_request_target` is never used (a test enforces both).
+  - Two checkouts: the scanner from the default branch, the PR head as the target. The PR's code is read, never run.
+  - Posting is a workflow step with `gh`, after the scan. Auditor's Python and the agent stay offline. `auditor comment` is pure: `result.json` in, Markdown out.
+  - Every model-written field is escaped as hostile:
+    - HTML entities, and backslash-escaped Markdown punctuation;
+    - paragraphs flattened, so no line can start a block;
+    - a WORD JOINER after `@` and `#`, and inside `://` and `www`;
+    - control and bidi characters removed;
+    - caps on each field and on the whole comment;
+    - evidence in a fence longer than any backtick run inside it.
+
+    GitHub's own renderer was used once to confirm it (spec 010 report).
+  - Values reach the action's scripts only through `env:`, never as `${{ }}` inside `run:` (a test enforces it). The API key is in the scan step's environment only.
+  - One comment per PR, updated in place (`gh pr comment --edit-last --create-if-none`).
+- Consequences: Auditing a PR costs real money, a little per run, and the label keeps every run deliberate. Because the workflow takes the action from the default branch, a change to it can only be tried live after it's merged. On `pull_request`, a branch in the same repo can still change the workflow file itself, so the README says to label only PRs from people trusted with the key.
