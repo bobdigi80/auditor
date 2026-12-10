@@ -181,6 +181,14 @@ Each break was undone with a reverse edit and checked with `git status`.
 - **A future decoy may turn out real as well.** ADR-017 now covers that: retire it to an extra.
 
 ## Decisions needing approval
+**Answered 2026-12-10: all recommendations accepted.**
+1. The triage stands, with all 7 extras, including the 3 races with `n/a:` proofs.
+2. `also` on extras stays in the backlog.
+3. A portfolio PR updates the case study's precision figures once this PR is merged.
+4. The `Waitlist.Join` capacity hole stays in the backlog only.
+
+Next: draft spec 016, hardening the tools for untrusted repos.
+
 1. **The triage, and the 7 extras in particular.** Do you agree with each judgement, especially the 3 races that have only `n/a:` proofs? If you want, I can drop the races and keep only the 4 runnable extras: precision would then sit between the two tables.
 2. **`also` on extras** (backlog). It would let the one remaining lost-update finding at `PaymentService.cs:10-12` count as E02, as B06's `also` does for planted bugs. I recommend leaving it in the backlog until a second case appears.
 3. **A portfolio PR for the case study's three precision figures** (Q4), with Haiku invoicing 0.85 → 0.88 and rooms 0.64 → 0.84, and Sonnet's figures 0.95 / 0.79 / 0.84 → 1.00 / 0.88 / 1.00. It would also fix that repo's handoff, which still names the old write-up branch. Recommend yes, in the next session, on your go-ahead.
