@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), and tools hardened for untrusted repos (016). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), tools hardened for untrusted repos (016), and the PR-comment Action (010). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,7 +9,7 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006), `compare` (008)
+  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006), `compare` (008), `comment` (010)
   tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(text): literal search
@@ -21,6 +21,7 @@ auditor/                 (Python package, src layout: src/auditor/)
     prompts.py           SYSTEM_PROMPT and USER_PROMPT
     run.py               run_scan(root, settings, query=...) -> ScanRun; the QueryFn seam
   reporting.py           run files (005); write_eval, eval_summary_lines, render_eval (006)
+  comment.py             render_comment, escape_text, code_block, scanned_paths: the PR comment (010)
   evals/                 evaluation harness                                          004, 006 (built)
     answer_key.py        AnswerKey, PlantedBug (with `also`), Decoy, Extra (015), Location; load_answer_key
     score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
@@ -51,11 +52,37 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - **ScanResult** (built, 005): `check` (the CheckResult), `status` (`ScanStatus`: completed, no_report, turn_cap, budget_cap, refused, error) and `status_detail`, `model`, `effort`, `turns`, `duration_s`, `usage` (`TokenUsage`: input, output, cache-read, cache-write), `estimated_cost_usd` (the SDK's estimate, not a charge on a subscription), `tool_calls` (per tool), `tool_errors`, `report_rejections`, `started_at` (UTC ISO 8601).
 - **AnswerKey** (built, 004; `also` 006; `difficulty` 007): `sample`, `language`, `bugs` (`PlantedBug`: `id` B01.., `file`, `lines` (inclusive range), `anchor`, `category`, `severity`, `difficulty` (`textbook` or `subtle`; optional, but on every bug or none), `description`, `also` (alternative `Location`s in the same file, each `lines` + `anchor`)) `decoys` (`Decoy`: the same without category and severity) and `extras` (`Extra`, 015: `id` E01.., `file`, `lines`, `anchor`, `category`, `severity`, `description`, `found_in`; no `difficulty` or `also`). In TOML they are `[[bug]]`, `[[decoy]]` and `[[extra]]` tables. Ids are unique and entries in the same file may not overlap, across all three kinds. See "Sample repos" below and ADR-009.
 
+## PR comments (built, 010)
+- **Flow:** the `audit` label on a same-repo PR starts `.github/workflows/audit-pr.yml`.
+  1. It checks out the default branch into `tool/` and the PR head into `target/`, both with `persist-credentials: false`.
+  2. It runs the composite action `./tool` (`action.yml` at the repo root), which:
+     - installs Auditor (`uv sync --locked --no-dev`);
+     - scans `target/<path>` with `--allow-api-key`, the key only in that step's `env`;
+     - lists the changed files with `gh pr diff --name-only`;
+     - runs `auditor comment`;
+     - posts with `gh pr comment --edit-last --create-if-none`;
+     - uploads `report.md` and `result.json` (14 days);
+     - fails if the scan errored.
+  3. Fork PRs get a notice job instead.
+- **`auditor comment RESULT_JSON [--changed FILE] [--path-prefix P] [--run-url URL] [--out FILE]`:**
+  - `scanned_paths` maps repo-relative changed files into the scanned folder;
+  - `render_comment` writes a header (model, status, turns, tokens, estimated cost, feedback mode, checker drops) and the kept findings, changed files first, by severity;
+  - findings elsewhere go in a collapsed `<details>`;
+  - "N more not shown" past 60,000 characters;
+  - a footer, with a run link only if it's a GitHub Actions run URL.
+- **Escaping (ADR-019):** `escape_text` and `code_block` are described there. Tests pin a snapshot (`tests/snapshots/comment.md`) and a hostile fixture.
+- **Workflow tests** (`tests/test_workflows.py`, text checks over every workflow and `action.yml`):
+  - every `uses:` pinned to a SHA or a local path;
+  - no `pull_request_target` or `workflow_run`;
+  - no `${{` inside `run:`;
+  - the label and fork conditions, minimal permissions and the two checkouts;
+  - the key only in the scan step.
+
 ## External dependencies
 - **Claude, through the Claude Agent SDK** (`claude-agent-sdk`, MIT; ADR-010). The SDK runs its bundled Claude Code CLI as a subprocess, authenticated by the local Claude Code login. It's the only external service, used only by `scan` and live `eval` runs, never in tests or CI.
 
 ## Configuration
-- No API key: the SDK uses the local Claude Code login. A set `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` stops a scan unless `--allow-api-key`.
+- No API key locally: the SDK uses the local Claude Code login. The PR-comment Action is the exception: it scans on an `ANTHROPIC_API_KEY` repository secret (010, ADR-019). A set `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` stops a scan unless `--allow-api-key`.
 - CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--checker-feedback/--no-checker-feedback` (on; 008, default since 013), `--out runs`, `--json`. Every scan default is read from `ScanSettings` (`cli.DEFAULTS`), and `--model`'s from `options.DEFAULT_MODEL_ALIAS`, so the CLI can't drift from them (013, 011).
 
 ## Build and CI (built, 001)

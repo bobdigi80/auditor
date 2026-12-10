@@ -1,0 +1,113 @@
+name: Auditor PR comment
+description: >-
+  Audit a folder of a checked-out pull request with Auditor, check every finding against the code,
+  and post the verified findings as one comment on the pull request (spec 010).
+author: Ian Potts
+
+inputs:
+  path:
+    description: The folder to scan, relative to target-dir.
+    default: "."
+  target-dir:
+    description: Where the pull request's head is checked out, relative to the workspace.
+    default: target
+  model:
+    description: haiku, sonnet, or a full model ID.
+    default: haiku
+  max-budget:
+    description: The cap on the SDK's estimated cost of one scan, in USD.
+    default: "0.50"
+  anthropic-api-key:
+    description: An Anthropic API key. Each scan is billed to it.
+    required: true
+  github-token:
+    description: A token that can comment on pull requests (pull-requests write).
+    required: true
+  pr-number:
+    description: The pull request to comment on.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+    - name: Install Auditor
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: uv sync --locked --no-dev
+
+    # The key is in this step's environment only. The agent's tools are read-only and offline;
+    # nothing in the scan posts anything (ADR-004, ADR-019).
+    - name: Scan
+      id: scan
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        SCAN_PATH: ${{ github.workspace }}/${{ inputs.target-dir }}/${{ inputs.path }}
+        MODEL: ${{ inputs.model }}
+        MAX_BUDGET: ${{ inputs.max-budget }}
+        OUT: ${{ runner.temp }}/auditor
+      run: |
+        set +e
+        uv run --no-dev auditor scan "$SCAN_PATH" --model "$MODEL" --max-budget "$MAX_BUDGET" \
+          --allow-api-key --out "$OUT"
+        code=$?
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        result=$(find "$OUT" -name result.json | head -n 1)
+        if [ -z "$result" ]; then
+          echo "::error::The scan wrote no result (exit $code)."
+          exit 1
+        fi
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+
+    - name: List the pull request's changed files
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ inputs.pr-number }}
+        OUT: ${{ runner.temp }}/auditor
+      run: gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only > "$OUT/changed.txt"
+
+    - name: Write the comment
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        RESULT: ${{ steps.scan.outputs.result }}
+        PATH_PREFIX: ${{ inputs.path }}
+        OUT: ${{ runner.temp }}/auditor
+      run: |
+        uv run --no-dev auditor comment "$RESULT" --changed "$OUT/changed.txt" \
+          --path-prefix "$PATH_PREFIX" \
+          --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+          --out "$OUT/comment.md"
+        cat "$OUT/comment.md" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Post or update the comment
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ inputs.pr-number }}
+        OUT: ${{ runner.temp }}/auditor
+      run: >-
+        gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$OUT/comment.md"
+        --edit-last --create-if-none
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: auditor-report
+        path: |
+          ${{ runner.temp }}/auditor/*/report.md
+          ${{ runner.temp }}/auditor/*/result.json
+        retention-days: 14
+
+    - name: Fail if the scan errored
+      shell: bash
+      env:
+        CODE: ${{ steps.scan.outputs.code }}
+      run: |
+        if [ "$CODE" = "1" ]; then
+          echo "::error::The scan ended with an error; the comment says so."
+          exit 1
+        fi

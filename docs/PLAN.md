@@ -33,6 +33,7 @@ Every package beyond these is approved per spec, with its licence.
 - **No API key and no spend beyond my Claude Pro subscription** (ADR-010, superseding ADR-002). The agent runs on the Claude Agent SDK, which uses my logged-in Claude Code, so a run uses part of my Pro allowance rather than money. `auditor scan` refuses to run if an API key is set, unless told to.
 - Default model Haiku 5.5 (`claude-haiku-5-5`), the lightest on usage limits; compare against Sonnet 5.5 in the evals (008).
 - Each run reports tokens and the SDK's **estimated** cost, which is a usage measure, not a charge. `--max-budget` caps that estimate.
+- **Exception, PR comments (010, ADR-019):** in GitHub Actions the scan runs on an `ANTHROPIC_API_KEY` secret and is billed, only when the `audit` label is added, capped by `max-budget`.
 - Every live run needs my approval, with roughly how much it uses (CLAUDE.md). Eval specs say how many runs they make and spread them across usage windows. CI never runs a model.
 - Others who want to run it use an API key, per Anthropic's terms; the README doesn't present subscription login as the way to run it.
 
@@ -54,7 +55,7 @@ Every package beyond these is approved per spec, with its licence.
 | 014 | Write up | a case study plus a short series of posts (3–4 of the journal's blog angles), drafted in the portfolio repo on its own branch and PR (split from 011, 2026-12-09) **Built 2026-12-09:** `work/auditor.html` and four drafts in `_drafts/`; publishing is Ian's call. |
 | 015 | Known extras in answer keys | `[[extra]]` entries for real, proven, unplanted defects, counted neither for nor against precision; all 67 false positives triaged; D03 retired; recall pinned unchanged (from the 007, 012 and 008 reports) **Built 2026-12-10:** 7 extras, re-scored in `docs/results/015-rescored.md`. |
 | 016 | Harden the tools for untrusted repos | every read proves the open file is the path's file inside the root; hard-linked files refused; walks capped at 20,000 files; no recording goes stale (from the 002 report, decision 2) **Built 2026-12-10.** |
-| 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo |
+| 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo **Built 2026-12-10:** `auditor comment`, `action.yml`, the label-gated `audit-pr` workflow, escaping checked with GitHub's renderer; the live demo PR runs after merge (it uses the action from `main`). |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
@@ -82,4 +83,4 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - A "re-anchor" helper that finds each answer-key anchor and proposes updated line ranges after a sample is edited. (From the spec 004 report.)
 - **`also` locations on known extras.** Invoicing E02, the lost update, was also reported once at `PaymentService.cs:10-12`, where the stale read happens. Extras have no `also` (spec 015), and that range borders B09, so the finding stays a near miss of B09. (From the spec 015 report.)
 - **`Waitlist.Join` never checks the room's capacity,** and `PromoteInto` books the entry without checking either, so a 30-person request can be promoted into an 8-seat room. Spotted while triaging rooms in spec 015; no run reported it, so it isn't an extra. (From the spec 015 report.)
-- **Escape model text in 010's PR comment.** Code in a scanned repo can steer what the model writes in a finding's title, explanation and fix (prompt injection). The tools and checker stop it reading outside the repo or inventing evidence, but a public PR comment should still escape Markdown, strip mentions and links from model text, and show evidence only as code blocks. (From spec 016, out of scope there.)
+- **Escape model text in 010's PR comment.** Code in a scanned repo can steer what the model writes in a finding's title, explanation and fix (prompt injection). The tools and checker stop it reading outside the repo or inventing evidence, but a public PR comment should still escape Markdown, strip mentions and links from model text, and show evidence only as code blocks. (From spec 016, out of scope there.) **Done in 010** (ADR-019).

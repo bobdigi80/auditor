@@ -1,0 +1,8 @@
+[project]
+name = "pr-demo-basket"
+version = "0.1.0"
+description = "A tiny shopping basket, the target of Auditor's PR-comment demo (spec 010)."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
