@@ -1,16 +1,42 @@
 # Handoff
-Updated: 2026-12-09 (after 014 merged)
+Updated: 2026-12-09 (end of session)
 
-## Just completed
-- **Spec 014 merged** (auditor #12, portfolio #25). The case study is **live** at https://ianpotts.dev/work/auditor.html and linked from the home page. Four "Building Auditor" drafts are in the portfolio's `_drafts/`, unpublished. Report with fact table: `reports/014-write-up-report.md`.
-- Earlier tonight: 011 (public repo, five settings read back) and 013 (checker feedback by default).
+## State at the end of the session
+- **`main` is clean and green.** 524 tests, ruff and pyright strict pass, and CI passes. The repo is **public** at https://github.com/bobdigi80/auditor.
+- **Merged today:** 007, 012, 008, 013 (feedback on by default), 011 (made public) and 014 (write-up). Every decision is recorded in its report.
+- **Live on ianpotts.dev:** the case study at https://ianpotts.dev/work/auditor.html, second in "Selected work".
+- **Not published:** four "Building Auditor" drafts in the portfolio's `_drafts/`.
+- **In progress: spec 015, "known extras", drafted and awaiting Ian's review.** It's on branch `spec/015-known-extras` (pushed, no PR; `specs/015-known-extras.md`). Nothing is built.
 
-## Decisions (2026-12-09)
-- **014:** all recommendations accepted: deviations 1–3; publish one post per PR when Ian says which and when; the tag stays "AI & tooling"; "known extras" next.
+## Spec 015 in brief
+- A new key entry, `[[extra]]` (`E01`…), for a real defect that wasn't planted. A finding there counts neither for nor against precision, and not towards recall.
+- The guards:
+  - every extra needs a proof test, like a planted bug's;
+  - a test asserts every recording's recall and bugs hit are unchanged;
+  - the report lists each recording's precision before and after;
+  - the 008 table stays, with a separate re-scored table.
+- The build starts by triaging all 67 false positives in the 36 recordings (invoicing 22 unlisted, 3 near misses and 3 at D03; rooms 37 unlisted; loans 2 unlisted) into real defect, test gap, wrong or duplicate. The table goes in the report.
+- **Open questions** (recommendations in the spec):
+  - **Q1, D03:** retire it to an extra, with no re-recording. Fixing the sample instead would mean 12 live runs, about $0.75 estimated.
+  - **Q2:** the samples' deliberate test gaps aren't extras; they're marked in the triage table.
+  - **Q3:** Python extras are proven by a test under `tests/`.
+  - **Q4:** update the README "Results so far" to the re-scored precision, then a small portfolio PR for the case study's three precision figures.
 
 ## Next step
-- **Draft the "known extras" spec** (PLAN backlog): real problems found after a key was written (invoicing D03 and the others listed in PLAN) count neither for nor against precision, without editing the key to fit a run. It changes the scoring (ADR-011), so it needs a new ADR and will change pinned scores in `recordings.scores.json`.
-- **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`.
+1. **Ian reviews spec 015** and answers Q1–Q4. Then mark it Approved on the branch, push, and build tests-first:
+   1. key schema;
+   2. scoring;
+   3. integrity tests extended to extras;
+   4. triage and proofs;
+   5. snapshot regenerated, with the recall-unchanged test;
+   6. `docs/results/015-rescored.md` via `auditor compare`;
+   7. docs, report, PR.
+2. With Q1 (a) there are no live runs. With (b), ask before each re-recording batch.
+3. **Publishing posts:** only on Ian's word, one per PR, using the steps in the portfolio's `handoff.md`. The portfolio's own handoff still says the write-up is "on branch `auditor-write-up`"; correct that in the next portfolio PR (that repo makes handoff changes through PRs).
+4. Backlog candidates after 015 (PLAN):
+   - hardening the tools for untrusted repos, which 010's GitHub Action needs;
+   - the Sonnet effort sweep;
+   - stripping a UTF-8 BOM (re-records everything).
 
 ## Gotchas discovered
 - **Portfolio tests:** plain `npm test` fails one link test even on `main` (Writing pages only exist in the Jekyll build). For a full run: `npm run site:build`, then `npm run test:site` (Docker Desktop must be running). A stale `_site` fails "every page exists".
