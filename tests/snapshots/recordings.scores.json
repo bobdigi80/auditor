@@ -2,7 +2,7 @@
   "invoicing/claude-haiku-5-5-20261209-1545-1.json": {
     "status": "completed",
     "recall": 0.9,
-    "precision": 0.9,
+    "precision": 1.0,
     "bugs_hit": [
       "B01",
       "B02",
@@ -16,15 +16,16 @@
     ],
     "decoys_hit": [],
     "extras_hit": [
-      "E01"
+      "E01",
+      "E02"
     ],
     "outcomes": {
       "hit": 9,
       "duplicate": 0,
       "decoy": 0,
-      "near_miss": 1,
+      "near_miss": 0,
       "unlisted": 0,
-      "extra": 1
+      "extra": 2
     },
     "invented_dropped": 0
   },

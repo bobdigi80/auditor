@@ -11,7 +11,15 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from auditor.findings import Category, Severity
 
@@ -34,7 +42,17 @@ class Difficulty(StrEnum):
     SUBTLE = "subtle"
 
 
-class Location(BaseModel):
+def _repo_relative_posix(value: str) -> str:
+    path = PurePosixPath(value)
+    if "\\" in value or path.is_absolute() or ".." in path.parts or ":" in value:
+        raise ValueError("must be a repo-relative path with / separators")
+    return value
+
+
+RepoPath = Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_repo_relative_posix)]
+
+
+class _Range(BaseModel):
     """An inclusive line range, pinned by a one-line quote of its first line."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -68,37 +86,74 @@ class Location(BaseModel):
         return self.lines[1]
 
 
-class _Entry(Location):
+class Location(_Range):
+    """An `also` place as the key writes it. `file` defaults to the entry's own (spec 018)."""
+
+    file: RepoPath | None = None
+
+
+class Place(_Range):
+    """A place an entry can be reported, with its file always filled in (spec 018)."""
+
+    file: RepoPath
+
+
+class _Entry(_Range):
     """What every key entry shares: a place in the code, and a quote that pins it."""
 
     id: str
-    file: Annotated[str, Field(min_length=1, max_length=500)]
+    file: RepoPath
     description: Text
 
-    @field_validator("file")
-    @classmethod
-    def _repo_relative_posix(cls, value: str) -> str:
-        path = PurePosixPath(value)
-        if "\\" in value or path.is_absolute() or ".." in path.parts or ":" in value:
-            raise ValueError("must be a repo-relative path with / separators")
-        return value
-
     @property
-    def locations(self) -> tuple[Location, ...]:
+    def locations(self) -> tuple[Place, ...]:
         """Every place reporting this entry counts: its own range first, then any `also`."""
-        return (Location(lines=self.lines, anchor=self.anchor),)
+        return (Place(file=self.file, lines=self.lines, anchor=self.anchor),)
 
-    def overlaps(self, other: "_Entry") -> bool:
-        return self.file == other.file and any(
-            _ranges_overlap(mine, theirs) for mine in self.locations for theirs in other.locations
+    def overlap_file(self, other: "_Entry") -> str | None:
+        """The file in which one of this entry's places overlaps one of `other`'s, if any."""
+        return next(
+            (
+                mine.file
+                for mine in self.locations
+                for theirs in other.locations
+                if _places_overlap(mine, theirs)
+            ),
+            None,
         )
 
 
-def _ranges_overlap(a: Location, b: Location) -> bool:
-    return a.start <= b.end and b.start <= a.end
+def _places_overlap(a: Place, b: Place) -> bool:
+    return a.file == b.file and a.start <= b.end and b.start <= a.end
 
 
-class PlantedBug(_Entry):
+class _Relocatable(_Entry):
+    """An entry that may be reported in more than one place: planted bugs and known extras."""
+
+    also: tuple[Location, ...] = ()
+    """Other places where reporting this entry is just as correct (spec 006), in the entry's
+    own file unless an item names another (spec 018)."""
+
+    @property
+    def locations(self) -> tuple[Place, ...]:
+        return (
+            *super().locations,
+            *(
+                Place(file=place.file or self.file, lines=place.lines, anchor=place.anchor)
+                for place in self.also
+            ),
+        )
+
+    @model_validator(mode="after")
+    def _also_apart(self) -> Self:
+        places = self.locations
+        for i, first in enumerate(places):
+            if any(_places_overlap(first, second) for second in places[i + 1 :]):
+                raise ValueError(f"{self.id}'s `also` ranges overlap each other or its own range")
+        return self
+
+
+class PlantedBug(_Relocatable):
     """A bug put into the sample on purpose. The agent should find it."""
 
     id: Annotated[str, Field(pattern=r"^B\d{2}$")]
@@ -106,20 +161,6 @@ class PlantedBug(_Entry):
     severity: Severity
     difficulty: Difficulty | None = None
     """Optional, but a key marks every bug or none (spec 007)."""
-    also: tuple[Location, ...] = ()
-    """Other places in the same file where reporting this bug is just as correct (spec 006)."""
-
-    @property
-    def locations(self) -> tuple[Location, ...]:
-        return (Location(lines=self.lines, anchor=self.anchor), *self.also)
-
-    @model_validator(mode="after")
-    def _also_apart(self) -> Self:
-        places = self.locations
-        for i, first in enumerate(places):
-            if any(_ranges_overlap(first, second) for second in places[i + 1 :]):
-                raise ValueError(f"{self.id}'s `also` ranges overlap each other or its own range")
-        return self
 
 
 class Decoy(_Entry):
@@ -128,7 +169,7 @@ class Decoy(_Entry):
     id: Annotated[str, Field(pattern=r"^D\d{2}$")]
 
 
-class Extra(_Entry):
+class Extra(_Relocatable):
     """A real defect that wasn't planted, found after the key was written (spec 015, ADR-017).
 
     A finding here counts neither for nor against precision, and not towards recall. Every extra
@@ -163,9 +204,9 @@ class AnswerKey(BaseModel):
             seen.add(entry.id)
         for i, first in enumerate(entries):
             for second in entries[i + 1 :]:
-                if first.overlaps(second):
+                if (shared := first.overlap_file(second)) is not None:
                     raise ValueError(
-                        f"{first.id} and {second.id} overlap in {first.file}; "
+                        f"{first.id} and {second.id} overlap in {shared}; "
                         "a finding must match at most one entry"
                     )
         marked = [bug.id for bug in self.bugs if bug.difficulty is not None]

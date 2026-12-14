@@ -19,7 +19,7 @@ from auditor.evals.answer_key import (
     AnswerKey,
     Decoy,
     Extra,
-    Location,
+    Place,
     PlantedBug,
     SamplePaths,
     load_answer_key,
@@ -68,24 +68,24 @@ def test_every_sample_is_found() -> None:
 
 @pytest.mark.parametrize(("name", "entry", "place"), PLACES)
 def test_each_anchor_is_on_the_first_line_of_its_range(
-    name: str, entry: PlantedBug | Decoy | Extra, place: Location
+    name: str, entry: PlantedBug | Decoy | Extra, place: Place
 ) -> None:
     # The first line, not anywhere in the range: a one-line shift inside a multi-line range
     # would otherwise go unnoticed (found by breaking the sample on purpose).
-    lines = load_text_lines(RepoRoot(PATHS[name].repo), entry.file).lines
-    assert place.end <= len(lines), f"{entry.id}: range ends past the end of {entry.file}"
+    lines = load_text_lines(RepoRoot(PATHS[name].repo), place.file).lines
+    assert place.end <= len(lines), f"{entry.id}: range ends past the end of {place.file}"
     assert normalise(place.anchor) in normalise(lines[place.start - 1]), (
         f"{name} {entry.id}: anchor {place.anchor!r} isn't on line {place.start} of "
-        f"{entry.file}. Did the sample change? Update the key with it."
+        f"{place.file}. Did the sample change? Update the key with it."
     )
 
 
 @pytest.mark.parametrize(("name", "entry", "place"), PLACES)
 def test_the_checker_keeps_a_finding_quoting_each_anchor(
-    name: str, entry: PlantedBug | Decoy | Extra, place: Location
+    name: str, entry: PlantedBug | Decoy | Extra, place: Place
 ) -> None:
     finding = Finding(
-        file=entry.file,
+        file=place.file,
         line=place.start,
         category=entry.category if isinstance(entry, PlantedBug | Extra) else Category.BUG,
         severity=Severity.LOW,

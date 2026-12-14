@@ -11,7 +11,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from auditor.checker import WINDOW, evidence_line_count
-from auditor.evals.answer_key import AnswerKey, Decoy, Difficulty, Extra, Location, PlantedBug
+from auditor.evals.answer_key import AnswerKey, Decoy, Difficulty, Extra, Place, PlantedBug
 from auditor.findings import (
     Category,
     CheckResult,
@@ -156,7 +156,7 @@ def _scored(
     )
 
 
-def _overlap(start: int, end: int, place: Location) -> int:
+def _overlap(start: int, end: int, place: Place) -> int:
     return min(end, place.end) - max(start, place.start) + 1
 
 
@@ -164,12 +164,13 @@ type Entry = PlantedBug | Decoy | Extra
 
 
 def _entry_at(key: AnswerKey, file: str, start: int, end: int) -> Entry | None:
-    """The entry the span overlaps most; a tie goes to the overlapped range that starts first."""
+    """The entry the span overlaps most; a tie goes to the overlapped range that starts first.
+    Each place is compared in its own file, which an `also` may name (spec 018)."""
     best: tuple[int, int, Entry] | None = None
     for entry in (*key.bugs, *key.decoys, *key.extras):
-        if entry.file != file:
-            continue
         for place in entry.locations:
+            if place.file != file:
+                continue
             overlap = _overlap(start, end, place)
             if overlap <= 0:
                 continue
@@ -179,12 +180,13 @@ def _entry_at(key: AnswerKey, file: str, start: int, end: int) -> Entry | None:
 
 
 def _nearest_bug(key: AnswerKey, file: str, start: int, end: int) -> str | None:
-    """The bug within WINDOW lines of the span (any of its locations), nearest first."""
+    """The bug within WINDOW lines of the span (any of its locations in that file), nearest
+    first."""
     gaps = [
         (place.start - end if end < place.start else start - place.end, bug.id)
         for bug in key.bugs
-        if bug.file == file
         for place in bug.locations
+        if place.file == file
     ]
     near = sorted(gap for gap in gaps if gap[0] <= WINDOW)
     return near[0][1] if near else None
