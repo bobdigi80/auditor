@@ -261,3 +261,16 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - ADR-011's rules are unchanged: overlap, the largest-overlap win, the tie to the earlier range, and near misses against planted bugs only.
   - An `also` is placed so it can't tie with a neighbouring bug. E02's is line 10 alone, not 10–12, because 12–13 would tie with B09 at 13, and the tie-break would take the hit from B09.
 - Consequences: One recorded finding moves, from a near miss to E02. Haiku invoicing without feedback goes from 0.83 to 0.87 mean precision (`docs/results/018-rescored.md`). Recall can't move, which `test_known_extras_never_change_recall` guards. Every place an `also` lists stops counting against precision, so each needs the same evidence as its entry, and `found_in` names the run where it came to light.
+
+## ADR-021: The Action updates only a comment that carries Auditor's marker and author
+- Date: 2026-12-14
+- Status: Accepted. Amends ADR-019's "One comment per PR, updated in place (`gh pr comment --edit-last --create-if-none`)".
+- Context: `--edit-last` edits the last comment written by the token's user. With `GITHUB_TOKEN`, that's `github-actions[bot]`, which every workflow in the repo comments as. So Auditor could overwrite another workflow's comment (spec 010 report, decision 3).
+- Options considered: a `jq` filter in the action; a lookup in Python; matching on the marker only; asking the API who the token is (unverifiable without a live run); a marker per scanned folder.
+- Decision:
+  - Every comment starts with the line `<!-- auditor:pr-comment -->` (`comment.MARKER`). Model text can't put one anywhere it would count: it's entity-escaped outside code, and quoted code sits inside a fence. The lookup reads only the start of a body.
+  - `comment.find_own_comment` picks the newest comment (by `created_at`, then id) whose author is the `comment-author` input (default `github-actions[bot]`) **and** whose body starts with the marker. Malformed items are skipped.
+  - `auditor find-comment` runs it over the raw `gh api --paginate` output (arrays back to back).
+  - The action updates the comment it found with `gh api --method PATCH --input comment.json`, a body written by `auditor comment --json-out`. That avoids `gh api -F` and its placeholder and type magic. If nothing was found, it creates a comment with `gh pr comment --body-file`.
+  - One fixed marker, so one Auditor comment per PR. A per-folder marker is in the backlog.
+- Consequences: Comments written before this change carry no marker, so a later run adds a new comment instead of editing them. The logic is unit-tested in Python. Only the few shell lines that call it are untested live: the workflow still hasn't run end to end, because there's no API key.

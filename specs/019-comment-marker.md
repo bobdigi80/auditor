@@ -1,5 +1,5 @@
 # 019: Marker-based PR-comment lookup
-Status: Approved (2026-12-14). Q1–Q4: recommendations accepted (a `comment-author` input; the lookup in Python; one fixed marker; a hand demo on PR #16 after merge, asking before each post).
+Status: Built (2026-12-14); the hand demo (Q4) follows the merge. Deviation 1: the marker can appear inside the evidence fence (see the report). Approved (2026-12-14). Q1–Q4: recommendations accepted (a `comment-author` input; the lookup in Python; one fixed marker; a hand demo on PR #16 after merge, asking before each post).
 
 ## Goal
 Make the PR-comment Action update **only its own comment**. Today the post step uses `gh pr comment --edit-last --create-if-none`, which edits the last comment written by the token's user. With the default `GITHUB_TOKEN`, that user is `github-actions[bot]`. In a repo where another workflow also comments as the bot, Auditor could overwrite that workflow's comment. (Backlog, from the spec 010 report, decision 3; approved 2026-12-14.)

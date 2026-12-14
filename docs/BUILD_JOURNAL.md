@@ -359,3 +359,15 @@ The range choice mattered more than I expected. E02's natural range was lines 10
 The numbers moved exactly as predicted before any code was written: one finding in one recording, a near miss becoming E02, so that run's precision went from 0.90 to 1.00, and Haiku-on-invoicing without feedback from 0.83 to 0.87. Recall didn't move, and the published case study's numbers (with feedback) didn't either. No model was run.
 
 **Blog angle:** "predict the diff, then make it": writing down exactly which pinned score should change, and by how much, before touching the key, so a re-score is a check rather than a surprise.
+
+## 2026-12-14: spec 019, Auditor only edits its own comment
+
+The PR-comment Action used `gh pr comment --edit-last`, which edits whatever the bot user commented last. Every workflow comments as `github-actions[bot]`, so in a busy repo Auditor could have overwritten a coverage report. Now every Auditor comment starts with an invisible HTML marker, and the Action only updates a comment that has both the marker and the right author. Anyone can type an HTML comment, so the author check matters as much as the marker.
+
+I put the lookup in Python rather than in a `jq` line in the YAML, because the Action has never run live: logic in YAML can only be checked by reading it, and logic in Python gets 27 tests. The update goes through `gh api --input` with a JSON body, not `-F body=@file`. `gh` treats `{owner}` and `{repo}` in `-F` values as placeholders to fill in, and model output that quotes code could contain exactly that.
+
+The test I wrote first caught my own spec out again. The spec said model text can't produce the marker, because `<` is escaped. But the evidence quote isn't model text: it's the repo's own code, shown as it is inside a code fence. A repo containing `<!-- auditor:pr-comment -->` would put it in the comment a second time. Inside a fence it's visible text, not a comment, and the lookup only looks at the start of a body, so it's harmless. The test now says that exactly, instead of the "exactly once" the spec promised.
+
+Three specs in one session, all free: 017, 018 and 019, 59 new tests (648 to 707), and no model run.
+
+**Blog angle:** "the two keys on the door": why "is it marked?" and "who wrote it?" are both needed before a bot edits a comment, and why the lookup lives in tested Python, not in untestable YAML.

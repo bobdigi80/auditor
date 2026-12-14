@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), tools hardened for untrusted repos (016), the PR-comment Action (010), one decoder for file text that drops a leading BOM (017), and `also` on extras, in any file (018). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), tools hardened for untrusted repos (016), the PR-comment Action (010), one decoder for file text that drops a leading BOM (017), `also` on extras, in any file (018), and the PR comment updating only its own (019). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -59,12 +59,14 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
      - installs Auditor (`uv sync --locked --no-dev`);
      - scans `target/<path>` with `--allow-api-key`, the key only in that step's `env`;
      - lists the changed files with `gh pr diff --name-only`;
-     - runs `auditor comment`;
-     - posts with `gh pr comment --edit-last --create-if-none`;
+     - runs `auditor comment` (with `--json-out`);
+     - finds Auditor's own comment (019, ADR-021): `gh api --paginate` lists the PR's comments, and `auditor find-comment --author <comment-author>` prints the id of the newest one by that author that starts with `comment.MARKER`. If there is one, it's updated with `gh api --method PATCH --input comment.json`; otherwise `gh pr comment --body-file` creates one;
      - uploads `report.md` and `result.json` (14 days);
      - fails if the scan errored.
   3. Fork PRs get a notice job instead.
-- **`auditor comment RESULT_JSON [--changed FILE] [--path-prefix P] [--run-url URL] [--out FILE]`:**
+- **`auditor comment RESULT_JSON [--changed FILE] [--path-prefix P] [--run-url URL] [--out FILE] [--json-out FILE]`:**
+  - every comment starts with `MARKER` (`<!-- auditor:pr-comment -->`, 019);
+  - `--json-out` also writes `{"body": ...}` for the PATCH;
   - `scanned_paths` maps repo-relative changed files into the scanned folder;
   - `render_comment` writes a header (model, status, turns, tokens, estimated cost, feedback mode, checker drops) and the kept findings, changed files first, by severity;
   - findings elsewhere go in a collapsed `<details>`;
@@ -76,7 +78,9 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
   - no `pull_request_target` or `workflow_run`;
   - no `${{` inside `run:`;
   - the label and fork conditions, minimal permissions and the two checkouts;
-  - the key only in the scan step.
+  - the key only in the scan step;
+  - the post step uses `find-comment` and the PATCH, never `--edit-last`, and the marker string lives only in Python (019).
+- **`auditor find-comment COMMENTS_JSON --author LOGIN`** (019): `comment.parse_comment_pages` reads back-to-back JSON arrays with `JSONDecoder.raw_decode`, and `find_own_comment` picks the id. It prints the id or nothing and exits 0, or 2 on input that isn't pages of objects.
 
 ## External dependencies
 - **Claude, through the Claude Agent SDK** (`claude-agent-sdk`, MIT; ADR-010). The SDK runs its bundled Claude Code CLI as a subprocess, authenticated by the local Claude Code login. It's the only external service, used only by `scan` and live `eval` runs, never in tests or CI.
