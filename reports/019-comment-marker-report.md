@@ -88,6 +88,7 @@ The author check fails exactly one test. That isn't a sign of logic living in tw
 - **D4:** `find-comment` fails fast with exit 2 on bad input. Under `bash -e` in the action, that fails the step instead of creating a duplicate comment.
 - **D1:** `find_own_comment` returns `int | None`, and parsing raises a typed `CommentListError`.
 - **ADR-019's untested-live caveat still stands.** The README and ADR-021 say so.
+- **Caught by CI, not by me:** the first PR run failed `ruff format --check`. Ruff also formats Python code blocks in Markdown, and the spec's sketch needed one more blank line. Locally I had checked only `src tests`, following a handoff gotcha I'd written earlier the same day. That gotcha now says to run the check with no paths, as CI does. Fixed in `1ec2c24`, and CI passes.
 
 ## Risks
 - **The shell lines are untested live:** `gh api --paginate` and the PATCH call. The Python they hand off to is tested, and the hand demo (Q4) will exercise those exact commands against the real API.
