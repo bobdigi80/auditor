@@ -1,5 +1,5 @@
 # 020: One Auditor comment per scanned folder
-Status: Draft
+Status: Approved (2026-12-14). Q1–Q4: recommendations accepted (a slug plus a short hash; fix the scratch folder and the upload name here too; the folder in the heading; no hand demo).
 
 ## Goal
 Let one pull request carry **one Auditor comment for each folder** the Action scans, so that a repo that audits two folders on one PR gets two comments, each updated in place, rather than two scans fighting over one. (Backlog, from spec 019, Q3; ADR-021.)
