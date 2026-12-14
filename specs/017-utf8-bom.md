@@ -1,5 +1,5 @@
 # 017: Strip a leading UTF-8 BOM, and keep recording paths relative
-Status: Draft
+Status: Approved (2026-12-14). Q1–Q2: recommendations accepted (BOM fixtures written into `tmp_path`; a recording outside the working directory is labelled `<sample>/<file name>`).
 
 ## Goal
 Make the tools and the checker treat a file that starts with a UTF-8 byte order mark (BOM) the same as one that doesn't, so a correct quote of line 1 of such a file is kept. BOMs are common in real .NET code. While in this area, fix `EvalRun.recording` so it's never an absolute local path. Both items come from the PLAN "Later / maybe" backlog.
