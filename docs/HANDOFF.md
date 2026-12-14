@@ -9,6 +9,7 @@ Updated: 2026-12-14 (end of session: 017, 018 and 019 merged; first Auditor post
   - **019**, PR #19: the PR comment carries a hidden marker. The Action updates only a comment with both the marker and `comment-author`, and the lookup is in Python (`auditor find-comment`). ADR-021. The hand demo on PR #16 created, then updated, [comment 7698037502](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502).
   - Every report's decisions are recorded. No model ran all session.
 - **Portfolio:** PR #30 is merged and live. "The test that passed before the fix" is at https://ianpotts.dev/writing/building-auditor-the-test-that-passed-before-the-fix/, and the case study reads eighteen specs in thirteen days, 707 tests and 21 decisions. The four-part "Building Auditor" series is still in `_drafts/`.
+- **README command reference (after the handoff):** an outside orchestrator tool added a "Command reference" section on `orch/20261214-1635-add-a-command-reference-section-to-the/{task,piece-1}` (worktrees under `C:\src\llm-orchestrator\worktrees\`). Ian merged it as PR #21 (`978e133`). It was checked against `cli.py` and `ScanSettings`, and it all matches. The `orch/*` branches (local and remote) and the worktrees are still there, for Ian to delete.
 - **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
@@ -31,6 +32,7 @@ Ask Ian what's next. Candidates:
 3. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first.
 
 ## Gotchas discovered
+- **Fetch before trusting the handoff.** Other tools (e.g. the llm-orchestrator) can merge into `main` after a handoff is written. Run `git fetch` and `git log main..origin/main` at the start of a session.
 - **Posting by hand is as `bobdigi80`, not the bot,** so a hand run of the post step needs `find-comment --author bobdigi80`. `gh api ... --jq .body` adds a trailing newline, so compare bodies as JSON, not with `cmp` (019 demo).
 - **The break script must decode pytest output with `errors="replace"`.** Assertion diffs can carry cp1252 bytes on Windows, and a strict decode crashes the reader thread (019).
 - **A YAML comment can trip the workflow text tests.** `test_only_auditors_own_comment_is_updated` rejects `--edit-last` anywhere in `action.yml`, comments included (019).

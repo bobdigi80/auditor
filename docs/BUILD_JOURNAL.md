@@ -397,3 +397,9 @@ The pattern of the day was the plan being wrong and the first check catching it:
 None of these reached `main` wrong.
 
 **Blog angle:** "five times the plan was wrong in one day": not a story of mistakes, but of where each was caught, and how cheap each catch was because the check ran first.
+
+## 2026-12-14: A command reference, from outside the loop
+
+After the handoff, I tried a separate orchestrator tool on Auditor. It added a "Command reference" section to the README: the six commands, the options `scan` and `eval` share with their defaults, and the options only `eval` has. It worked in its own branches and worktrees, outside the playbook, and I merged it as PR #21. The next session found branches the handoff didn't mention, checked the section line by line against `cli.py` and `ScanSettings` (every option name and default matched), and went to bring it into `main`, only to have the push rejected because it was already there. Tests, format and lint are all green with it in.
+
+**Blog angle:** "two agents, one `main`": a handoff is only true until something else writes to the repo, so fetch before assuming it's current.
