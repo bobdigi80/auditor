@@ -35,6 +35,7 @@ Make the PR-comment Action update **only its own comment**. Today the post step 
 ```python
 MARKER = "<!-- auditor:pr-comment -->"
 
+
 def find_own_comment(comments: Iterable[Mapping[str, object]], author: str) -> int | None:
     """The newest comment by `author` that starts with MARKER, or None."""
 ```
