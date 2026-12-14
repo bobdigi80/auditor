@@ -2,7 +2,7 @@
 Updated: 2026-12-14 (evening: spec 020 built, PR open for review)
 
 ## State
-- **Spec 020 is built and its PR is open for Ian's review** (branch `spec/020-comment-per-folder`). It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`, with decisions: accept deviations 1–3, then what's next. On the branch: 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). No model ran, and there was no hand demo (Q4).
+- **Spec 020 is built and its PR is open for Ian's review** (branch `spec/020-comment-per-folder`). It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`. Deviations 1–3 are accepted, and CI passed on PR #22. Still open: Ian merges it, and decides what's next. On the branch: 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). No model ran, and there was no hand demo (Q4).
 - **`main`** has 18 specs Built, 21 ADRs and 707 tests until 020 merges.
 - **Merged this session:**
   - **017**, PR #17: one decoder for file text that drops a leading UTF-8 BOM, and recording labels that are never absolute. The checker turned out never to have had the BOM bug (deviation 1). Follow-up PR #20 corrected the sample BOM test's comment.
@@ -14,7 +14,7 @@ Updated: 2026-12-14 (evening: spec 020 built, PR open for review)
 - **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
-Wait for Ian's review of the 020 PR, and record his decisions in the report when he answers. Then ask what's next. Candidates:
+PR #22 (020) waits for Ian to merge. Then ask what's next. Candidates:
 1. **Another post**, only on his word and one per portfolio PR:
    - one of the four drafts (Parts 1–4); or
    - a journal angle:

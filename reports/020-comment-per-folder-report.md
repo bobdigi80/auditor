@@ -108,6 +108,10 @@ The `startswith` break fails one test. Following the handoff's rule, I checked w
 - **Renaming the scanned folder** gives it a new key, so it gets a new comment, and the old one stays. That's expected, but worth knowing.
 
 ## Decisions needing approval
+**Answered 2026-12-14:** CI passed on PR #22.
+1. Deviations 1–3 are accepted.
+2. Next: not yet decided.
+
 1. **Accept deviations 1–3?** **Recommend yes.** All three are small, and 2 is pinned by a test.
 2. **Next.** The free backlog is now empty except the rooms capacity hole, which needs a run to report it first. The options:
    - (a) the Sonnet effort sweep (live: I'd estimate the usage first);
