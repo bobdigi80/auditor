@@ -121,10 +121,33 @@ def test_the_github_token_is_only_where_gh_needs_it() -> None:
             assert "gh pr " in step, step.splitlines()[0]
 
 
-def test_the_comment_is_updated_in_place() -> None:
+def _post_step() -> str:
+    (step,) = [s for s in _steps(_text(ACTION)) if "name: Post or update the comment" in s]
+    return step
+
+
+def test_only_auditors_own_comment_is_updated() -> None:
+    """Spec 019: --edit-last edited the bot's last comment, whichever workflow wrote it."""
     text = _text(ACTION)
-    assert "gh pr comment" in text
-    assert "--edit-last" in text and "--create-if-none" in text
+    step = _post_step()
+    assert "--edit-last" not in text
+    assert "auditor find-comment" in step and '--author "$AUTHOR"' in step
+    assert "--method PATCH" in step and '--input "$OUT/comment.json"' in step
+    assert 'gh pr comment "$PR"' in step and '--body-file "$OUT/comment.md"' in step
+    assert "AUTHOR: ${{ inputs.comment-author }}" in step
+    assert '--json-out "$OUT/comment.json"' in text
+
+
+def test_the_comment_author_defaults_to_the_actions_bot() -> None:
+    text = _text(ACTION)
+    assert re.search(r"  comment-author:\n(?:    .+\n)*?    default: github-actions\[bot\]\n", text)
+
+
+def test_the_marker_lives_in_python_only() -> None:
+    from auditor.comment import MARKER
+
+    assert MARKER not in _text(ACTION)
+    assert "<!--" not in _text(ACTION)
 
 
 def test_the_job_has_a_time_limit() -> None:

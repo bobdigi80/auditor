@@ -8,14 +8,19 @@ any of those would act on GitHub. `escape_text` makes model text inert, `code_bl
 quote inside its fence, and only findings the checker kept are shown (ADR-005).
 """
 
+import json
 import re
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import PurePosixPath
+from typing import cast
 
 from auditor.findings import ScanResult, ScanStatus, Severity, VerifiedFinding
 from auditor.reporting import feedback_label
 
+MARKER = "<!-- auditor:pr-comment -->"
+"""The first line of every comment, so the Action finds its own (spec 019). Model text
+can't contain it: `escape_text` entity-escapes `<`, and quotes sit inside fences."""
 MAX_COMMENT_CHARS = 60_000
 """GitHub's limit is 65,536; the rest is headroom."""
 TITLE_CHARS = 120
@@ -148,7 +153,7 @@ def render_comment(
     first = [f for f in findings if not split or f.file in in_pr]
     rest = [f for f in findings if split and f.file not in in_pr]
 
-    lines = _header(result, len(findings), len(first) if split else None)
+    lines = [MARKER, *_header(result, len(findings), len(first) if split else None)]
     budget = MAX_COMMENT_CHARS - _FOOTER_RESERVE - _length(lines)
     shown = 0
 
@@ -272,3 +277,57 @@ def _footer(run_url: str | None) -> list[str]:
 
 def _length(lines: Sequence[str]) -> int:
     return sum(len(line) + 1 for line in lines)
+
+
+# Finding our own comment (spec 019, ADR-021) ---------------------------------------------------
+
+
+class CommentListError(ValueError):
+    """The text isn't what `gh api --paginate .../comments` prints."""
+
+
+def parse_comment_pages(text: str) -> list[object]:
+    """Every item from `gh api --paginate` output: JSON arrays, one per page, back to back."""
+    decoder = json.JSONDecoder()
+    items: list[object] = []
+    position = 0
+    while (position := _skip_space(text, position)) < len(text):
+        try:
+            page, position = decoder.raw_decode(text, position)
+        except json.JSONDecodeError as err:
+            raise CommentListError(f"not JSON at character {err.pos}") from None
+        if not isinstance(page, list):
+            raise CommentListError("a page isn't a JSON array")
+        for item in cast(list[object], page):
+            if not isinstance(item, dict):
+                raise CommentListError("an item isn't a JSON object")
+            items.append(cast(object, item))
+    return items
+
+
+def _skip_space(text: str, position: int) -> int:
+    while position < len(text) and text[position].isspace():
+        position += 1
+    return position
+
+
+def find_own_comment(comments: Iterable[object], author: str) -> int | None:
+    """The id of the newest comment by `author` whose body starts with MARKER, or None.
+
+    Both checks matter: the marker keeps Auditor off another workflow's comments by the same
+    bot, and the author keeps it off anyone else's comment that happens to start with the
+    marker. Malformed items are skipped, never trusted."""
+    best: tuple[str, int] | None = None
+    for item in comments:
+        if not isinstance(item, Mapping):
+            continue
+        fields = cast(Mapping[str, object], item)
+        id_, user, body = fields.get("id"), fields.get("user"), fields.get("body")
+        created = fields.get("created_at", "")
+        if type(id_) is not int or not isinstance(body, str) or not isinstance(created, str):
+            continue
+        if not isinstance(user, Mapping) or cast(Mapping[str, object], user).get("login") != author:
+            continue
+        if body.startswith(MARKER) and (best is None or (created, id_) > best):
+            best = (created, id_)
+    return best[1] if best is not None else None
