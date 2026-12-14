@@ -110,7 +110,9 @@ The model's title came out as plain text: `<strong>@team [click](https://evil.ex
 **Answered 2026-12-10 (in part):**
 1. Deviations 1–7 are accepted.
 
-Decisions 2 (the demo's secret, label and run) and 3 (marker-based lookup) are still open.
+**Answered 2026-12-14:**
+2. **No API key.** The demo runs without the Action: a local scan of the demo PR's code on my Claude login, then `auditor comment` and `gh pr comment` by hand. It's a real comment, but the workflow itself stays untested live.
+3. **Yes:** marker-based comment lookup is in PLAN "Later / maybe".
 
 1. **Accept deviations 1–7?** **Recommend yes.**
 2. **Before the demo, after you merge this:**
