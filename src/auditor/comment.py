@@ -8,6 +8,7 @@ any of those would act on GitHub. `escape_text` makes model text inert, `code_bl
 quote inside its fence, and only findings the checker kept are shown (ADR-005).
 """
 
+import hashlib
 import json
 import re
 import unicodedata
@@ -124,9 +125,39 @@ def _longest_backtick_run(text: str) -> int:
 # The comment -----------------------------------------------------------------------------------
 
 
+def _folder(prefix: str) -> PurePosixPath:
+    """The scanned folder, normalised: `./a/b/`, `a\\b` and ` a/b ` are all `a/b`; `""` is `.`."""
+    return PurePosixPath(prefix.replace("\\", "/").strip())
+
+
+_SLUG_CHARS = 40
+
+
+def folder_key(path_prefix: str) -> str:
+    """A short name for a scanned folder (spec 020): `""` for the whole repo.
+
+    A readable slug of the path, then the first 8 hex digits of its SHA-256, which keeps apart
+    folders whose slugs collide (`a/b`, `a-b`, `a_b`). Only `[A-Za-z0-9-]`, never `--` and never
+    a `-` at either end, so it's safe in an HTML comment, a file name and an artefact name."""
+    folder = _folder(path_prefix)
+    if str(folder) == ".":
+        return ""
+    path = folder.as_posix()
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", path, flags=re.ASCII).strip("-")[:_SLUG_CHARS]
+    digest = hashlib.sha256(path.encode("utf-8", "surrogatepass")).hexdigest()[:8]
+    return "-".join(part for part in (slug.strip("-"), digest) if part)
+
+
+def marker_for(path_prefix: str) -> str:
+    """The first line of the comment for one scanned folder. The whole repo keeps spec 019's
+    `MARKER`, so comments written before spec 020 are still found."""
+    key = folder_key(path_prefix)
+    return f"<!-- auditor:pr-comment folder={key} -->" if key else MARKER
+
+
 def scanned_paths(changed: Iterable[str], prefix: str) -> frozenset[str]:
     """The PR's changed files, as paths inside the scanned folder `prefix`."""
-    base = PurePosixPath(prefix.replace("\\", "/").strip())
+    base = _folder(prefix)
     inside: set[str] = set()
     for line in changed:
         path = PurePosixPath(line.strip())
@@ -144,16 +175,19 @@ def render_comment(
     *,
     changed: Iterable[str] | None = None,
     run_url: str | None = None,
+    folder: str = ".",
 ) -> str:
-    """The comment for one scan. `changed` lists the PR's changed files as paths inside the
-    scanned folder (see `scanned_paths`); without it, every finding is listed plainly."""
+    """The comment for one scan of `folder`. `changed` lists the PR's changed files as paths
+    inside the scanned folder (see `scanned_paths`); without it, every finding is listed plainly.
+    """
     findings = sorted(result.check.kept, key=_order)
     split = changed is not None
     in_pr = frozenset(changed or ())
     first = [f for f in findings if not split or f.file in in_pr]
     rest = [f for f in findings if split and f.file not in in_pr]
 
-    lines = [MARKER, *_header(result, len(findings), len(first) if split else None)]
+    header = _header(result, len(findings), len(first) if split else None, _folder(folder))
+    lines = [marker_for(folder), *header]
     budget = MAX_COMMENT_CHARS - _FOOTER_RESERVE - _length(lines)
     shown = 0
 
@@ -194,9 +228,11 @@ def _order(kept: VerifiedFinding) -> tuple[int, str, int]:
     return (_SEVERITY_ORDER[kept.finding.severity], kept.file, kept.matched_line)
 
 
-def _header(result: ScanResult, total: int, in_pr: int | None) -> list[str]:
+def _header(result: ScanResult, total: int, in_pr: int | None, folder: PurePosixPath) -> list[str]:
     noun = "finding" if total == 1 else "findings"
     title = f"## Auditor: {total} verified {noun}"
+    if str(folder) != ".":
+        title += f" in {code_span(folder.as_posix())}"
     if in_pr is not None:
         title += f" ({in_pr} in files this PR changes)"
     usage = result.usage
@@ -311,12 +347,14 @@ def _skip_space(text: str, position: int) -> int:
     return position
 
 
-def find_own_comment(comments: Iterable[object], author: str) -> int | None:
-    """The id of the newest comment by `author` whose body starts with MARKER, or None.
+def find_own_comment(comments: Iterable[object], author: str, folder: str = ".") -> int | None:
+    """The id of the newest comment by `author` whose first line is `folder`'s marker, or None.
 
     Both checks matter: the marker keeps Auditor off another workflow's comments by the same
     bot, and the author keeps it off anyone else's comment that happens to start with the
-    marker. Malformed items are skipped, never trusted."""
+    marker. The whole first line must match (spec 020), so one folder's comment can never be
+    taken for another's. Malformed items are skipped, never trusted."""
+    marker = marker_for(folder)
     best: tuple[str, int] | None = None
     for item in comments:
         if not isinstance(item, Mapping):
@@ -328,6 +366,7 @@ def find_own_comment(comments: Iterable[object], author: str) -> int | None:
             continue
         if not isinstance(user, Mapping) or cast(Mapping[str, object], user).get("login") != author:
             continue
-        if body.startswith(MARKER) and (best is None or (created, id_) > best):
+        first_line = body.split("\n", 1)[0].removesuffix("\r")
+        if first_line == marker and (best is None or (created, id_) > best):
             best = (created, id_)
     return best[1] if best is not None else None

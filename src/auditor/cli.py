@@ -16,6 +16,7 @@ from auditor.checker import check
 from auditor.comment import (
     CommentListError,
     find_own_comment,
+    folder_key,
     parse_comment_pages,
     render_comment,
     scanned_paths,
@@ -354,7 +355,7 @@ def comment(
         except OSError as err:
             _fail(f"Can't read {changed}: {err.strerror}")
         in_pr = scanned_paths(lines, path_prefix)
-    text = render_comment(result, changed=in_pr, run_url=run_url)
+    text = render_comment(result, changed=in_pr, run_url=run_url, folder=path_prefix)
     if out is None:
         typer.echo(text, nl=False)
     else:
@@ -371,6 +372,10 @@ def find_comment(
         Path, typer.Argument(help="What `gh api --paginate .../issues/<n>/comments` printed.")
     ],
     author: Annotated[str, typer.Option(help="The login the Action comments as.")],
+    path_prefix: Annotated[
+        str,
+        typer.Option(help="The scanned folder, relative to the repository root (spec 020)."),
+    ] = "",
 ) -> None:
     """Print the id of Auditor's own comment on a pull request, or nothing (spec 019)."""
     try:
@@ -381,9 +386,20 @@ def find_comment(
     except CommentListError as err:
         typer.echo(f"{comments_json} isn't the comment list from gh api: {err}", err=True)
         raise typer.Exit(2) from None
-    found = find_own_comment(comments, author)
+    found = find_own_comment(comments, author, folder=path_prefix)
     if found is not None:
         typer.echo(str(found))
+
+
+@app.command("folder-key")
+def folder_key_(
+    path_prefix: Annotated[
+        str, typer.Argument(help="The scanned folder, relative to the repository root.")
+    ],
+) -> None:
+    """Print a short, safe name for a scanned folder, or `repo` for the whole repo (spec 020).
+    The Action names its scratch folder and its artefact with it."""
+    typer.echo(folder_key(path_prefix) or "repo")
 
 
 def _fail(message: str) -> NoReturn:
