@@ -1,10 +1,11 @@
 # Handoff
-Updated: 2026-12-14 (end of session: 020 merged; series Parts 1–3 live, Part 4 in portfolio PR #35)
+Updated: 2026-12-14 (end of session: 020 merged; the four-part series is live; cross-links in portfolio PR #36)
 
 ## State
 - **`main` is clean and green** (CI on `4bb7216`). 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). Nothing is in flight in this repo.
 - **020 merged** as PR #22. It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`. Deviations 1–3 are accepted. No model ran, and there was no hand demo (Q4).
-- **Portfolio:** Part 4, "Let the checker talk back", the last of the series, is in **PR #35, open for Ian to merge** (dated 21:40 UTC). Its part mentions link, and so do Part 3's "part 4" mentions and its "Next" line, so the series is linked in order. Its Sonnet precision figures match the latest table (`018-rescored.md`): 0.78 → 0.88, 0.93 → 1.00, 1.00 held. CI passed and the screenshots were checked by eye. On phone, `--no-checker-feedback` wraps between its two hyphens: readable, and a CSS change if Ian wants it fixed. `_drafts/` is now empty.
+- **Portfolio:** all four "Building Auditor" parts are live (PRs #32–#35). **PR #36, open for Ian to merge,** links the series from Part 1's intro and from the case study ("What I learned" ends with links to all four parts and the standalone post). CI passed, including the link check over the Jekyll build. Not done, for Ian to decide: the home page's "Recent writing" list and Auditor card don't mention the Auditor posts (the JobFit card has "Read the series").
+- **Part 4, "Let the checker talk back", is live** (PR #35, merged; dated 21:40 UTC). Its part mentions link, and so do Part 3's "part 4" mentions and its "Next" line, so the series is linked in order. Its Sonnet precision figures match the latest table (`018-rescored.md`): 0.78 → 0.88, 0.93 → 1.00, 1.00 held. CI passed and the screenshots were checked by eye. On phone, `--no-checker-feedback` wraps between its two hyphens: readable, and a CSS change if Ian wants it fixed. `_drafts/` is now empty.
 - **Part 3, "The smaller model won two out of three", is live** (portfolio PR #34, merged; dated 21:30 UTC).
 - **Part 2, "A fair test for an AI code reviewer", is live** (portfolio PR #33, merged; dated 21:00 UTC).
 - **Part 1, "Read the first message", is live** (portfolio PR #32, merged): moved from `_drafts/` to `_posts/` (dated 20:00 UTC), and the case study's build line now reads nineteen specs in thirteen days, 734 tests and 22 decisions. Its figures were re-checked against the 005 report and `agent/options.py`. CI passed, and the CI screenshots (desktop, and phone dark) were checked by eye. Parts 2–4 are still drafts. Once Part 2 is live, Part 1's "Next: …" line should become a link.
@@ -18,9 +19,9 @@ Updated: 2026-12-14 (end of session: 020 merged; series Parts 1–3 live, Part 4
 - **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
-Portfolio PR #35 (Part 4) waits for Ian to merge. Then ask what's next. Candidates:
+Portfolio PR #36 (series links) waits for Ian to merge. Then ask what's next. Candidates:
 1. **Another post**, only on his word and one per portfolio PR:
-   - the series is done once PR #35 merges; Part 1's intro could then link the other parts, and the case study could link the series; or
+   - the home page: add the Auditor posts to "Recent writing" and a "Read the series" link to the Auditor card; or
    - a journal angle:
      - "predict the diff, then make it" (018);
      - "the two keys on the door" (019);
