@@ -325,3 +325,13 @@ What this doesn't prove is the workflow. `action.yml` and `audit-pr` have still 
 **Blog angle:** "the test that agreed with the bug": the planted change came with an edited test, the way it does in real life, and the reviewer that read the docstring caught both.
 
 I also said yes to the marker-based comment lookup, so it's in the backlog.
+
+## 2026-12-14: End of session
+
+A short one. Spec 010 is closed out: all three decisions are answered, the demo comment is real, and the case study links it under a new "On a pull request" section (portfolio PR #29, merged and checked live). The one live model run cost an estimated $0.0025, on my subscription. The section says plainly that the Action hasn't run live, because I chose not to buy an API key for it. A case study that claimed otherwise would be the kind of unverified finding Auditor exists to drop.
+
+The session also started with the wrong prompt: I asked Claude Code to continue "spec 009, run queue and workers", which belongs to another project. Spec 009 here was retired long ago. It checked the docs, the branches and the history, said the spec didn't exist, and asked instead of inventing one.
+
+**Blog angle:** "it asked instead of guessing": a prompt that named a spec that didn't exist, and why "stop and raise it" in the playbook matters most when the person giving the orders is the one who's wrong.
+
+Next session: nothing is in flight. The backlog and the four unpublished drafts wait for my call.

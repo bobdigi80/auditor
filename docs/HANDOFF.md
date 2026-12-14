@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-14 (010 demo done by hand without an API key; decisions 2 and 3 recorded)
+Updated: 2026-12-14 (end of session: 010 demo done by hand, decisions 2 and 3 recorded, portfolio #29 merged and live)
 
 ## State
 - **`main` is clean and green.** 15 specs Built, 19 ADRs, 648 tests (CI: 646 passed + 2 skipped; locally 639 passed + 9 skipped, the Windows skips).
