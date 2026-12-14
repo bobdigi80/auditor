@@ -80,6 +80,10 @@ Each break failed more than one test, so the behaviour doesn't live in two place
 - **`_relative` depends on the working directory.** Running `auditor eval` from a subfolder gives labels relative to that subfolder. That's the same base `--recordings-dir`'s default already assumes.
 
 ## Decisions needing approval
+**Answered 2026-12-14:** PR #17 merged.
+1. Deviations 1–3 are accepted.
+2. Next: `also` locations on known extras (spec 018).
+
 1. **Accept deviations 1–3?** **Recommend yes.** Deviation 1 was already decided when you chose to build as scoped; this records it. Deviations 2 and 3 are small.
 2. **Next item.** Options:
    - (a) **marker-based PR-comment lookup** (approved for the backlog). It's free to build, but like the rest of the Action it can't be tried live without an API key;
