@@ -3,7 +3,7 @@ Updated: 2026-12-14 (spec 019 built, PR open; 017 and 018 merged this session)
 
 ## State
 - **Merged this session:** 017 (BOM, PR #17) and 018 (`also` on extras, PR #18). Both had their decisions recorded and CI green.
-- **Spec 019 (marker-based PR-comment lookup) is built** on `spec/019-comment-marker`, and its PR is open. Report: `reports/019-comment-marker-report.md`.
+- **Spec 019 (marker-based PR-comment lookup) is built** on `spec/019-comment-marker`, and PR #19 is open. Report: `reports/019-comment-marker-report.md`.
   - Every comment starts with `<!-- auditor:pr-comment -->`.
   - `auditor find-comment` picks the newest comment with both the marker and the `comment-author` (default `github-actions[bot]`).
   - The action updates it with `gh api --method PATCH --input comment.json` (from `auditor comment --json-out`), or creates a new one. `--edit-last` is gone.
@@ -16,7 +16,7 @@ Updated: 2026-12-14 (spec 019 built, PR open; 017 and 018 merged this session)
   - the portfolio shows 15 specs / 648 tests / 19 decisions.
 
 ## Next step
-1. **Ian reviews and merges the 019 PR**, and answers its decisions:
+1. **Ian reviews and merges PR #19**, and answers its decisions:
    - accept deviations 1–4;
    - the hand demo;
    - next.
