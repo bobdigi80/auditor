@@ -3,7 +3,7 @@ Updated: 2026-12-14 (spec 018 built, PR open for review; 017 merged)
 
 ## State
 - **Spec 017 is merged** (PR #17), and its decisions are recorded: deviations accepted, next was 018.
-- **Spec 018 (`also` on known extras, in any file) is built** on `spec/018-extra-also`, and its PR is open. Report: `reports/018-extra-also-report.md`.
+- **Spec 018 (`also` on known extras, in any file) is built** on `spec/018-extra-also`, and PR #18 is open. Report: `reports/018-extra-also-report.md`.
   - **Key change:** an `also` item may name a `file`, and `entry.locations` returns `Place`s with the file filled in. Matching, near misses, overlap checks and the sample tests compare each place in its own file.
   - **Invoicing E02** has an `also` at `PaymentService.cs:10`.
   - **ADR-020.**
@@ -15,7 +15,7 @@ Updated: 2026-12-14 (spec 018 built, PR open for review; 017 merged)
   - the portfolio shows 15 specs / 648 tests / 19 decisions. Update it only if Ian asks.
 
 ## Next step
-1. **Ian reviews and merges the 018 PR**, and answers its decisions:
+1. **Ian reviews and merges PR #18**, and answers its decisions:
    - accept deviations 1–5 (recommended);
    - choose the next item (recommended: marker-based PR-comment lookup, the last free backlog item).
 2. **Backlog (PLAN), each needing a spec:**
