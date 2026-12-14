@@ -10,7 +10,7 @@ Updated: 2026-12-14 (010 demo done by hand without an API key; decisions 2 and 3
 
 ## Next step
 Ask Ian what's next. Candidates:
-1. **Publishing posts is also only on his word, one per PR. Journal angles: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI"; "the test that agreed with the bug" (2026-12-14).
+1. **Publishing posts:** only on his word, one per PR. Journal angles: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI"; "the test that agreed with the bug" (2026-12-14).
 2. **Backlog (PLAN), each needing a spec:**
    - the Sonnet effort sweep (live runs: ask first, with the cost);
    - stripping a UTF-8 BOM (re-records everything);
