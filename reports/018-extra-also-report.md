@@ -89,6 +89,10 @@ Spec: `specs/018-extra-also.md` (approved 2026-12-14; Q1–Q4 recommendations ac
 - **The case study** doesn't change, because its figures are the with-feedback configuration. If it ever shows the no-feedback Haiku row, the invoicing precision there would be 0.87.
 
 ## Decisions needing approval
+**Answered 2026-12-14:** PR #18 merged; CI passed.
+1. Deviations 1–5 are accepted.
+2. Next: marker-based PR-comment lookup (spec 019).
+
 1. **Accept deviations 1–5?** **Recommend yes.** 1–3 make the design type-safe and its errors accurate. 4 is cosmetic and 5 is an extra test.
 2. **Next.** Options:
    - (a) **marker-based PR-comment lookup** (free; it can't be tried live without an API key);
