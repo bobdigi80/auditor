@@ -6,11 +6,11 @@ Updated: 2026-12-14 (010 demo done by hand without an API key; decisions 2 and 3
 - **010 is closed out.** Decisions 1–3 are all answered. Decision 2 was option (a): no API key, so the demo was done by hand. Decision 3 was yes, and marker-based comment lookup is in PLAN "Later / maybe".
 - **The demo:** demo PR #16 got a real comment (https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956). A local Haiku scan of `examples/pr-demo` took 7 turns, 12 s and an estimated $0.0025 on the Claude login. It found the planted `items // 2` at `basket.py:41` and, without being asked, the test edited to lock in 900. Both were kept and none dropped. PR #16 was closed unmerged; its branch `demo/010-pr-comment` is kept.
 - **The `audit-pr` workflow and `action.yml` have never run live.** The README ("Use it on pull requests"), the 010 report, the spec status and PLAN all say so. The repo has no `ANTHROPIC_API_KEY` secret and no `audit` label.
-- **Portfolio:** PR #28 is merged (15 specs / 648 tests / 19 decisions). PR #29 links the demo comment, waiting for Ian. The four post drafts are still unpublished.
+- **Portfolio:** PR #28 is merged (15 specs / 648 tests / 19 decisions). PR #29 merged 2026-12-14 and checked live: the case study has "On a pull request", linking the demo comment. The four post drafts are still unpublished.
 
 ## Next step
 Ask Ian what's next. Candidates:
-1. **Portfolio PR #29** (`auditor-demo-comment`, CI green) adds "On a pull request" to the case study, linking the demo comment. Ian merges it; then check the live page. Publishing posts is also only on his word, one per PR. Journal angles: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI"; "the test that agreed with the bug" (2026-12-14).
+1. **Publishing posts is also only on his word, one per PR. Journal angles: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI"; "the test that agreed with the bug" (2026-12-14).
 2. **Backlog (PLAN), each needing a spec:**
    - the Sonnet effort sweep (live runs: ask first, with the cost);
    - stripping a UTF-8 BOM (re-records everything);
