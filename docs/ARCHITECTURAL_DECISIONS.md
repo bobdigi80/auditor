@@ -274,3 +274,19 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - The action updates the comment it found with `gh api --method PATCH --input comment.json`, a body written by `auditor comment --json-out`. That avoids `gh api -F` and its placeholder and type magic. If nothing was found, it creates a comment with `gh pr comment --body-file`.
   - One fixed marker, so one Auditor comment per PR. A per-folder marker is in the backlog.
 - Consequences: Comments written before this change carry no marker, so a later run adds a new comment instead of editing them. The logic is unit-tested in Python. Only the few shell lines that call it are untested live: the workflow still hasn't run end to end, because there's no API key.
+
+## ADR-022: One Auditor comment, scratch folder and artefact per scanned folder
+- Date: 2026-12-14
+- Status: Accepted. Amends ADR-021's "One fixed marker, so one Auditor comment per PR".
+- Context: A repo that runs the Action on two folders of one PR hit three problems, not one (spec 020):
+  - both scans wrote the same marker, so the second overwrote the first's comment;
+  - both used one scratch folder, and the scan step takes the first `result.json` it finds, so the second could post the first folder's findings;
+  - both uploaded an artefact called `auditor-report`, which `upload-artifact` refuses the second time in one run.
+- Options considered: the path itself in the marker, percent-encoded (readable, but not a valid artefact name, so the Action would need a second scheme); a hash only (safe, unreadable); a key set by hand for each folder (easy to forget, and two steps that forget collide again); a slug plus a short hash, built in Python.
+- Decision:
+  - `comment.folder_key` names a folder: a slug of the normalised path (up to 40 characters of `[A-Za-z0-9]`, every other run as one `-`, no `-` at either end) and the first 8 hex digits of its SHA-256. It's `""` for the whole repo. A key holds only `[A-Za-z0-9-]`, never `--`, and at most 49 characters, so it's safe in an HTML comment, a file name and an artefact name. A seeded test checks that over 500 hostile paths.
+  - A folder's comment starts with `<!-- auditor:pr-comment folder=<key> -->`. The whole repo keeps ADR-021's marker, so whole-repo comments from 019 are still found.
+  - `find_own_comment` compares the whole first line with the marker, not its start, so no folder's comment can match another's.
+  - The heading names the folder, in a code span, so two comments can be told apart.
+  - The Action's first step runs `auditor folder-key`. Every `OUT` is `$RUNNER_TEMP/auditor/<key>` (`repo` for the whole repo), and the artefact is `auditor-report-<key>` (`auditor-report` for the whole repo).
+- Consequences: Two `uses:` steps in one job, or a matrix, can scan two folders of one PR, each with its own comment and artefact. A folder comment written under 019 carries the bare marker, which now means the whole repo, so the next scan of that folder adds a new comment. Two scans of the same folder still share one comment. The workflow still hasn't run end to end.

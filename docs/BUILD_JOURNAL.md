@@ -403,3 +403,13 @@ None of these reached `main` wrong.
 After the handoff, I tried a separate orchestrator tool on Auditor. It added a "Command reference" section to the README: the six commands, the options `scan` and `eval` share with their defaults, and the options only `eval` has. It worked in its own branches and worktrees, outside the playbook, and I merged it as PR #21. The next session found branches the handoff didn't mention, checked the section line by line against `cli.py` and `ScanSettings` (every option name and default matched), and went to bring it into `main`, only to have the push rejected because it was already there. Tests, format and lint are all green with it in.
 
 **Blog angle:** "two agents, one `main`": a handoff is only true until something else writes to the repo, so fetch before assuming it's current.
+
+## 2026-12-14: Spec 020, one comment per folder, and the bug the backlog didn't mention
+
+The backlog said that if the Action scanned two folders of one PR, both scans would update the same comment. Reading `action.yml` to write the spec turned up two more problems behind that one. Both scans used the same scratch folder, and the scan step picks up the first `result.json` it finds, so the second scan could quietly post the **first** folder's findings under its own comment. And both uploaded an artefact called `auditor-report`, which `upload-artifact` refuses the second time, so the job would have failed anyway. Fixing only the marker would have swapped one visible bug for a silent one.
+
+The fix is one key per folder that names all three: a slug of the path plus 8 hex digits of its SHA-256, so `examples/pr-demo` becomes `examples-pr-demo-2ba35ff6`. The slug is for people reading the Actions UI. The hash keeps `services/api`, `services-api` and `services_api` apart. The key only ever holds letters, digits and single hyphens, which makes it safe in an HTML comment (no `--`), a file name and an artefact name, and a seeded test throws 500 hostile paths at it to check. Whole-repo scans keep the old marker exactly, and the comment snapshot didn't move by a byte.
+
+Tests first again: 27 new, every one red before the code. Three deliberate breaks each failed the tests they should. One surprise: the test helper that splits `action.yml` into steps had been returning empty pieces for the blank lines all along, and no test had noticed, because none had indexed into a step before. Free again: 734 tests, no model run.
+
+**Blog angle:** "the bug behind the bug": the backlog named a visible collision, and reading the code to spec it found a silent one that would have posted the wrong folder's findings.

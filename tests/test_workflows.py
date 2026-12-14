@@ -138,6 +138,42 @@ def test_only_auditors_own_comment_is_updated() -> None:
     assert '--json-out "$OUT/comment.json"' in text
 
 
+KEYED_OUT = "${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}"
+
+
+def test_each_scan_has_its_own_scratch_folder() -> None:
+    """Spec 020: two scans in one job shared $OUT, so the second could post the first's result."""
+    steps = _steps(_text(ACTION))
+    names = [s.strip().splitlines()[0] for s in steps if s.strip()]
+    (key,) = [s for s in steps if "name: Name this scan" in s]
+    assert "id: key" in key
+    assert "PATH_PREFIX: ${{ inputs.path }}" in key
+    assert 'auditor folder-key "$PATH_PREFIX"' in key and '"$GITHUB_OUTPUT"' in key
+    assert names.index("- name: Name this scan") < names.index("- name: Scan")
+    outs = re.findall(r"^\s+OUT: (.+?)\s*$", _text(ACTION), re.MULTILINE)
+    assert len(outs) >= 4
+    assert set(outs) == {KEYED_OUT}
+
+
+def test_each_scan_uploads_its_own_artefact() -> None:
+    """Spec 020: upload-artifact refuses a second artefact with the same name in one run."""
+    (upload,) = [s for s in _steps(_text(ACTION)) if "actions/upload-artifact@" in s]
+    name = re.search(r"^\s+name: (.+?)\s*$", upload, re.MULTILINE)
+    assert name is not None
+    assert name.group(1) == (
+        "${{ steps.key.outputs.key == 'repo' && 'auditor-report' || "
+        "format('auditor-report-{0}', steps.key.outputs.key) }}"
+    )
+    paths = re.findall(r"^\s+(\$\{\{ runner\.temp \}\}.+?)\s*$", upload, re.MULTILINE)
+    assert paths and all(p.startswith(KEYED_OUT + "/") for p in paths)
+
+
+def test_find_comment_is_told_the_folder() -> None:
+    step = _post_step()
+    assert "PATH_PREFIX: ${{ inputs.path }}" in step
+    assert '--path-prefix "$PATH_PREFIX"' in step
+
+
 def test_the_comment_author_defaults_to_the_actions_bot() -> None:
     text = _text(ACTION)
     assert re.search(r"  comment-author:\n(?:    .+\n)*?    default: github-actions\[bot\]\n", text)

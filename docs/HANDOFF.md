@@ -1,8 +1,9 @@
 # Handoff
-Updated: 2026-12-14 (end of session: 017, 018 and 019 merged; first Auditor post live)
+Updated: 2026-12-14 (evening: spec 020 built, PR open for review)
 
 ## State
-- **`main` is clean and green.** 18 specs Built, 21 ADRs, 707 tests (CI: 705 passed and 2 skipped; locally 698 passed and 9 skipped, the Windows skips). Nothing is in flight. No branches are open for review.
+- **Spec 020 is built and its PR is open for Ian's review** (branch `spec/020-comment-per-folder`). It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`, with decisions: accept deviations 1–3, then what's next. On the branch: 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). No model ran, and there was no hand demo (Q4).
+- **`main`** has 18 specs Built, 21 ADRs and 707 tests until 020 merges.
 - **Merged this session:**
   - **017**, PR #17: one decoder for file text that drops a leading UTF-8 BOM, and recording labels that are never absolute. The checker turned out never to have had the BOM bug (deviation 1). Follow-up PR #20 corrected the sample BOM test's comment.
   - **018**, PR #18: `also` on known extras, and in any file. Invoicing E02's near miss became an extra. Haiku invoicing without feedback went 0.83 → 0.87 (`docs/results/018-rescored.md`). ADR-020.
@@ -13,7 +14,7 @@ Updated: 2026-12-14 (end of session: 017, 018 and 019 merged; first Auditor post
 - **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
-Ask Ian what's next. Candidates:
+Wait for Ian's review of the 020 PR, and record his decisions in the report when he answers. Then ask what's next. Candidates:
 1. **Another post**, only on his word and one per portfolio PR:
    - one of the four drafts (Parts 1–4); or
    - a journal angle:
@@ -27,11 +28,11 @@ Ask Ian what's next. Candidates:
    If the series is published, its parts may want a link to the new post.
 2. **Backlog (PLAN), each needing a spec:**
    - the Sonnet effort sweep (live: ask first, with the cost);
-   - one Auditor comment per scanned folder;
    - the rooms capacity hole (needs a run to report it first).
 3. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first.
 
 ## Gotchas discovered
+- **`_steps` in `tests/test_workflows.py` returns empty pieces for blank lines between steps.** Filter with `if s.strip()` before indexing into a step (020).
 - **Fetch before trusting the handoff.** Other tools (e.g. the llm-orchestrator) can merge into `main` after a handoff is written. Run `git fetch` and `git log main..origin/main` at the start of a session.
 - **Posting by hand is as `bobdigi80`, not the bot,** so a hand run of the post step needs `find-comment --author bobdigi80`. `gh api ... --jq .body` adds a trailing newline, so compare bodies as JSON, not with `cmp` (019 demo).
 - **The break script must decode pytest output with `errors="replace"`.** Assertion diffs can carry cp1252 bytes on Windows, and a strict decode crashes the reader thread (019).

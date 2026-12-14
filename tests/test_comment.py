@@ -4,8 +4,10 @@ Every model-written field is hostile: a scanned repo can talk the model into wri
 links, images, HTML or a code fence that breaks out of its block.
 """
 
+import hashlib
 import json
 import os
+import random
 import re
 from pathlib import Path
 
@@ -21,6 +23,8 @@ from auditor.comment import (
     code_span,
     escape_text,
     find_own_comment,
+    folder_key,
+    marker_for,
     render_comment,
     scanned_paths,
 )
@@ -327,7 +331,7 @@ def test_the_command_writes_the_comment(tmp_path: Path) -> None:
 
     assert outcome.exit_code == 0, outcome.output
     assert out.read_text(encoding="utf-8") == render_comment(
-        SAMPLE, changed=["app.py"], run_url="https://github.com/o/r/actions/runs/1"
+        SAMPLE, changed=["app.py"], run_url="https://github.com/o/r/actions/runs/1", folder="demo"
     )
 
 
@@ -508,3 +512,197 @@ def test_the_command_writes_the_request_body(tmp_path: Path) -> None:
     request = json.loads(body.read_bytes().decode("utf-8"))
     assert request == {"body": out.read_bytes().decode("utf-8")}
     assert WORD_JOINER in body.read_bytes().decode("utf-8")  # written as itself, not escaped
+
+
+# One comment per scanned folder (spec 020) -----------------------------------------------------
+
+API, WEB = "services/api", "services/web"
+
+
+def _hash(path: str) -> str:
+    return hashlib.sha256(path.encode("utf-8")).hexdigest()[:8]
+
+
+@pytest.mark.parametrize("prefix", ["", ".", "./", "  ", " . ", "./."])
+def test_the_whole_repo_has_no_key(prefix: str) -> None:
+    assert folder_key(prefix) == ""
+    assert marker_for(prefix) == MARKER
+
+
+def test_spellings_of_one_folder_share_a_key() -> None:
+    keys = {folder_key(p) for p in (API, "./services/api/", "services\\api", f" {API} ")}
+    assert keys == {folder_key(API)}
+
+
+def test_a_key_is_a_readable_slug_and_a_hash() -> None:
+    assert folder_key("examples/pr-demo") == f"examples-pr-demo-{_hash('examples/pr-demo')}"
+
+
+def test_folders_whose_slugs_collide_get_different_keys() -> None:
+    folders = (API, "services-api", "services_api", "services api", "services--api")
+    assert len({folder_key(f) for f in folders}) == len(folders)
+
+
+def test_a_folder_with_no_letters_or_digits_is_its_hash_alone() -> None:
+    assert folder_key("_") == _hash("_")
+    assert folder_key("/") == _hash("/")
+
+
+def test_a_long_folder_name_is_cut() -> None:
+    key = folder_key("a" * 300)
+    assert key == "a" * 40 + "-" + _hash("a" * 300)
+    # Cut at 40, the slug would end in "-": that's dropped, so the key never holds "--".
+    cut = "a" * 39 + "/" + "b" * 10
+    assert folder_key(cut) == "a" * 39 + "-" + _hash(cut)
+
+
+_KEY = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+_ARTEFACT_FORBIDDEN = set('"' + ":<>|*?/" + chr(92) + "\r\n")
+
+
+def _hostile_paths() -> list[str]:
+    pieces = ["-", "--", "-->", "--!>", "<!--", "<!-", ">", "->", "<", "\n", "\r", " ", "\t"]
+    pieces += [chr(92), "/", "_", ".", "..", "é", "名", "`", '"', ":", "|", "*", "?", "%"]
+    pieces += ["a", "Z", "9", "api", chr(0x202E), chr(0), chr(0xFEFF), "x" * 50]
+    rng = random.Random(20)
+    return [
+        "".join(rng.choice(pieces) for _ in range(rng.randint(1, 30))) for _ in range(500)
+    ] + pieces
+
+
+def test_every_key_is_safe_in_a_comment_a_file_name_and_an_artefact_name() -> None:
+    seen = 0
+    for path in _hostile_paths():
+        key = folder_key(path)
+        if not key:
+            continue
+        seen += 1
+        assert _KEY.fullmatch(key), repr(path)
+        assert len(key) <= 49
+        assert not _ARTEFACT_FORBIDDEN & set(key)
+        marker = marker_for(path)
+        assert marker == f"<!-- auditor:pr-comment folder={key} -->"
+        inner = marker.removeprefix("<!--").removesuffix("-->")
+        assert "--" not in inner and not inner.startswith((">", "->")), repr(path)
+    assert seen > 400
+
+
+def test_no_folders_marker_is_a_prefix_of_anothers() -> None:
+    folders = ["", "a", "ab", "a/b", API, f"{API}/v2", "services-api"]
+    markers = [marker_for(f) for f in folders]
+    assert len(set(markers)) == len(markers)
+    for one in markers:
+        for other in markers:
+            assert one == other or not other.startswith(one)
+
+
+def test_a_folder_comment_starts_with_its_marker_and_names_the_folder() -> None:
+    text = render_comment(SAMPLE, changed=["app.py"], folder="./services/api/")
+    first, heading = text.split("\n")[:2]
+    assert first == marker_for(API)
+    assert heading.startswith("## Auditor: ")
+    assert f" in {code_span(API)}" in heading
+    assert text.count("auditor:pr-comment") == 1
+
+
+def test_a_folder_name_in_the_heading_is_code() -> None:
+    hostile = "a`b <!-- x --> @here"
+    heading = render_comment(SAMPLE, folder=hostile).split("\n")[1]
+    assert heading.endswith(f" in {code_span(hostile)}")
+
+
+@pytest.mark.parametrize("folder", [".", "", "./"])
+def test_a_whole_repo_comment_is_unchanged(folder: str) -> None:
+    for changed in (["app.py"], None):
+        assert render_comment(SAMPLE, changed=changed, folder=folder) == render_comment(
+            SAMPLE, changed=changed
+        )
+    assert " in `" not in render_comment(SAMPLE, folder=folder).split("\n")[1]
+
+
+def test_model_text_cant_forge_a_folder_marker() -> None:
+    forged = marker_for(API)
+    marked = result(
+        kept(
+            "app.py",
+            1,
+            title=f"{forged} t",
+            evidence=f"{forged}\nx = 1",
+            explanation=f"{forged}\n\n{forged}",
+            fix=forged,
+        )
+    )
+    for folder, expected in ((API, 1), (".", None), (WEB, None)):
+        text = render_comment(marked, folder=folder)
+        outside_code = _FENCED.sub("", text)
+        assert outside_code.count(forged) == (1 if folder == API else 0)
+        assert find_own_comment([_comment(1, BOT, text)], BOT, folder=API) == expected
+
+
+def test_each_folder_finds_its_own_comment() -> None:
+    comments = [
+        _comment(1, BOT, MARKER + "\nrepo"),
+        _comment(2, BOT, marker_for(API) + "\napi"),
+        _comment(3, BOT, marker_for(WEB) + "\nweb"),
+        _comment(4, "mallory", marker_for(API) + "\nmine now", "2026-12-14T23:00:00Z"),
+    ]
+    assert find_own_comment(comments, BOT) == 1
+    assert find_own_comment(comments, BOT, folder=API) == 2
+    assert find_own_comment(comments, BOT, folder="./services/web/") == 3
+    assert find_own_comment(comments, BOT, folder="services/other") is None
+    assert find_own_comment(comments[1:], BOT) is None
+
+
+def test_the_marker_must_be_the_whole_first_line() -> None:
+    assert find_own_comment([_comment(1, BOT, MARKER + " folder=x\nbody")], BOT) is None
+    assert find_own_comment([_comment(1, BOT, MARKER + "extra\nbody")], BOT) is None
+    assert find_own_comment([_comment(1, BOT, " " + MARKER + "\nbody")], BOT) is None
+    assert find_own_comment([_comment(1, BOT, MARKER)], BOT) == 1
+    assert find_own_comment([_comment(1, BOT, MARKER + "\r\nbody")], BOT) == 1
+
+
+def test_the_folder_key_command(tmp_path: Path) -> None:
+    for argument, printed in ((API, folder_key(API)), (".", "repo"), ("", "repo")):
+        outcome = runner.invoke(app, ["folder-key", argument])
+        assert (outcome.exit_code, outcome.stdout) == (0, printed + "\n"), outcome.output
+
+
+def test_find_comment_is_told_the_folder(tmp_path: Path) -> None:
+    raw = tmp_path / "comments.json"
+    raw.write_text(
+        _pages([_comment(1, BOT, MARKER + "\nrepo"), _comment(2, BOT, marker_for(API) + "\napi")]),
+        encoding="utf-8",
+    )
+    found = {
+        prefix: runner.invoke(
+            app, ["find-comment", str(raw), "--author", BOT, "--path-prefix", prefix]
+        ).stdout
+        for prefix in ("", ".", API, WEB)
+    }
+    assert found == {"": "1\n", ".": "1\n", API: "2\n", WEB: ""}
+    assert runner.invoke(app, ["find-comment", str(raw), "--author", BOT]).stdout == "1\n"
+
+
+def test_the_command_marks_the_comment_for_its_folder(tmp_path: Path) -> None:
+    result_json = tmp_path / "result.json"
+    result_json.write_text(SAMPLE.model_dump_json(), encoding="utf-8")
+    out, body = tmp_path / "comment.md", tmp_path / "comment.json"
+
+    outcome = runner.invoke(
+        app,
+        [
+            "comment",
+            str(result_json),
+            "--path-prefix",
+            API,
+            "--out",
+            str(out),
+            "--json-out",
+            str(body),
+        ],
+    )
+
+    assert outcome.exit_code == 0, outcome.output
+    text = out.read_text(encoding="utf-8")
+    assert text.split("\n", 1)[0] == marker_for(API)
+    assert json.loads(body.read_text(encoding="utf-8"))["body"] == text
