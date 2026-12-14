@@ -8,7 +8,7 @@ Spec: `specs/019-comment-marker.md` (approved 2026-12-14; Q1–Q4 recommendation
 - **Found in the build** (deviation 1): the marker *can* appear a second time, inside the evidence code fence, when the scanned code itself contains that string. There it's inert, and the lookup only reads the start of a body. The spec's "exactly once" is now "exactly once outside code, as the first line".
 - No live runs and no new dependencies. ADR-021 added.
 - **Checks:** 707 tests (30 new). Locally 698 passed and 9 skipped (the usual Windows skips). ruff, ruff format and pyright strict are clean.
-- **The hand demo (Q4) waits for the merge.** It needs the merged `auditor` code, and I'll ask before each of its two posts to PR #16.
+- **The hand demo (Q4) is done** (2026-12-14, after the merge, on your go-ahead): [the comment](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502). Details below.
 
 ## Added
 - In `comment.py`:
@@ -113,6 +113,22 @@ The author check fails exactly one test. That isn't a sign of logic living in tw
    - (d) the rooms capacity hole.
 
    **Recommend (b)**, once the demo is done. There are four drafts and several new angles from today.
+
+## The hand demo (2026-12-14)
+This ran the merged post step's commands by hand on closed demo PR #16, as `bobdigi80` (so `--author bobdigi80`, not the bot). It used the 010 demo's saved scan (`runs/20261214-0803-pr-demo/result.json`), so no model ran.
+1. `auditor comment ... --out comment.md --json-out comment.json`. The comment is 1,611 characters, starts with the marker, and has no local paths or personal details.
+2. **Run 1:**
+   - PR #16 had 2 comments, both by `bobdigi80`. One is the 010 demo's Auditor comment, which has no marker.
+   - `find-comment` printed nothing, so the unmarked comment by the same author was left alone, as designed.
+   - `gh pr comment --body-file` created [comment 7698037502](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502), and the PR then had 3 comments.
+3. **Run 2:**
+   - `find-comment` printed `7698037502`.
+   - `gh api --method PATCH --input comment.json` updated it: `updated_at` went from 12:00:00Z to 12:00:13Z.
+   - The PR still had 3 comments.
+   - The live body equals the sent body (1,611 of 1,611 characters, compared as JSON).
+4. **Rendered by GitHub** (`body_html`): the marker is gone, the comment starts at its heading, and there's one link (the footer's).
+
+What this doesn't prove: the workflow file itself. With no API key, `audit-pr` has still never run end to end.
 
 ## How to see it working
 ```

@@ -58,7 +58,7 @@ Every package beyond these is approved per spec, with its licence.
 | 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo **Built 2026-12-10:** `auditor comment`, `action.yml`, the label-gated `audit-pr` workflow, escaping checked with GitHub's renderer; demo by hand on PR #16 (2026-12-14, no API key), so the workflow itself is untested live. |
 | 017 | Strip a leading UTF-8 BOM; relative recording paths | one decoder for file text that drops a leading BOM, and `EvalRun.recording` never absolute; no recording goes stale (from the 007 and 013 backlog items) **Built 2026-12-14.** |
 | 018 | `also` on known extras | extras take `also`, and any `also` may name another file; invoicing E02's near miss of B09 becomes an extra (from the spec 015 report) **Built 2026-12-14:** one recording re-scored, `docs/results/018-rescored.md`. |
-| 019 | Marker-based PR-comment lookup | the Action updates only a comment by its author that starts with Auditor's marker, found in Python (from the spec 010 report, decision 3) **Built 2026-12-14;** a hand demo on PR #16 waits for the merge. |
+| 019 | Marker-based PR-comment lookup | the Action updates only a comment by its author that starts with Auditor's marker, found in Python (from the spec 010 report, decision 3) **Built 2026-12-14;** hand demo on PR #16: created once, then updated in place, with no model run. |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.

@@ -371,3 +371,13 @@ The test I wrote first caught my own spec out again. The spec said model text ca
 Three specs in one session, all free: 017, 018 and 019, 59 new tests (648 to 707), and no model run.
 
 **Blog angle:** "the two keys on the door": why "is it marked?" and "who wrote it?" are both needed before a bot edits a comment, and why the lookup lives in tested Python, not in untestable YAML.
+
+## 2026-12-14: the marker, live
+
+PR #19 merged, so I ran the new post step's own commands by hand on the closed demo PR, reusing this morning's saved scan. No model ran. The first lookup found nothing, even though the PR already had an Auditor comment by me from the 010 demo, because that one has no marker. That's the point: same author, no marker, left alone. So it posted [a new comment](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502). The second lookup found that comment's id. The PATCH updated it in place (`updated_at` moved on 13 seconds), the comment count stayed at three, and the live body matched what was sent, 1,611 characters out of 1,611. GitHub's rendered HTML drops the marker entirely, so the comment still starts at its heading.
+
+CI also caught me today. The format check failed on PR #19 because ruff formats Python inside Markdown code blocks, and I'd only checked `src` and `tests`, following a gotcha I'd written into the handoff a few hours earlier. The gotcha was the bug. It now says to check everything, as CI does.
+
+The workflow itself still hasn't run, and won't without an API key, but every command it runs to post has now run against the real API.
+
+**Blog angle:** "the advice I wrote this morning broke the build this afternoon": a handoff note is code too, and it can be wrong.
