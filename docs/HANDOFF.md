@@ -1,25 +1,36 @@
 # Handoff
-Updated: 2026-12-14 (end of session: 010 demo done by hand, decisions 2 and 3 recorded, portfolio #29 merged and live)
+Updated: 2026-12-14 (spec 017 built, its PR open for review)
 
 ## State
-- **`main` is clean and green.** 15 specs Built, 19 ADRs, 648 tests (CI: 646 passed + 2 skipped; locally 639 passed + 9 skipped, the Windows skips).
-- **010 is closed out.** Decisions 1–3 are all answered. Decision 2 was option (a): no API key, so the demo was done by hand. Decision 3 was yes, and marker-based comment lookup is in PLAN "Later / maybe".
-- **The demo:** demo PR #16 got a real comment (https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956). A local Haiku scan of `examples/pr-demo` took 7 turns, 12 s and an estimated $0.0025 on the Claude login. It found the planted `items // 2` at `basket.py:41` and, without being asked, the test edited to lock in 900. Both were kept and none dropped. PR #16 was closed unmerged; its branch `demo/010-pr-comment` is kept.
-- **The `audit-pr` workflow and `action.yml` have never run live.** The README ("Use it on pull requests"), the 010 report, the spec status and PLAN all say so. The repo has no `ANTHROPIC_API_KEY` secret and no `audit` label.
-- **Portfolio:** PR #28 is merged (15 specs / 648 tests / 19 decisions). PR #29 merged 2026-12-14 and checked live: the case study has "On a pull request", linking the demo comment. The four post drafts are still unpublished.
+- **Spec 017 (strip a leading UTF-8 BOM; relative recording paths) is built** on `spec/017-utf8-bom`, and PR #17 is open. It's not merged: that's Ian's call. Report: `reports/017-utf8-bom-report.md`.
+- **What it did:**
+  - file text is decoded in one place, `tools/files.decode_text`, using `utf-8-sig`, so a BOM file reads exactly like one without;
+  - `EvalRun.recording` and the "no recordings" problem never hold an absolute path.
+- **No live runs and no re-recording.** All 36 recordings replay unchanged, and the snapshot has no diff.
+- **Deviation 1:** the backlog's claim that the checker dropped a quote of line 1 of a BOM file was wrong. It already kept it. Ian chose to build as scoped. The real effect is that the model no longer sees an invisible character at the start of line 1.
+- **Counts on the branch:** 16 specs Built, 19 ADRs (017 needed none), 661 tests (locally 652 passed and 9 skipped; CI should show 659 passed and 2 skipped).
+- `main` is unchanged since the last handoff (`7d5c043`).
+- Still true:
+  - the `audit-pr` workflow and `action.yml` have never run live (no `ANTHROPIC_API_KEY` secret, no `audit` label);
+  - the four post drafts are unpublished;
+  - portfolio figures (15 specs / 648 tests) will be one spec behind once 017 merges. Update them only if Ian asks.
 
 ## Next step
-Ask Ian what's next. Candidates:
-1. **Publishing posts:** only on his word, one per PR. Journal angles: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI"; "the test that agreed with the bug" (2026-12-14).
+1. **Ian reviews and merges PR #17** and answers its decisions:
+   - accept deviations 1–3 (recommended);
+   - choose the next item (recommended: `also` locations on known extras, which is free).
 2. **Backlog (PLAN), each needing a spec:**
-   - the Sonnet effort sweep (live runs: ask first, with the cost);
-   - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
-   - the rooms capacity hole;
-   - marker-based comment lookup.
-3. **If Ian ever adds an API key:** the old steps stand. Ian adds the secret (README "Setting up the API key"), the `audit` label is created, and a labelled re-run on a reopened demo PR is one Haiku run capped at $0.50, with his approval first.
+   - marker-based comment lookup;
+   - the Sonnet effort sweep (live: ask first, with the cost);
+   - the rooms capacity hole.
+3. **Publishing posts:** only on Ian's word, one per PR. A new angle: "the test that passed before the fix" (017).
 
 ## Gotchas discovered
+- **The Write and Edit tools turn a typed escape like backslash-u-FEFF into the real invisible character.** That happened in 017's spec, report and test file. To put an escape into a file, write it from a Python script using `chr(92)` for the backslash. Afterwards, check with `grep -rlI $'\xEF\xBB\xBF' <paths>`. The script `unbom.py` in the 017 session scratchpad turns literal U+FEFF and U+FFFD back into escapes.
+- **GNU sed reads `\u` in a replacement as "uppercase the next character",** so `s/x/\\ufeff/` writes `Feff`. Don't use sed for backslash escapes.
+- **`sed -i` in Git Bash strips CRLF to LF.** Put the CRs back (`sed -i 's/$/\r/'`) or edit with Python.
+- **Write a test first even when the fix looks obvious.** In 017 the checker test passed before the fix, which showed the backlog's claim was wrong.
 - **Never undo a break with `str.replace(broken, original)` when `broken` can be empty.** `"abc".replace("", "x")` gives `"xaxbxcx"`. Save the original bytes and write them back.
 - **The audit-pr workflow takes the action from the default branch.** A change to `action.yml` can only be tried live after it's merged.
 - **Printing model text on the Windows console fails** (cp1252 has no WORD JOINER). Write to a UTF-8 file instead.
