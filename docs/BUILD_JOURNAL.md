@@ -413,3 +413,7 @@ The fix is one key per folder that names all three: a slug of the path plus 8 he
 Tests first again: 27 new, every one red before the code. Three deliberate breaks each failed the tests they should. One surprise: the test helper that splits `action.yml` into steps had been returning empty pieces for the blank lines all along, and no test had noticed, because none had indexed into a step before. Free again: 734 tests, no model run.
 
 **Blog angle:** "the bug behind the bug": the backlog named a visible collision, and reading the code to spec it found a silent one that would have posted the wrong folder's findings.
+
+## 2026-12-14: End of session, and Part 1 goes out
+
+I merged 020 (PR #22) after accepting its three small deviations. Auditor now stands at 19 specs, 22 decisions and 734 tests in thirteen days, with no model run all day. Then the first part of the "Building Auditor" series, "Read the first message", went up for publishing as portfolio PR #32. Before it moved out of drafts, its numbers were checked again against the spec 005 report and the code, five days after they were first traced: 44,592 input tokens, $0.0066, 12 turns, 253 tests, 15 of 16 breaks caught, and the isolation options still in `agent/options.py`. All of them held. The case study's build line moved up to match.

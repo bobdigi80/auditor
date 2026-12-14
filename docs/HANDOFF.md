@@ -1,9 +1,10 @@
 # Handoff
-Updated: 2026-12-14 (evening: spec 020 built, PR open for review)
+Updated: 2026-12-14 (end of session: 020 merged; Part 1 of the series in portfolio PR #32)
 
 ## State
-- **Spec 020 is built and its PR is open for Ian's review** (branch `spec/020-comment-per-folder`). It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`. Deviations 1–3 are accepted, and CI passed on PR #22. Still open: Ian merges it, and decides what's next. On the branch: 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). No model ran, and there was no hand demo (Q4).
-- **`main`** has 18 specs Built, 21 ADRs and 707 tests until 020 merges.
+- **`main` is clean and green** (CI on `4bb7216`). 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). Nothing is in flight in this repo.
+- **020 merged** as PR #22. It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`. Deviations 1–3 are accepted. No model ran, and there was no hand demo (Q4).
+- **Portfolio PR #32 is open for Ian to merge:** "Building Auditor" Part 1, "Read the first message", moved from `_drafts/` to `_posts/` (dated 20:00 UTC), and the case study's build line now reads nineteen specs in thirteen days, 734 tests and 22 decisions. Its figures were re-checked against the 005 report and `agent/options.py`. CI passed, and the CI screenshots (desktop, and phone dark) were checked by eye. Parts 2–4 are still drafts. Once Part 2 is live, Part 1's "Next: …" line should become a link.
 - **Merged this session:**
   - **017**, PR #17: one decoder for file text that drops a leading UTF-8 BOM, and recording labels that are never absolute. The checker turned out never to have had the BOM bug (deviation 1). Follow-up PR #20 corrected the sample BOM test's comment.
   - **018**, PR #18: `also` on known extras, and in any file. Invoicing E02's near miss became an extra. Haiku invoicing without feedback went 0.83 → 0.87 (`docs/results/018-rescored.md`). ADR-020.
@@ -14,9 +15,9 @@ Updated: 2026-12-14 (evening: spec 020 built, PR open for review)
 - **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
-PR #22 (020) waits for Ian to merge. Then ask what's next. Candidates:
+Portfolio PR #32 waits for Ian to merge. Then ask what's next. Candidates:
 1. **Another post**, only on his word and one per portfolio PR:
-   - one of the four drafts (Parts 1–4); or
+   - Part 2, "A fair test" (then Parts 3 and 4), each in its own portfolio PR, linking the previous part's "Next" line; or
    - a journal angle:
      - "predict the diff, then make it" (018);
      - "the two keys on the door" (019);
@@ -32,6 +33,7 @@ PR #22 (020) waits for Ian to merge. Then ask what's next. Candidates:
 3. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first.
 
 ## Gotchas discovered
+- **A commit pushed to a PR branch after the merge is stranded.** 020's decisions commit missed PR #22 and was cherry-picked onto `main` afterwards. Check `gh pr view <n> --json state` before pushing more to a PR branch, and after a merge check that `git branch -a --contains <last commit>` lists `main`.
 - **`_steps` in `tests/test_workflows.py` returns empty pieces for blank lines between steps.** Filter with `if s.strip()` before indexing into a step (020).
 - **Fetch before trusting the handoff.** Other tools (e.g. the llm-orchestrator) can merge into `main` after a handoff is written. Run `git fetch` and `git log main..origin/main` at the start of a session.
 - **Posting by hand is as `bobdigi80`, not the bot,** so a hand run of the post step needs `find-comment --author bobdigi80`. `gh api ... --jq .body` adds a trailing newline, so compare bodies as JSON, not with `cmp` (019 demo).
