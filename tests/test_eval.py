@@ -332,3 +332,60 @@ async def test_a_live_eval_runs_n_times(tmp_path: Path) -> None:
     assert result.samples[0].summary is not None
     assert result.samples[0].summary.runs == 3
     assert [r.recording for r in result.samples[0].runs] == [None, None, None]
+
+
+# Recording paths (spec 017) --------------------------------------------------------------------
+
+
+def _no_local_path(text: str, tmp_path: Path) -> bool:
+    return str(tmp_path) not in text and tmp_path.as_posix() not in text
+
+
+def test_a_recording_outside_the_working_folder_is_named_by_sample_and_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    assert record_two(monkeypatch, tmp_path).exit_code == 0
+    names = [p.name for p in sorted((tmp_path / "recordings" / "loans").iterdir())]
+    live = (eval_folder(tmp_path) / "eval.json").read_text(encoding="utf-8")
+
+    result = evaluate(monkeypatch, tmp_path, "loans", out="replay")
+    replayed = (eval_folder(tmp_path, "replay") / "eval.json").read_text(encoding="utf-8")
+
+    assert result.exit_code == 0, result.output
+    for text in (live, replayed):
+        runs = EvalResult.model_validate_json(text).samples[0].runs
+        assert [r.recording for r in runs] == [f"loans/{name}" for name in names]
+        assert _no_local_path(text, tmp_path)
+    report = (eval_folder(tmp_path, "replay") / "eval.md").read_text(encoding="utf-8")
+    assert _no_local_path(report, tmp_path)
+
+
+def test_a_recording_inside_the_working_folder_is_relative_to_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert record_two(monkeypatch, tmp_path).exit_code == 0
+
+    runs = (
+        EvalResult.model_validate_json(
+            (eval_folder(tmp_path) / "eval.json").read_text(encoding="utf-8")
+        )
+        .samples[0]
+        .runs
+    )
+
+    assert [r.recording for r in runs] == [
+        f"recordings/loans/{p.name}" for p in sorted((tmp_path / "recordings" / "loans").iterdir())
+    ]
+
+
+def test_the_no_recordings_problem_names_no_local_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    result = evaluate(monkeypatch, tmp_path, "loans")
+
+    assert result.exit_code == 1
+    assert "without checker feedback" not in result.stdout  # the default is on (013)
+    [problem] = [line for line in result.stdout.splitlines() if "PROBLEM" in line]
+    assert problem.endswith("in loans/ under --recordings-dir.")
+    assert _no_local_path(problem, tmp_path)  # the report: line names --out, which we chose

@@ -90,7 +90,7 @@ def load_text_lines(root: RepoRoot, path: str) -> TextFile:
     checked = root.read_checked(path, max_size=MAX_FILE_BYTES)
     if b"\x00" in checked.data[:BINARY_SNIFF_BYTES]:
         raise ToolError(f"'{path}' is a binary file.")
-    lines = split_lines(checked.data.decode("utf-8", errors="replace"))
+    lines = split_lines(decode_text(checked.data))
     return TextFile(path=checked.path, lines=tuple(lines))
 
 
@@ -144,7 +144,7 @@ def grep(
             if b"\x00" in data[:BINARY_SNIFF_BYTES]:
                 continue
             searched += 1
-            for number, line in enumerate(split_lines(data.decode("utf-8", errors="replace")), 1):
+            for number, line in enumerate(split_lines(decode_text(data)), 1):
                 haystack = line.casefold() if ignore_case else line
                 if needle in haystack:
                     if len(matches) == MAX_MATCHES:
@@ -160,6 +160,14 @@ def grep(
 def walk_stopped_note() -> str:
     """What the model is told when a walk hits its cap (spec 016)."""
     return f"stopped after visiting {MAX_WALK_FILES:,} files; narrow the path or pattern"
+
+
+def decode_text(data: bytes) -> str:
+    """File bytes as text, the one place they're decoded (spec 017).
+
+    `utf-8-sig` drops a byte order mark at the very start, common in .NET code, so line 1
+    reads the same with or without one. Anything else is plain UTF-8, bad bytes replaced."""
+    return data.decode("utf-8-sig", errors="replace")
 
 
 def split_lines(text: str) -> list[str]:

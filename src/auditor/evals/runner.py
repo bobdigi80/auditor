@@ -45,7 +45,8 @@ class EvalRun(BaseModel):
     result: ScanResult
     score: RunScore
     recording: str | None = None
-    """The recording it was replayed from, or the one it was saved as (repo-relative POSIX)."""
+    """The recording it was replayed from, or the one it was saved as: POSIX, relative to the
+    working directory, or `<sample>/<file>` when it's outside it (spec 017)."""
 
 
 class SampleEval(BaseModel):
@@ -180,7 +181,7 @@ async def _live(
         if record:
             try:
                 recording = from_messages(scan.messages, sample=name, root=root, settings=settings)
-                saved = save(recording, recordings_dir / name).as_posix()
+                saved = _label(save(recording, recordings_dir / name), name)
             except RecordingError as err:
                 problem = f"A run wasn't recorded: {err}"
         run = EvalRun(result=scan.result, score=score_run(scan.result.check, key), recording=saved)
@@ -216,11 +217,11 @@ async def _replay(
                 else " without checker feedback"
             )
             + " "
-            f"in {(recordings_dir / name).as_posix()}."
+            f"in {_folder_label(recordings_dir / name, name)}."
         )
     done: Done = []
     for number, path in enumerate(paths, start=1):
-        label = path.as_posix()
+        label = _label(path, name)
         try:
             scan = await run_scan(root, settings, query=replay_query(load(path), label))
         except RecordingError as err:
@@ -229,3 +230,20 @@ async def _replay(
         done.append((run, scan))
         announce(number, len(paths), run, scan)
     return done, ""
+
+
+def _relative(path: Path) -> str | None:
+    """`path` relative to the working directory as POSIX, or None when it's outside it."""
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def _label(path: Path, sample: str) -> str:
+    """How a recording is named in output: never an absolute local path (spec 017)."""
+    return _relative(path) or f"{sample}/{path.name}"
+
+
+def _folder_label(folder: Path, sample: str) -> str:
+    return _relative(folder) or f"{sample}/ under --recordings-dir"
