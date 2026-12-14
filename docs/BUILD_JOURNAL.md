@@ -347,3 +347,15 @@ While there, `eval.json` stopped recording an absolute local path when `--record
 The irony: the Write tool turned the escaped BOM in my test file into a real invisible BOM, and the spec had carried five of them through two commits without anyone seeing. A file about invisible characters, full of invisible characters.
 
 **Blog angle:** "the test that passed before the fix": writing the test first is how you find out the bug you were about to fix isn't there, and the backlog note that said there was one had sat unchallenged since spec 007.
+
+## 2026-12-14: spec 018, a second place for a known extra
+
+The lost-update race in the invoicing sample (E02) was reported twice in the 008 runs: once where the stale balance gets written back, which is where the key puts it, and once where it's read, in `PaymentService.cs`. The second report counted against Haiku as a near miss of B09, the bug two lines below. Spec 015 left it like that, because extras couldn't have `also` locations. This spec was meant to be a one-line schema change.
+
+It wasn't, and the gap only turned up while the spec was being written: `also` only ever meant "elsewhere in the same file". E02 sits in `InvoiceRepository.cs`, and its second place is in `PaymentService.cs`. So every location now carries its own file. Every lookup that used to ask "is this the entry's file?" (matching, near misses, the no-overlap rule, the sample checks) now asks it per location.
+
+The range choice mattered more than I expected. E02's natural range was lines 10–12, the read through the stale sum. B09 is line 13, and a tie between two entries goes to the one that starts first. So a B09 report quoting lines 12–13 would have been given to E02, and recall would have dropped. Line 10 alone leaves a gap.
+
+The numbers moved exactly as predicted before any code was written: one finding in one recording, a near miss becoming E02, so that run's precision went from 0.90 to 1.00, and Haiku-on-invoicing without feedback from 0.83 to 0.87. Recall didn't move, and the published case study's numbers (with feedback) didn't either. No model was run.
+
+**Blog angle:** "predict the diff, then make it": writing down exactly which pinned score should change, and by how much, before touching the key, so a re-score is a check rather than a surprise.

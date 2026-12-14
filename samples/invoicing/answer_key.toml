@@ -146,4 +146,5 @@ category = "bug"
 severity = "medium"
 anchor = "update.CommandText = \"UPDATE invoices SET amount_paid = $paid, status = $status WHERE id = $id\";"
 description = "SaveReceipt writes the absolute amount_paid that PaymentService worked out from a read made outside the transaction, so two payments at once can both pass the balance check and one overwrites the other: a lost update, with both receipts kept."
-found_in = "spec 007 report (decision 4); spec 008 runs: 1 unlisted (Haiku); 1 more at PaymentService.cs:10-12 stays a near miss of B09"
+found_in = "spec 007 report (decision 4); spec 008 runs: 1 unlisted (Haiku), and 1 at PaymentService.cs:10-12, the stale read (a near miss of B09 until spec 018 added the also)"
+also = [{ file = "src/Invoicing/PaymentService.cs", lines = [10, 10], anchor = "var invoice = Payable(payment.InvoiceId, payment.Amount);" }]

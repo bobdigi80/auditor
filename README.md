@@ -153,7 +153,7 @@ Replaying is the default. A recording is a scrubbed copy of a live run (no paths
 ## Sample repos
 Each sample is a small service written for this project, with planted bugs, **decoys** (code that looks wrong but isn't) and an answer key beside the repo, where the agent's tools can't reach it. The key also lists **known extras**: real defects nobody planted, which the agent found after the key was written. A finding at an extra counts neither for nor against precision, and never towards recall, and every extra has a proof that it's real (spec 015).
 
-- **`samples/loans`** (Python): a lending-library service with 10 planted bugs, 3 decoys and 1 known extra, all textbook problems. A bug may list `also` locations where reporting it is just as correct: B06 shows up in its caller.
+- **`samples/loans`** (Python): a lending-library service with 10 planted bugs, 3 decoys and 1 known extra, all textbook problems. A bug or a known extra may list `also` locations where reporting it is just as correct, in the same file or another: B06 shows up in its caller.
 - **`samples/invoicing`** (C#, .NET 10): 10 planted bugs, 2 decoys and 2 known extras. Its third decoy turned out to be a real bug (a `catch` that misses an overflow), so it's now an extra.
   - Half the bugs are textbook .NET problems: SQL built by interpolation, `System.Random` for security tokens, an undisposed reader, an empty `catch`, `async void`.
   - Half are quiet breaches of the billing rules written in its README: VAT on the undiscounted net, banker's rounding, a December date crash, a payment check against the total instead of the balance, a test that can't fail.

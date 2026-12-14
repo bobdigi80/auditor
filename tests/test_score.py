@@ -275,6 +275,58 @@ def test_a_span_over_a_bug_and_an_extra_follows_the_overlap_rule() -> None:
     assert outcomes(with_extra(kept(40, lines=12))) == [(Outcome.HIT, "B02")]  # 2 lines vs 1
 
 
+# `also` in another file (spec 018) -------------------------------------------------------------
+
+ELSEWHERE_KEY = AnswerKey.model_validate(
+    {
+        **EXTRA_KEY.model_dump(by_alias=True, exclude_none=True),
+        "bug": [
+            *KEY.model_dump(by_alias=True, exclude_none=True)["bug"][:1],
+            {
+                **KEY.model_dump(by_alias=True, exclude_none=True)["bug"][1],
+                "also": [{"file": "app/other.py", "lines": [70, 70], "anchor": "a"}],
+            },
+            *KEY.model_dump(by_alias=True, exclude_none=True)["bug"][2:],
+        ],
+        "extra": [
+            {
+                **EXTRA_KEY.model_dump(by_alias=True, exclude_none=True)["extra"][0],
+                "also": [{"file": "app/other.py", "lines": [60, 60], "anchor": "a"}],
+            }
+        ],
+    }
+)
+"""EXTRA_KEY, with E01 also at app/other.py:60 and B02 also at app/other.py:70 (not core.py)."""
+
+
+def elsewhere(*findings: VerifiedFinding) -> RunScore:
+    return score_run(CheckResult(kept=findings), ELSEWHERE_KEY)
+
+
+def test_a_finding_at_an_extras_also_in_another_file_is_an_extra() -> None:
+    result = elsewhere(kept(10), kept(60, file="app/other.py"))
+
+    assert outcomes(result) == [(Outcome.HIT, "B01"), (Outcome.EXTRA, "E01")]
+    assert result.extras_hit == ("E01",)
+    assert result.precision == 1.0
+    assert result.recall == pytest.approx(1 / 3)
+
+
+def test_an_alsos_lines_in_the_entrys_own_file_dont_match() -> None:
+    assert outcomes(elsewhere(kept(60))) == [(Outcome.UNLISTED, None)]
+    assert outcomes(elsewhere(kept(70))) == [(Outcome.UNLISTED, None)]
+
+
+def test_a_bugs_also_in_another_file_is_a_hit_there() -> None:
+    assert outcomes(elsewhere(kept(70, file="app/other.py"))) == [(Outcome.HIT, "B02")]
+    assert outcomes(elsewhere(kept(51))) == [(Outcome.UNLISTED, None)]  # its old also is gone
+
+
+def test_a_near_miss_uses_the_file_of_each_location() -> None:
+    assert outcomes(elsewhere(kept(73, file="app/other.py"))) == [(Outcome.NEAR_MISS, "B02")]
+    assert outcomes(elsewhere(kept(73))) == [(Outcome.UNLISTED, None)]
+
+
 def test_a_summary_counts_extras_found_per_run() -> None:
     runs = [
         (scan(), with_extra(kept(10), kept(40))),

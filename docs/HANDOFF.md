@@ -1,32 +1,32 @@
 # Handoff
-Updated: 2026-12-14 (spec 017 built, its PR open for review)
+Updated: 2026-12-14 (spec 018 built, PR open for review; 017 merged)
 
 ## State
-- **Spec 017 (strip a leading UTF-8 BOM; relative recording paths) is built** on `spec/017-utf8-bom`, and PR #17 is open. It's not merged: that's Ian's call. Report: `reports/017-utf8-bom-report.md`.
-- **What it did:**
-  - file text is decoded in one place, `tools/files.decode_text`, using `utf-8-sig`, so a BOM file reads exactly like one without;
-  - `EvalRun.recording` and the "no recordings" problem never hold an absolute path.
-- **No live runs and no re-recording.** All 36 recordings replay unchanged, and the snapshot has no diff.
-- **Deviation 1:** the backlog's claim that the checker dropped a quote of line 1 of a BOM file was wrong. It already kept it. Ian chose to build as scoped. The real effect is that the model no longer sees an invisible character at the start of line 1.
-- **Counts on the branch:** 16 specs Built, 19 ADRs (017 needed none), 661 tests (locally 652 passed and 9 skipped; CI should show 659 passed and 2 skipped).
-- `main` is unchanged since the last handoff (`7d5c043`).
+- **Spec 017 is merged** (PR #17), and its decisions are recorded: deviations accepted, next was 018.
+- **Spec 018 (`also` on known extras, in any file) is built** on `spec/018-extra-also`, and PR #18 is open. Report: `reports/018-extra-also-report.md`.
+  - **Key change:** an `also` item may name a `file`, and `entry.locations` returns `Place`s with the file filled in. Matching, near misses, overlap checks and the sample tests compare each place in its own file.
+  - **Invoicing E02** has an `also` at `PaymentService.cs:10`.
+  - **ADR-020.**
+  - **One recording re-scored:** invoicing Haiku `1545-1`, a near miss that became E02, precision 0.90 → 1.00. Haiku invoicing without feedback is 0.83 → 0.87 in `docs/results/018-rescored.md`. Recall is unchanged, and so is the case study's with-feedback configuration.
+- **Counts on the branch:** 17 specs Built, 20 ADRs, 677 tests (locally 668 passed and 9 skipped; CI should show 675 passed and 2 skipped).
 - Still true:
-  - the `audit-pr` workflow and `action.yml` have never run live (no `ANTHROPIC_API_KEY` secret, no `audit` label);
+  - the `audit-pr` workflow has never run live (no API key, no `audit` label);
   - the four post drafts are unpublished;
-  - portfolio figures (15 specs / 648 tests) will be one spec behind once 017 merges. Update them only if Ian asks.
+  - the portfolio shows 15 specs / 648 tests / 19 decisions. Update it only if Ian asks.
 
 ## Next step
-1. **Ian reviews and merges PR #17** and answers its decisions:
-   - accept deviations 1–3 (recommended);
-   - choose the next item (recommended: `also` locations on known extras, which is free).
+1. **Ian reviews and merges PR #18**, and answers its decisions:
+   - accept deviations 1–5 (recommended);
+   - choose the next item (recommended: marker-based PR-comment lookup, the last free backlog item).
 2. **Backlog (PLAN), each needing a spec:**
-   - `also` on extras;
    - marker-based comment lookup;
    - the Sonnet effort sweep (live: ask first, with the cost);
    - the rooms capacity hole.
-3. **Publishing posts:** only on Ian's word, one per PR. A new angle: "the test that passed before the fix" (017).
+3. **Publishing posts:** only on Ian's word, one per PR. New angles: "the test that passed before the fix" (017) and "predict the diff, then make it" (018).
 
 ## Gotchas discovered
+- **`ruff format .` also formats Python code blocks inside Markdown files** (specs included). Run it on `src tests` only, or expect a cosmetic diff in docs.
+- **To check a key change before committing, predict the snapshot diff first** (which recording, which outcome counts), then run `UPDATE_SNAPSHOTS=1` and compare (018).
 - **The Write and Edit tools turn a typed escape like backslash-u-FEFF into the real invisible character.** That happened in 017's spec, report and test file. To put an escape into a file, write it from a Python script using `chr(92)` for the backslash. Afterwards, check with `grep -rlI $'\xEF\xBB\xBF' <paths>`. The script `unbom.py` in the 017 session scratchpad turns literal U+FEFF and U+FFFD back into escapes.
 - **GNU sed reads `\u` in a replacement as "uppercase the next character",** so `s/x/\\ufeff/` writes `Feff`. Don't use sed for backslash escapes.
 - **`sed -i` in Git Bash strips CRLF to LF.** Put the CRs back (`sed -i 's/$/\r/'`) or edit with Python.

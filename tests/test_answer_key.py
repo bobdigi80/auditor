@@ -48,6 +48,11 @@ HEADER = 'sample = "demo"\nlanguage = "python"\n'
 ALSO = 'also = [{ lines = [30, 31], anchor = "return total" }]\n'
 
 
+def _also_in(file: str, line: int) -> str:
+    """An `also` in a named file (spec 018), as a TOML literal string so backslashes stay."""
+    return f"also = [{{ file = '{file}', lines = [{line}, {line}], anchor = \"x\" }}]\n"
+
+
 def _write(tmp_path: Path, text: str) -> Path:
     path = tmp_path / "answer_key.toml"
     path.write_text(text, encoding="utf-8")
@@ -201,7 +206,34 @@ def test_decoys_are_optional(tmp_path: Path) -> None:
             "severity",
             id="extra without severity",
         ),
-        pytest.param(HEADER + BUG + EXTRA + ALSO, "also", id="also on an extra"),
+        pytest.param(
+            HEADER + BUG + EXTRA + 'also = [{ lines = [41, 42], anchor = "x" }]\n',
+            "E01's `also` ranges overlap",
+            id="extra's also overlapping its own range",
+        ),
+        pytest.param(
+            HEADER + BUG + EXTRA + 'also = [{ lines = [11, 11], anchor = "x" }]\n',
+            "B01 and E01 overlap in app/core.py",
+            id="extra's also overlapping a bug",
+        ),
+        pytest.param(
+            HEADER + BUG + EXTRA + _also_in("app/core.py", 12),
+            "B01 and E01 overlap in app/core.py",
+            id="extra's also naming its own file, overlapping a bug",
+        ),
+        pytest.param(
+            HEADER + BUG + DECOY + _also_in("app/other.py", 5),
+            "also",
+            id="also with a file on a decoy",
+        ),
+        *(
+            pytest.param(
+                HEADER + BUG + EXTRA + _also_in(path, 5),
+                "must be a repo-relative path",
+                id=f"also file {path}",
+            )
+            for path in ("../outside.py", r"app\other.py", "/abs/other.py", "C:/other.py")
+        ),
         pytest.param(
             HEADER + BUG + EXTRA + 'difficulty = "subtle"\n',
             "difficulty",
@@ -227,6 +259,35 @@ def test_an_extra_loads(tmp_path: Path) -> None:
     assert (extra.category, extra.severity) == (Category.ERROR_HANDLING, Severity.MEDIUM)
     assert extra.found_in == "spec 008 runs, decoy D03"
     assert [p.lines for p in extra.locations] == [(40, 41)]
+
+
+def test_an_extra_may_have_also_locations(tmp_path: Path) -> None:
+    extra = load_answer_key(_write(tmp_path, HEADER + BUG + EXTRA + ALSO)).extras[0]
+
+    assert [(p.file, p.lines) for p in extra.locations] == [
+        ("app/core.py", (40, 41)),
+        ("app/core.py", (30, 31)),
+    ]
+    assert extra.also[0].file is None  # left out: the entry's own file
+
+
+def test_an_also_may_be_in_another_file(tmp_path: Path) -> None:
+    """The same lines as B01, but in another file: no overlap (spec 018)."""
+    key = load_answer_key(_write(tmp_path, HEADER + BUG + EXTRA + _also_in("app/other.py", 10)))
+
+    assert [(p.file, p.lines, p.anchor) for p in key.extras[0].locations] == [
+        ("app/core.py", (40, 41), "except ValueError:"),
+        ("app/other.py", (10, 10), "x"),
+    ]
+
+
+def test_a_bugs_also_may_be_in_another_file(tmp_path: Path) -> None:
+    bug = load_answer_key(_write(tmp_path, HEADER + BUG + _also_in("app/other.py", 10))).bugs[0]
+
+    assert [(p.file, p.lines) for p in bug.locations] == [
+        ("app/core.py", (10, 12)),
+        ("app/other.py", (10, 10)),
+    ]
 
 
 def test_a_bug_may_have_also_locations(tmp_path: Path) -> None:

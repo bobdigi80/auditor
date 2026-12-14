@@ -248,3 +248,16 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - Values reach the action's scripts only through `env:`, never as `${{ }}` inside `run:` (a test enforces it). The API key is in the scan step's environment only.
   - One comment per PR, updated in place (`gh pr comment --edit-last --create-if-none`).
 - Consequences: Auditing a PR costs real money, a little per run, and the label keeps every run deliberate. Because the workflow takes the action from the default branch, a change to it can only be tried live after it's merged. On `pull_request`, a branch in the same repo can still change the workflow file itself, so the README says to label only PRs from people trusted with the key.
+
+## ADR-020: Extras may have `also`, and an `also` may name another file
+- Date: 2026-12-14
+- Status: Accepted. Supersedes ADR-017's "no `also`" on extras; extends ADR-009 and ADR-011.
+- Context: Invoicing E02, the lost update, is written at `InvoiceRepository.cs` (the absolute write) but was also reported at the stale read in `PaymentService.cs:10`. That finding counted against precision as a near miss of B09. Extras had no `also`, and `also` was same-file only, because a `Location` had no file.
+- Options considered: a `file` on `Location`, used only by `also`, with every lookup made per place; a separate cross-file field for extras only; leaving the near miss and recording the gap.
+- Decision:
+  - `Extra` gets `also`, through a base shared with `PlantedBug`. Decoys stay single-range.
+  - Any `also` item may name a `file`, which follows the same repo-relative rule as an entry's. If it's left out, the item is in the entry's own file, so every earlier key reads the same.
+  - `locations` returns `Place`s, with the file always filled in. Matching, near misses, the key's no-overlap rule and the sample integrity tests compare each place in its own file.
+  - ADR-011's rules are unchanged: overlap, the largest-overlap win, the tie to the earlier range, and near misses against planted bugs only.
+  - An `also` is placed so it can't tie with a neighbouring bug. E02's is line 10 alone, not 10–12, because 12–13 would tie with B09 at 13, and the tie-break would take the hit from B09.
+- Consequences: One recorded finding moves, from a near miss to E02. Haiku invoicing without feedback goes from 0.83 to 0.87 mean precision (`docs/results/018-rescored.md`). Recall can't move, which `test_known_extras_never_change_recall` guards. Every place an `also` lists stops counting against precision, so each needs the same evidence as its entry, and `found_in` names the run where it came to light.
