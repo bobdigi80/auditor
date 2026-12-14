@@ -96,6 +96,11 @@ The author check fails exactly one test. That isn't a sign of logic living in tw
 - **A PAT-based setup that forgets `comment-author`** would never find its own comment, so it would add a new one each run. That's noisy but harmless, and the README says to set it.
 
 ## Decisions needing approval
+**Answered 2026-12-14:** PR #19 merged; CI passed.
+1. Deviations 1–4 are accepted.
+2. The hand demo on PR #16: go ahead.
+3. Next: publish a post.
+
 1. **Accept deviations 1–4?** **Recommend yes.** Deviation 1 corrects the spec to what's true and still safe. 2–4 are small.
 2. **After you merge, the hand demo (Q4):** run the post step's commands by hand on closed demo PR #16, using the earlier demo's saved `result.json` (no model run).
    - The first run finds no marked comment, so it **creates a new comment**.
