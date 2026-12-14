@@ -2,7 +2,7 @@
 Updated: 2026-12-14 (spec 017 built, its PR open for review)
 
 ## State
-- **Spec 017 (strip a leading UTF-8 BOM; relative recording paths) is built** on `spec/017-utf8-bom`, and its PR is open. It's not merged: that's Ian's call. Report: `reports/017-utf8-bom-report.md`.
+- **Spec 017 (strip a leading UTF-8 BOM; relative recording paths) is built** on `spec/017-utf8-bom`, and PR #17 is open. It's not merged: that's Ian's call. Report: `reports/017-utf8-bom-report.md`.
 - **What it did:**
   - file text is decoded in one place, `tools/files.decode_text`, using `utf-8-sig`, so a BOM file reads exactly like one without;
   - `EvalRun.recording` and the "no recordings" problem never hold an absolute path.
@@ -16,7 +16,7 @@ Updated: 2026-12-14 (spec 017 built, its PR open for review)
   - portfolio figures (15 specs / 648 tests) will be one spec behind once 017 merges. Update them only if Ian asks.
 
 ## Next step
-1. **Ian reviews and merges the 017 PR** and answers its decisions:
+1. **Ian reviews and merges PR #17** and answers its decisions:
    - accept deviations 1–3 (recommended);
    - choose the next item (recommended: `also` locations on known extras, which is free).
 2. **Backlog (PLAN), each needing a spec:**
