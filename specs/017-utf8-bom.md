@@ -1,5 +1,5 @@
 # 017: Strip a leading UTF-8 BOM, and keep recording paths relative
-Status: Approved (2026-12-14). Q1–Q2: recommendations accepted (BOM fixtures written into `tmp_path`; a recording outside the working directory is labelled `<sample>/<file name>`).
+Status: Built (2026-12-14), with one deviation: the checker already kept a quote of line 1 (see the report). Approved (2026-12-14). Q1–Q2: recommendations accepted (BOM fixtures written into `tmp_path`; a recording outside the working directory is labelled `<sample>/<file name>`).
 
 ## Goal
 Make the tools and the checker treat a file that starts with a UTF-8 byte order mark (BOM) the same as one that doesn't, so a correct quote of line 1 of such a file is kept. BOMs are common in real .NET code. While in this area, fix `EvalRun.recording` so it's never an absolute local path. Both items come from the PLAN "Later / maybe" backlog.
@@ -30,9 +30,9 @@ The build proves this with the existing committed-recordings test and an unchang
 | File starts with | `read_file` line 1 today | After |
 |---|---|---|
 | no BOM | `using System;` | `using System;` (unchanged) |
-| UTF-8 BOM | `﻿using System;` (an invisible character the model never copies) | `using System;` |
+| UTF-8 BOM | `\ufeffusing System;` (an invisible character the model never copies) | `using System;` |
 
-`checker.normalise` doesn't remove `﻿`, because Python doesn't count it as whitespace. So a correct quote of line 1 today fails with "quote not at the cited line". After the change it matches. `grep` line numbers and match text follow the same rule. Line counts don't change, because a BOM is never a line of its own.
+`checker.normalise` doesn't remove `\ufeff`, because Python doesn't count it as whitespace. So a correct quote of line 1 today fails with "quote not at the cited line". After the change it matches. `grep` line numbers and match text follow the same rule. Line counts don't change, because a BOM is never a line of its own.
 
 ### Recording labels
 A small helper in `evals/runner.py`, `_label(path, sample)`, returns the path relative to `Path.cwd()` when it's inside it, otherwise `f"{sample}/{path.name}"`. It's used for both `EvalRun.recording` assignments and the "no recordings" message. `eval.md`'s table column (`reporting.py:232`) prints whatever is stored, so it follows automatically.
@@ -44,10 +44,10 @@ None. `utf-8-sig` is in the standard library.
 None. Every check uses `tmp_path` fixtures, the fake client or committed recordings.
 
 ## Acceptance criteria
-- [ ] `read_file` on a file starting with a UTF-8 BOM returns line 1 without `﻿`, and the same line count as the file without its BOM.
-- [ ] `grep` finds a pattern on line 1 of a BOM file, reports it as line 1 and shows no `﻿`.
+- [ ] `read_file` on a file starting with a UTF-8 BOM returns line 1 without `\ufeff`, and the same line count as the file without its BOM.
+- [ ] `grep` finds a pattern on line 1 of a BOM file, reports it as line 1 and shows no `\ufeff`.
 - [ ] The checker keeps a finding whose evidence quotes line 1 of a BOM file exactly. The same finding fails today (the test is written first and seen to fail).
-- [ ] A `﻿` anywhere other than the start of a file is kept as it is.
+- [ ] A `\ufeff` anywhere other than the start of a file is kept as it is.
 - [ ] A UTF-16 file with a BOM is still refused as binary.
 - [ ] `load_text_lines` and `grep` both decode through `decode_text`, and nothing else in `tools/`, `checker.py` or `agent/tools.py` calls `.decode(` on file data. This is a source-scanning test like `test_no_module_reads_a_file_directly`.
 - [ ] The agent hash is unchanged, all 36 committed recordings replay unchanged, and `recordings.scores.json` has no diff.

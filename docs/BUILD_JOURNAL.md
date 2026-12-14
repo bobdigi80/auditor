@@ -335,3 +335,15 @@ The session also started with the wrong prompt: I asked Claude Code to continue 
 **Blog angle:** "it asked instead of guessing": a prompt that named a spec that didn't exist, and why "stop and raise it" in the playbook matters most when the person giving the orders is the one who's wrong.
 
 Next session: nothing is in flight. The backlog and the four unpublished drafts wait for my call.
+
+## 2026-12-14: spec 017, the test that passed before the fix
+
+I picked the smallest backlog item: strip a UTF-8 byte order mark, the invisible three bytes many .NET files start with. Its backlog note, from spec 007, said two things. A quote of line 1 of such a file wouldn't match, and the fix would make every recording stale, so it would mean a full re-record. Claude Code checked the second claim before drafting the spec: no file in any sample has a BOM, so no tool output changes and no recording goes stale. The fix went from "a re-record" to free.
+
+The first claim didn't survive the build. Working tests-first, the checker test (quote line 1 of a BOM file, expect it kept) passed before any fix. The checker matches a quote as a substring of the joined lines, and a quote's first line only has to be the end of a code line, so `using System;` is found inside the BOM-prefixed line. Line 1 can never be the middle of a quote, so the BOM never got in the way. The note was wrong, the spec copied it, and I approved it. Claude Code stopped and asked instead of quietly rewriting the goal. I said build it anyway: the model was still being shown an invisible character on line 1 of every such file, by both `read_file` and `grep`, and those tests did fail first.
+
+While there, `eval.json` stopped recording an absolute local path when `--recordings-dir` is one. Neither change touched a recording: 36 replayed unchanged, 661 tests.
+
+The irony: the Write tool turned the escaped BOM in my test file into a real invisible BOM, and the spec had carried five of them through two commits without anyone seeing. A file about invisible characters, full of invisible characters.
+
+**Blog angle:** "the test that passed before the fix": writing the test first is how you find out the bug you were about to fix isn't there, and the backlog note that said there was one had sat unchallenged since spec 007.
