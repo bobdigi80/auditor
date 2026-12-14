@@ -38,7 +38,7 @@ class Basket:
         prices = [line.unit_price for line in self.lines if line.sku == sku]
         if not prices:
             return 0
-        return (items // 3) * min(prices)
+        return (items // 2) * min(prices)
 
     def delivery(self, subtotal: int) -> int:
         return 0 if subtotal >= FREE_DELIVERY_FROM else DELIVERY_CHARGE
