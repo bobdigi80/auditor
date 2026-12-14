@@ -84,6 +84,15 @@ The scan runs on the Claude Agent SDK, which authenticates however your local Cl
 ## Use it on pull requests
 Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated. Only Auditor's own comment is ever edited: one written by `comment-author` (default `github-actions[bot]`; set it if you pass a different token) that starts with Auditor's hidden marker. Other workflows' comments are left alone.
 
+**Scanning more than one folder:** call the action once for each folder, in one job or a matrix. Each folder gets its own comment (its heading names the folder), updated in place, and its own `auditor-report-<key>` artefact:
+```yaml
+      - uses: bobdigi80/auditor@<sha>
+        with: { path: services/api, anthropic-api-key: "${{ secrets.ANTHROPIC_API_KEY }}", github-token: "${{ github.token }}", pr-number: "${{ github.event.pull_request.number }}" }
+      - uses: bobdigi80/auditor@<sha>
+        with: { path: services/web, anthropic-api-key: "${{ secrets.ANTHROPIC_API_KEY }}", github-token: "${{ github.token }}", pr-number: "${{ github.event.pull_request.number }}" }
+```
+Each scan is billed separately.
+
 > **Not yet run live.** The workflow needs a billed API key, and this repo has none, so it has never run end to end. Its comment has been seen live, though: [this one](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956) was made by hand from a local scan, with `auditor comment` and `gh pr comment`. The marker lookup (spec 019) has been run by hand too: [this comment](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502) was created, then found and updated in place, by the same commands the workflow runs.
 
 ```yaml
@@ -177,6 +186,7 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 | `auditor compare` | Compare eval results across models and settings in one table. Calls no model. |
 | `auditor comment` | Turn a scan's `result.json` into a pull-request comment. Calls no model and no network. |
 | `auditor find-comment` | Print the id of Auditor's own comment on a pull request, or nothing. |
+| `auditor folder-key` | Print the short name the Action gives a scanned folder, or `repo` for the whole repo. |
 
 `scan` and `eval` share these options:
 

@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), tools hardened for untrusted repos (016), the PR-comment Action (010), one decoder for file text that drops a leading BOM (017), `also` on extras, in any file (018), and the PR comment updating only its own (019). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
+Status: **partly built**. Built so far: the package skeleton and CLI entry point (001), the repo tools (002), the findings schema, checker and `verify` command (003), the first sample repo with its answer key (004), the agent with `scan` (005), the eval runner with `eval` (006), the C# sample with difficulty on planted bugs (007), the implied-rules sample with bug proofs (012), checker feedback with `auditor compare` (008), feedback on by default (013), the public-repo setup (011), known extras in answer keys (015), tools hardened for untrusted repos (016), the PR-comment Action (010), one decoder for file text that drops a leading BOM (017), `also` on extras, in any file (018), the PR comment updating only its own (019), and one comment per scanned folder (020). Each section is corrected as the specs that build it land; the spec that introduces a component is noted against it.
 
 ## Purpose
 A CLI agent that audits a code repository and reports findings that have been checked against the code, plus an evaluation harness that measures it against repos with known, planted bugs.
@@ -9,7 +9,7 @@ A CLI agent that audits a code repository and reports findings that have been ch
 
 ```
 auditor/                 (Python package, src layout: src/auditor/)
-  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006), `compare` (008), `comment` (010)
+  cli.py                 typer app: `--version` (001), `verify` (003), `scan` (005), `eval` (006), `compare` (008), `comment` (010), `find-comment` (019), `folder-key` (020)
   tools/                 read-only repo tools, confined to one root       002 (built)
     sandbox.py           RepoRoot: resolves and checks every path against the root
     files.py             list_files, read_file(path, start, end), grep(text): literal search
@@ -21,7 +21,7 @@ auditor/                 (Python package, src layout: src/auditor/)
     prompts.py           SYSTEM_PROMPT and USER_PROMPT
     run.py               run_scan(root, settings, query=...) -> ScanRun; the QueryFn seam
   reporting.py           run files (005); write_eval, eval_summary_lines, render_eval (006)
-  comment.py             render_comment, escape_text, code_block, scanned_paths: the PR comment (010)
+  comment.py             render_comment, escape_text, code_block, scanned_paths: the PR comment (010); folder_key, marker_for, find_own_comment (019, 020)
   evals/                 evaluation harness                                          004, 006 (built)
     answer_key.py        AnswerKey, PlantedBug and Extra (with `also`), Decoy, Location, Place (018); load_answer_key
     score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
@@ -57,15 +57,18 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
   1. It checks out the default branch into `tool/` and the PR head into `target/`, both with `persist-credentials: false`.
   2. It runs the composite action `./tool` (`action.yml` at the repo root), which:
      - installs Auditor (`uv sync --locked --no-dev`);
+     - names the scan (020, ADR-022): `auditor folder-key <path>` prints the folder's key, or `repo` for the whole repo. Every later step's `OUT` is `$RUNNER_TEMP/auditor/<key>`, so two scans in one job never read each other's `result.json`;
      - scans `target/<path>` with `--allow-api-key`, the key only in that step's `env`;
      - lists the changed files with `gh pr diff --name-only`;
      - runs `auditor comment` (with `--json-out`);
-     - finds Auditor's own comment (019, ADR-021): `gh api --paginate` lists the PR's comments, and `auditor find-comment --author <comment-author>` prints the id of the newest one by that author that starts with `comment.MARKER`. If there is one, it's updated with `gh api --method PATCH --input comment.json`; otherwise `gh pr comment --body-file` creates one;
-     - uploads `report.md` and `result.json` (14 days);
+     - finds Auditor's own comment (019, ADR-021): `gh api --paginate` lists the PR's comments, and `auditor find-comment --author <comment-author>` prints the id of the newest one by that author whose first line is the scanned folder's marker (`--path-prefix <path>`). If there is one, it's updated with `gh api --method PATCH --input comment.json`; otherwise `gh pr comment --body-file` creates one;
+     - uploads `report.md` and `result.json` (14 days), as `auditor-report` for the whole repo or `auditor-report-<key>` for a folder;
      - fails if the scan errored.
   3. Fork PRs get a notice job instead.
 - **`auditor comment RESULT_JSON [--changed FILE] [--path-prefix P] [--run-url URL] [--out FILE] [--json-out FILE]`:**
-  - every comment starts with `MARKER` (`<!-- auditor:pr-comment -->`, 019);
+  - every comment starts with its folder's marker, `marker_for(path_prefix)` (020, ADR-022). The whole repo keeps `MARKER` (`<!-- auditor:pr-comment -->`, 019); a folder's is `<!-- auditor:pr-comment folder=<key> -->`;
+  - `folder_key` is a slug of the normalised path (up to 40 characters of `[A-Za-z0-9]`, runs of anything else as one `-`) plus the first 8 hex digits of its SHA-256: `[A-Za-z0-9-]` only, never `--`, at most 49 characters, and `""` for the whole repo;
+  - for a folder, the heading names it in a code span;
   - `--json-out` also writes `{"body": ...}` for the PATCH;
   - `scanned_paths` maps repo-relative changed files into the scanned folder;
   - `render_comment` writes a header (model, status, turns, tokens, estimated cost, feedback mode, checker drops) and the kept findings, changed files first, by severity;
@@ -79,8 +82,10 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
   - no `${{` inside `run:`;
   - the label and fork conditions, minimal permissions and the two checkouts;
   - the key only in the scan step;
-  - the post step uses `find-comment` and the PATCH, never `--edit-last`, and the marker string lives only in Python (019).
-- **`auditor find-comment COMMENTS_JSON --author LOGIN`** (019): `comment.parse_comment_pages` reads back-to-back JSON arrays with `JSONDecoder.raw_decode`, and `find_own_comment` picks the id. It prints the id or nothing and exits 0, or 2 on input that isn't pages of objects.
+  - the post step uses `find-comment` and the PATCH, never `--edit-last`, and the marker string lives only in Python (019);
+  - a "Name this scan" step comes before the scan, every `OUT` sits under its key, `find-comment` gets `--path-prefix`, and the artefact's name depends on the key (020).
+- **`auditor find-comment COMMENTS_JSON --author LOGIN [--path-prefix P]`** (019, 020): `comment.parse_comment_pages` reads back-to-back JSON arrays with `JSONDecoder.raw_decode`, and `find_own_comment` picks the id. It compares the whole first line (one trailing `\r` allowed) with the folder's marker, so one folder's comment can't be taken for another's.
+- **`auditor folder-key PATH_PREFIX`** (020): prints `folder_key`, or `repo` for the whole repo. It prints the id or nothing and exits 0, or 2 on input that isn't pages of objects.
 
 ## External dependencies
 - **Claude, through the Claude Agent SDK** (`claude-agent-sdk`, MIT; ADR-010). The SDK runs its bundled Claude Code CLI as a subprocess, authenticated by the local Claude Code login. It's the only external service, used only by `scan` and live `eval` runs, never in tests or CI.
