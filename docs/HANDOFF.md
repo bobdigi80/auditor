@@ -12,10 +12,11 @@ Updated: 2026-12-14 (019 merged and demoed by hand; three specs merged this sess
 - **Still true:**
   - `audit-pr` and `action.yml` have never run end to end (no API key, no `audit` label);
   - the portfolio shows 15 specs / 648 tests / 19 decisions, so it's 3 specs behind. Update it only if Ian asks.
-- **The post drafts are unpublished.** There are four in the portfolio repo's `_drafts/`.
+- **Portfolio PR #30 is open, not merged:** it publishes "The test that passed before the fix" (from 017), a standalone post (the four-part series stays in `_drafts/`), and brings the case study's build line up to 18 specs in 13 days, 707 tests and 21 decisions. CI passed, and the screenshots were checked on desktop and phone.
+- **Small follow-up, waiting for Ian's go-ahead:** the comment on `test_no_file_starts_with_a_byte_order_mark` (`tests/test_samples.py:143`) still says a quote of line 1 wouldn't match. That's the claim 017 disproved. The test still holds, but for a different reason: samples stay BOM-free, so tool output and recordings stay stable.
 
 ## Next step
-**Publish a post** (Ian's choice from 019's decisions). Only on his word, one per portfolio PR, and never merged by me.
+**Ian merges portfolio PR #30.** For the next post, as before: Only on his word, one per portfolio PR, and never merged by me.
 1. Ask Ian **which**:
    - one of the four existing drafts (list them from `C:\src\portfolio\_drafts`); or
    - a new one from a journal angle:
