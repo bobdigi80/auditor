@@ -4,6 +4,7 @@ Every model-written field is hostile: a scanned repo can talk the model into wri
 links, images, HTML or a code fence that breaks out of its block.
 """
 
+import json
 import os
 import re
 from pathlib import Path
@@ -13,11 +14,13 @@ from typer.testing import CliRunner
 
 from auditor.cli import app
 from auditor.comment import (
+    MARKER,
     MAX_COMMENT_CHARS,
     WORD_JOINER,
     code_block,
     code_span,
     escape_text,
+    find_own_comment,
     render_comment,
     scanned_paths,
 )
@@ -184,7 +187,9 @@ def test_code_span_survives_backticks_in_a_file_name() -> None:
 def test_the_comment_puts_changed_files_first_by_severity() -> None:
     text = render_comment(SAMPLE, changed=["app.py"])
 
-    assert text.startswith("## Auditor: 3 verified findings (2 in files this PR changes)")
+    assert text.startswith(
+        MARKER + "\n## Auditor: 3 verified findings (2 in files this PR changes)"
+    )
     first, rest = text.split("<details>")
     assert first.index("Off by one") < first.index("Unused import")  # high before low
     assert "Swallowed error" in rest
@@ -194,7 +199,7 @@ def test_the_comment_puts_changed_files_first_by_severity() -> None:
 def test_without_changed_files_every_finding_is_listed_plainly() -> None:
     text = render_comment(SAMPLE)
 
-    assert text.startswith("## Auditor: 3 verified findings\n")
+    assert text.startswith(MARKER + "\n## Auditor: 3 verified findings\n")
     assert "<details>" not in text
 
 
@@ -233,7 +238,7 @@ HOSTILE = result(
 
 def test_a_hostile_finding_renders_inert() -> None:
     text = render_comment(HOSTILE, changed=["app.py"])
-    model_text = text.split("\n---\n")[0]  # everything above our own footer
+    model_text = text.split("\n---\n")[0].removeprefix(MARKER + "\n")  # between ours
 
     for forbidden in ("@team", "](", "![", "<img", "#123", "https://", "www.", "<!--"):
         assert forbidden not in model_text, forbidden
@@ -334,3 +339,172 @@ def test_the_command_fails_cleanly_on_a_bad_result(tmp_path: Path) -> None:
 
     assert outcome.exit_code == 1
     assert "isn't a scan result" in outcome.stderr
+
+
+# The marker and the lookup (spec 019) ----------------------------------------------------------
+
+
+def test_every_comment_starts_with_the_marker() -> None:
+    for text in (
+        render_comment(SAMPLE, changed=["app.py"]),
+        render_comment(result()),
+        render_comment(result(status=ScanStatus.ERROR, detail="x")),
+    ):
+        assert text.startswith(MARKER + "\n## Auditor")
+        assert text.count(MARKER) == 1
+
+
+MARKED = result(
+    kept(
+        "app.py",
+        1,
+        title=f"{MARKER} title",
+        evidence=f"{MARKER}\nx = 1",
+        explanation=f"{MARKER}\n\n{MARKER}",
+        fix=MARKER,
+    )
+)
+
+
+_FENCED = re.compile(r"^(`{3,})[^\n]*\n.*?^\1[ \t]*$", re.MULTILINE | re.DOTALL)
+
+
+def test_model_text_cant_forge_the_marker() -> None:
+    """Escaped everywhere except the quoted code, which is shown as it is but inside a fence,
+    where GitHub renders it as text. The lookup only reads the start of the body anyway."""
+    for changed in (["app.py"], None):
+        text = render_comment(MARKED, changed=changed)
+        outside_code = _FENCED.sub("", text)
+        assert text.startswith(MARKER + "\n")
+        assert outside_code.count(MARKER) == 1
+        assert "<!--" not in outside_code.split("\n", 1)[1]
+        assert find_own_comment([_comment(1, BOT, text)], BOT) == 1
+
+
+BOT = "github-actions[bot]"
+
+
+def _comment(
+    id: int, login: str, body: str, created: str = "2026-12-14T10:00:00Z"
+) -> dict[str, object]:
+    return {"id": id, "user": {"login": login}, "body": body, "created_at": created}
+
+
+def test_finds_the_newest_marked_comment_by_the_author() -> None:
+    comments = [
+        _comment(5, BOT, MARKER + "\nold", "2026-12-14T09:00:00Z"),
+        _comment(9, BOT, MARKER + "\nnew", "2026-12-14T11:00:00Z"),
+        _comment(7, BOT, MARKER + "\nmiddle", "2026-12-14T10:00:00Z"),
+    ]
+    assert find_own_comment(comments, BOT) == 9
+
+
+def test_a_tie_on_time_goes_to_the_larger_id() -> None:
+    comments = [_comment(3, BOT, MARKER), _comment(4, BOT, MARKER)]
+    assert find_own_comment(list(reversed(comments)), BOT) == 4
+
+
+def test_another_bot_comment_without_the_marker_is_left_alone() -> None:
+    """The bug spec 019 fixes: --edit-last edited any comment by the bot."""
+    comments = [_comment(1, BOT, MARKER + "\nours"), _comment(2, BOT, "Coverage: 91%")]
+    assert find_own_comment(comments, BOT) == 1
+    assert find_own_comment([_comment(2, BOT, "Coverage: 91%")], BOT) is None
+
+
+def test_someone_elses_marked_comment_is_left_alone() -> None:
+    assert find_own_comment([_comment(1, "mallory", MARKER + "\nmine now")], BOT) is None
+
+
+def test_the_marker_must_start_the_body() -> None:
+    assert find_own_comment([_comment(1, BOT, "quoting " + MARKER)], BOT) is None
+
+
+def test_nothing_to_find() -> None:
+    assert find_own_comment([], BOT) is None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"user": {"login": BOT}, "body": MARKER},
+        {"id": "12", "user": {"login": BOT}, "body": MARKER},
+        {"id": True, "user": {"login": BOT}, "body": MARKER},
+        {"id": 1, "body": MARKER},
+        {"id": 1, "user": "github-actions[bot]", "body": MARKER},
+        {"id": 1, "user": {"login": BOT}, "body": None},
+        {"id": 1, "user": {"login": BOT}},
+        "not an object",
+    ],
+)
+def test_malformed_comments_are_skipped(bad: object) -> None:
+    good = _comment(2, BOT, MARKER, "2026-12-14T08:00:00Z")
+    assert find_own_comment([bad, good], BOT) == 2
+
+
+def _pages(*pages: list[dict[str, object]], indent: int | None = None) -> str:
+    """What `gh api --paginate` prints: one JSON array per page, back to back."""
+    return "".join(json.dumps(page, indent=indent) + ("\n" if indent else "") for page in pages)
+
+
+@pytest.mark.parametrize("indent", [None, 2], ids=["compact", "pretty"])
+def test_find_comment_reads_several_pages(tmp_path: Path, indent: int | None) -> None:
+    raw = tmp_path / "comments.json"
+    raw.write_text(
+        _pages(
+            [_comment(1, BOT, MARKER, "2026-12-14T08:00:00Z"), _comment(2, "ian", "hi")],
+            [_comment(30, BOT, MARKER, "2026-12-14T09:00:00Z")],
+            indent=indent,
+        ),
+        encoding="utf-8",
+    )
+
+    outcome = runner.invoke(app, ["find-comment", str(raw), "--author", BOT])
+
+    assert outcome.exit_code == 0, outcome.output
+    assert outcome.stdout == "30\n"
+
+
+@pytest.mark.parametrize("text", ["", "[]", "[]\n[]\n"], ids=["empty", "one page", "two pages"])
+def test_find_comment_prints_nothing_when_there_is_none(tmp_path: Path, text: str) -> None:
+    raw = tmp_path / "comments.json"
+    raw.write_text(text, encoding="utf-8")
+
+    outcome = runner.invoke(app, ["find-comment", str(raw), "--author", BOT])
+
+    assert (outcome.exit_code, outcome.stdout) == (0, "")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["not json", '{"id": 1}', "[1, 2]", '[{"id": 1}] trailing', "[[]]"],
+)
+def test_find_comment_refuses_what_isnt_pages_of_comments(tmp_path: Path, text: str) -> None:
+    raw = tmp_path / "comments.json"
+    raw.write_text(text, encoding="utf-8")
+
+    outcome = runner.invoke(app, ["find-comment", str(raw), "--author", BOT])
+
+    assert outcome.exit_code == 2
+    assert outcome.stdout == ""
+    assert "isn't the comment list" in outcome.stderr
+
+
+def test_find_comment_needs_an_author(tmp_path: Path) -> None:
+    raw = tmp_path / "comments.json"
+    raw.write_text("[]", encoding="utf-8")
+    assert runner.invoke(app, ["find-comment", str(raw)]).exit_code != 0
+
+
+def test_the_command_writes_the_request_body(tmp_path: Path) -> None:
+    result_json = tmp_path / "result.json"
+    result_json.write_text(HOSTILE.model_dump_json(), encoding="utf-8")
+    out, body = tmp_path / "comment.md", tmp_path / "comment.json"
+
+    outcome = runner.invoke(
+        app, ["comment", str(result_json), "--out", str(out), "--json-out", str(body)]
+    )
+
+    assert outcome.exit_code == 0, outcome.output
+    request = json.loads(body.read_bytes().decode("utf-8"))
+    assert request == {"body": out.read_bytes().decode("utf-8")}
+    assert WORD_JOINER in body.read_bytes().decode("utf-8")  # written as itself, not escaped

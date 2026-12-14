@@ -82,7 +82,7 @@ Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`
 The scan runs on the Claude Agent SDK, which authenticates however your local Claude Code is set up. If you run this yourself, use an Anthropic API key (`ANTHROPIC_API_KEY`), as Anthropic's terms for SDK-based tools ask. A key in the environment is billed, so `auditor scan` and live evals stop if `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, unless you pass `--allow-api-key`. That way spending money is always a deliberate choice. The `--max-budget` cap applies to the SDK's cost estimate, and can be overshot by about one turn.
 
 ## Use it on pull requests
-Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated.
+Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated. Only Auditor's own comment is ever edited: one written by `comment-author` (default `github-actions[bot]`; set it if you pass a different token) that starts with Auditor's hidden marker. Other workflows' comments are left alone.
 
 > **Not yet run live.** The workflow needs a billed API key, and this repo has none, so it has never run end to end. Its comment has been seen live, though: [this one](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956) was made by hand from a local scan, with `auditor comment` and `gh pr comment`.
 

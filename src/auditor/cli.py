@@ -13,7 +13,13 @@ from auditor import __version__
 from auditor.agent.options import DEFAULT_MODEL_ALIAS, Effort, ScanSettings, resolve_model
 from auditor.agent.run import QueryFn, ScanRun, api_key_variables, run_scan, sdk_query_fn
 from auditor.checker import check
-from auditor.comment import render_comment, scanned_paths
+from auditor.comment import (
+    CommentListError,
+    find_own_comment,
+    parse_comment_pages,
+    render_comment,
+    scanned_paths,
+)
 from auditor.evals.compare import CompareError, compare_markdown, load_eval
 from auditor.evals.recordings import RECORDINGS_DIR
 from auditor.evals.runner import (
@@ -329,6 +335,10 @@ def comment(
     out: Annotated[
         Path | None, typer.Option(help="Write the comment here instead of printing it.")
     ] = None,
+    json_out: Annotated[
+        Path | None,
+        typer.Option(help='Also write it as an API request body, {"body": ...} (spec 019).'),
+    ] = None,
 ) -> None:
     """Turn a scan's result.json into a pull-request comment. Calls no model and no network."""
     try:
@@ -349,6 +359,31 @@ def comment(
         typer.echo(text, nl=False)
     else:
         out.write_text(text, encoding="utf-8", newline="\n")
+    if json_out is not None:
+        # Sent with `gh api --input`, byte for byte: `-F body=@file` would apply gh's
+        # placeholder and type magic to the text.
+        json_out.write_text(json.dumps({"body": text}, ensure_ascii=False), encoding="utf-8")
+
+
+@app.command("find-comment")
+def find_comment(
+    comments_json: Annotated[
+        Path, typer.Argument(help="What `gh api --paginate .../issues/<n>/comments` printed.")
+    ],
+    author: Annotated[str, typer.Option(help="The login the Action comments as.")],
+) -> None:
+    """Print the id of Auditor's own comment on a pull request, or nothing (spec 019)."""
+    try:
+        comments = parse_comment_pages(comments_json.read_text(encoding="utf-8"))
+    except OSError as err:
+        typer.echo(f"Can't read {comments_json}: {err.strerror}", err=True)
+        raise typer.Exit(2) from None
+    except CommentListError as err:
+        typer.echo(f"{comments_json} isn't the comment list from gh api: {err}", err=True)
+        raise typer.Exit(2) from None
+    found = find_own_comment(comments, author)
+    if found is not None:
+        typer.echo(str(found))
 
 
 def _fail(message: str) -> NoReturn:

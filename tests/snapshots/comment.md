@@ -1,3 +1,4 @@
+<!-- auditor:pr-comment -->
 ## Auditor: 3 verified findings (2 in files this PR changes)
 
 `claude-haiku-5-5`, medium effort, checker feedback · 12 turns · 51,000 tokens in, 2,000 out · est. cost $0.0123
