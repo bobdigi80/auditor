@@ -1,10 +1,11 @@
 # Handoff
-Updated: 2026-12-14 (end of session: 020 merged; series Part 1 live, Part 2 in portfolio PR #33)
+Updated: 2026-12-14 (end of session: 020 merged; series Parts 1–2 live, Part 3 in portfolio PR #34)
 
 ## State
 - **`main` is clean and green** (CI on `4bb7216`). 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). Nothing is in flight in this repo.
 - **020 merged** as PR #22. It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`. Deviations 1–3 are accepted. No model ran, and there was no hand demo (Q4).
-- **Portfolio:** Part 2, "A fair test for an AI code reviewer", is in **PR #33, open for Ian to merge** (dated 21:00 UTC; Part 1's "Next" line now links to it). Its figures were re-checked against the samples, the 015 triage and the 008 report; CI passed and the screenshots were checked by eye. Parts 3 and 4 are still drafts.
+- **Portfolio:** Part 3, "The smaller model won two out of three", is in **PR #34, open for Ian to merge** (dated 21:30 UTC; its "(part 2)" mentions and Part 2's "Next" line now link). Its figures were re-checked against `docs/results/008-comparison.md` and the 008 report; recall is unchanged by the 015 and 018 re-scoring, and it quotes no precision. CI passed and the screenshots were checked by eye. Part 4 is the last draft.
+- **Part 2, "A fair test for an AI code reviewer", is live** (portfolio PR #33, merged; dated 21:00 UTC).
 - **Part 1, "Read the first message", is live** (portfolio PR #32, merged): moved from `_drafts/` to `_posts/` (dated 20:00 UTC), and the case study's build line now reads nineteen specs in thirteen days, 734 tests and 22 decisions. Its figures were re-checked against the 005 report and `agent/options.py`. CI passed, and the CI screenshots (desktop, and phone dark) were checked by eye. Parts 2–4 are still drafts. Once Part 2 is live, Part 1's "Next: …" line should become a link.
 - **Merged this session:**
   - **017**, PR #17: one decoder for file text that drops a leading UTF-8 BOM, and recording labels that are never absolute. The checker turned out never to have had the BOM bug (deviation 1). Follow-up PR #20 corrected the sample BOM test's comment.
@@ -16,9 +17,9 @@ Updated: 2026-12-14 (end of session: 020 merged; series Part 1 live, Part 2 in p
 - **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
-Portfolio PR #33 (Part 2) waits for Ian to merge. Then ask what's next. Candidates:
+Portfolio PR #34 (Part 3) waits for Ian to merge. Then ask what's next. Candidates:
 1. **Another post**, only on his word and one per portfolio PR:
-   - Part 3, "The smaller model won two out of three" (then Part 4), each in its own portfolio PR, linking the previous part's "Next" line. Part 3 quotes model-comparison numbers, so check them against `docs/results/` (015 and 018 re-scored some precision figures); or
+   - Part 4, "Let the checker talk back", the last of the series, in its own portfolio PR, linking Part 3's "Next" line and the "(part 4)" mentions in Part 3. Part 4 quotes **precision** figures, which 015 re-scored and 018 moved again for Haiku invoicing without feedback (0.83 → 0.87), so check each one against `docs/results/015-rescored.md` and `018-rescored.md`; or
    - a journal angle:
      - "predict the diff, then make it" (018);
      - "the two keys on the door" (019);
