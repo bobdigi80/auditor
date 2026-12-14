@@ -35,9 +35,10 @@ Let a known extra list other places where reporting it is just as correct, as a 
 class Location(BaseModel):
     lines: tuple[LineNumber, LineNumber]
     anchor: str
-    file: RepoPath | None = None    # new: only meaningful in `also`
+    file: RepoPath | None = None  # new: only meaningful in `also`
 
-class _Relocatable(_Entry):          # new shared base for PlantedBug and Extra
+
+class _Relocatable(_Entry):  # new shared base for PlantedBug and Extra
     also: tuple[Location, ...] = ()
     # locations: own range first, then each `also`, every one with its file filled in
     # validator: the entry's own places don't overlap each other (same file only)
