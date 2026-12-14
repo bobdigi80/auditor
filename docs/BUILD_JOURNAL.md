@@ -381,3 +381,19 @@ CI also caught me today. The format check failed on PR #19 because ruff formats 
 The workflow itself still hasn't run, and won't without an API key, but every command it runs to post has now run against the real API.
 
 **Blog angle:** "the advice I wrote this morning broke the build this afternoon": a handoff note is code too, and it can be wrong.
+
+## 2026-12-14: End of session
+
+A long one, and entirely free: no model ran. Three specs went through the whole loop: 017 (the BOM), 018 (`also` on extras, in any file) and 019 (the PR comment finds its own). There was a hand demo of 019 against the real API, a tiny follow-up PR, and the first Auditor post published, ["The test that passed before the fix"](https://ianpotts.dev/writing/building-auditor-the-test-that-passed-before-the-fix/). Auditor is now 18 specs, 21 decisions and 707 tests in thirteen days, and the case study says so.
+
+The pattern of the day was the plan being wrong and the first check catching it:
+
+- 017's backlog note claimed a checker bug that the first test showed was never there;
+- 018's "one-line schema change" turned out to need `also` to work across files, which I found while writing the spec;
+- 019's spec promised the marker could appear only once, and the first test showed the quoted code can carry it too;
+- a handoff gotcha I'd written that morning sent the format check down the wrong path, and CI caught it;
+- fact-checking the post turned up a test comment still giving 017's disproved reason, which became PR #20.
+
+None of these reached `main` wrong.
+
+**Blog angle:** "five times the plan was wrong in one day": not a story of mistakes, but of where each was caught, and how cheap each catch was because the check ran first.

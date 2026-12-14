@@ -1,26 +1,21 @@
 # Handoff
-Updated: 2026-12-14 (019 merged and demoed by hand; three specs merged this session)
+Updated: 2026-12-14 (end of session: 017, 018 and 019 merged; first Auditor post live)
 
 ## State
-- **`main` is clean and green.** 18 specs Built, 21 ADRs, 707 tests (CI: 705 passed and 2 skipped; locally 698 passed and 9 skipped, the Windows skips).
-- **This session merged 017** (UTF-8 BOM; relative recording paths, PR #17), **018** (`also` on known extras, in any file, PR #18) and **019** (marker-based PR-comment lookup, PR #19). Every decision in their reports is recorded. No model ran all session.
-- **019's hand demo is done.** On closed PR #16, the merged post-step commands:
-  - created [comment 7698037502](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502), leaving the unmarked 010 comment alone;
-  - then found it and updated it in place (comment count stayed at 3, and the body matched what was sent).
-
-  GitHub's HTML hides the marker. Details are in the 019 report.
-- **Still true:**
-  - `audit-pr` and `action.yml` have never run end to end (no API key, no `audit` label);
-  - the portfolio shows 15 specs / 648 tests / 19 decisions, so it's 3 specs behind. Update it only if Ian asks.
-- **Portfolio PR #30 is open, not merged:** it publishes "The test that passed before the fix" (from 017), a standalone post (the four-part series stays in `_drafts/`), and brings the case study's build line up to 18 specs in 13 days, 707 tests and 21 decisions. CI passed, and the screenshots were checked on desktop and phone.
-- **Small follow-up, PR #20 open (comment only, not merged):** the comment on `test_no_file_starts_with_a_byte_order_mark` (`tests/test_samples.py:143`) still says a quote of line 1 wouldn't match. That's the claim 017 disproved. The test still holds, but for a different reason: samples stay BOM-free, so tool output and recordings stay stable.
+- **`main` is clean and green.** 18 specs Built, 21 ADRs, 707 tests (CI: 705 passed and 2 skipped; locally 698 passed and 9 skipped, the Windows skips). Nothing is in flight. No branches are open for review.
+- **Merged this session:**
+  - **017**, PR #17: one decoder for file text that drops a leading UTF-8 BOM, and recording labels that are never absolute. The checker turned out never to have had the BOM bug (deviation 1). Follow-up PR #20 corrected the sample BOM test's comment.
+  - **018**, PR #18: `also` on known extras, and in any file. Invoicing E02's near miss became an extra. Haiku invoicing without feedback went 0.83 → 0.87 (`docs/results/018-rescored.md`). ADR-020.
+  - **019**, PR #19: the PR comment carries a hidden marker. The Action updates only a comment with both the marker and `comment-author`, and the lookup is in Python (`auditor find-comment`). ADR-021. The hand demo on PR #16 created, then updated, [comment 7698037502](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502).
+  - Every report's decisions are recorded. No model ran all session.
+- **Portfolio:** PR #30 is merged and live. "The test that passed before the fix" is at https://ianpotts.dev/writing/building-auditor-the-test-that-passed-before-the-fix/, and the case study reads eighteen specs in thirteen days, 707 tests and 21 decisions. The four-part "Building Auditor" series is still in `_drafts/`.
+- **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
 
 ## Next step
-**Ian merges portfolio PR #30.** For the next post, as before: Only on his word, one per portfolio PR, and never merged by me.
-1. Ask Ian **which**:
-   - one of the four existing drafts (list them from `C:\src\portfolio\_drafts`); or
-   - a new one from a journal angle:
-     - "the test that passed before the fix" (017);
+Ask Ian what's next. Candidates:
+1. **Another post**, only on his word and one per portfolio PR:
+   - one of the four drafts (Parts 1–4); or
+   - a journal angle:
      - "predict the diff, then make it" (018);
      - "the two keys on the door" (019);
      - "the advice I wrote this morning broke the build this afternoon";
@@ -28,12 +23,12 @@ Updated: 2026-12-14 (019 merged and demoed by hand; three specs merged this sess
      - "your AI's output is user input";
      - "the free part ends at CI";
      - "it asked instead of guessing".
-2. Also ask whether to bring the case study's build figures up to date in the same PR or a separate one (18 specs / 707 tests / 21 decisions).
-
-Backlog (each needs a spec):
-- the Sonnet effort sweep (live: ask first, with the cost);
-- one Auditor comment per scanned folder;
-- the rooms capacity hole.
+   If the series is published, its parts may want a link to the new post.
+2. **Backlog (PLAN), each needing a spec:**
+   - the Sonnet effort sweep (live: ask first, with the cost);
+   - one Auditor comment per scanned folder;
+   - the rooms capacity hole (needs a run to report it first).
+3. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first.
 
 ## Gotchas discovered
 - **Posting by hand is as `bobdigi80`, not the bot,** so a hand run of the post step needs `find-comment --author bobdigi80`. `gh api ... --jq .body` adds a trailing newline, so compare bodies as JSON, not with `cmp` (019 demo).
