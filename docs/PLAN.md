@@ -55,7 +55,7 @@ Every package beyond these is approved per spec, with its licence.
 | 014 | Write up | a case study plus a short series of posts (3–4 of the journal's blog angles), drafted in the portfolio repo on its own branch and PR (split from 011, 2026-12-09) **Built 2026-12-09:** `work/auditor.html` and four drafts in `_drafts/`; publishing is Ian's call. |
 | 015 | Known extras in answer keys | `[[extra]]` entries for real, proven, unplanted defects, counted neither for nor against precision; all 67 false positives triaged; D03 retired; recall pinned unchanged (from the 007, 012 and 008 reports) **Built 2026-12-10:** 7 extras, re-scored in `docs/results/015-rescored.md`. |
 | 016 | Harden the tools for untrusted repos | every read proves the open file is the path's file inside the root; hard-linked files refused; walks capped at 20,000 files; no recording goes stale (from the 002 report, decision 2) **Built 2026-12-10.** |
-| 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo **Built 2026-12-10:** `auditor comment`, `action.yml`, the label-gated `audit-pr` workflow, escaping checked with GitHub's renderer; the live demo PR runs after merge (it uses the action from `main`). |
+| 010 | PR-comment GitHub Action | findings posted as a comment on a test PR in my own repo **Built 2026-12-10:** `auditor comment`, `action.yml`, the label-gated `audit-pr` workflow, escaping checked with GitHub's renderer; demo by hand on PR #16 (2026-12-14, no API key), so the workflow itself is untested live. |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.

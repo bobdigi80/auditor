@@ -10,6 +10,7 @@ Spec: `specs/010-pr-comment-action.md` (approved 2026-12-10; Q1–Q4 recommendat
 - **`action.yml`**, a composite action other repos can use at a pinned commit, and **`.github/workflows/audit-pr.yml`**, which runs it when the `audit` label is added. It uses two checkouts (the scanner from `main`, the PR head as the target), skips fork PRs, and updates one comment in place.
 - **`examples/pr-demo/`**: a small basket module with 5 tests, the demo's target.
 - **The live demo hasn't run yet,** and can't until this PR is merged (deviation 1). Nothing live has run, and nothing has been billed.
+- **Demo, 2026-12-14 (decision 2, by hand):** [the comment on demo PR #16](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956). A local Haiku scan of `examples/pr-demo` on my Claude login (7 turns, 12 s, estimated $0.0025, nothing billed) found the planted `items // 2` at `basket.py:41` (high) and, unprompted, that `test_basket.py:16` had been changed to lock in the wrong 900 (medium). Both findings were kept and none dropped. `auditor comment` built the comment and `gh pr comment` posted it. GitHub's renderer shows one link, the footer's, and no mentions or images. **The `audit-pr` workflow and `action.yml` have still never run live**, because there's no API key.
 - **Checks:** 639 tests pass. 9 skip: the 5 symlink tests, the loans race proof, 2 swap tests Windows can't stage, and the named-pipe test. ruff and pyright strict are clean.
 
 ## Added
@@ -60,7 +61,7 @@ Spec: `specs/010-pr-comment-action.md` (approved 2026-12-10; Q1–Q4 recommendat
 | Changed-file mapping | `test_scanned_paths_without_a_prefix`, `test_scanned_paths_with_a_prefix_drops_paths_outside_it`, `test_the_command_writes_the_comment` |
 | A capped or failed scan states its status | `test_an_unfinished_scan_says_so` (5 statuses, with a hostile `status_detail`) |
 | Workflow safety | `tests/test_workflows.py`: pinning, no `pull_request_target`/`workflow_run`, no expressions in scripts, the label trigger, the fork guard, permissions, the two checkouts, the key only in the scan step, the token only in `gh` steps, update in place, the time limit |
-| The demo PR shows the comment | **Pending:** after merge (deviation 1) |
+| The demo PR shows the comment | **Met by hand, 2026-12-14** ([PR #16](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956)): `auditor comment` + `gh pr comment`; the workflow itself is untested live (decision 2) |
 | ADR-019 and docs | This branch |
 | pytest, ruff and pyright pass; CI green | 639 passed, 9 skipped; clean; CI on the PR |
 
@@ -126,7 +127,7 @@ The model's title came out as plain text: `<strong>@team [click](https://evil.ex
 uv run pytest tests/test_comment.py tests/test_workflows.py tests/test_pr_demo.py
 uv run auditor comment <a runs/…/result.json> --out comment.md   # any earlier scan's result
 ```
-After the merge and the demo, the comment will be on the demo PR, linked from this report.
+The demo's comment: https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956 (made by hand, decision 2).
 
 ## Python notes
 - **`str.replace("", x)` inserts `x` between every character.** That's what bit the break script. C#'s `string.Replace("", x)` throws `ArgumentException` instead. Python treats the empty string as matching at every position, which is consistent, but surprising.

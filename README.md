@@ -84,6 +84,8 @@ The scan runs on the Claude Agent SDK, which authenticates however your local Cl
 ## Use it on pull requests
 Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated.
 
+> **Not yet run live.** The workflow needs a billed API key, and this repo has none, so it has never run end to end. Its comment has been seen live, though: [this one](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956) was made by hand from a local scan, with `auditor comment` and `gh pr comment`.
+
 ```yaml
 # .github/workflows/audit-pr.yml (this repo's own is a working example)
 on:

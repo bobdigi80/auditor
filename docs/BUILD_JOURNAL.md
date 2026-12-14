@@ -313,3 +313,15 @@ Four specs merged in one day: 015 (known extras: 38 of the 67 "false positives" 
 What's left is the first live run of the Action, and it can't happen yet for a reason I like. The scanner comes from `main`, so the PR that added it couldn't run it. It also needs something new: **an API key, which is money on top of my Pro subscription.** The API is billed separately and Pro includes no API credits, so the demo needs at least the $5 minimum in Console credits, of which one Haiku scan of the demo folder should use about a cent. I've written the setup down in the README, with the prepaid balance (auto-reload off) as the real spending cap.
 
 **Blog angle:** "the free part ends at CI": a project built entirely on a subscription meets the one place it can't use it, and why that's the right line (Anthropic's terms ask SDK tools to use an API key, and a key in CI should be prepaid and capped anyway).
+
+## 2026-12-14: the demo, without the key
+
+I didn't want to buy API credits just to watch one comment appear, so the PR-comment demo ran by hand. I opened demo PR #16, which changes the three-for-two offer to give every *second* item free (`items // 3` became `items // 2`). It also changes the test's expected saving from 600 to 900, so the tests still pass, which is exactly how a real bug gets through review. Then I ran a local Haiku scan of the folder on my Claude login, built the comment with `auditor comment` and posted it with `gh pr comment`.
+
+Seven turns, 12 seconds and an estimated $0.0025, all on my subscription. It found the planted bug at `basket.py:41`. Without being asked, it also flagged that the test had been edited to lock in the wrong 900: "the test passes on wrong behaviour and would fail once the bug is fixed". The checker kept both and dropped nothing. GitHub's own Markdown renderer shows one link in the comment (the footer's) and no mentions or images. [The comment](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956).
+
+What this doesn't prove is the workflow. `action.yml` and `audit-pr` have still never run end to end, and the README now says so instead of implying otherwise.
+
+**Blog angle:** "the test that agreed with the bug": the planted change came with an edited test, the way it does in real life, and the reviewer that read the docstring caught both.
+
+I also said yes to the marker-based comment lookup, so it's in the backlog.

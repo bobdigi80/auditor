@@ -1,40 +1,23 @@
 # Handoff
-Updated: 2026-12-10 (end of session: 015, 016 and 010 merged; portfolio #26 and #27 merged; the PR-comment demo waits for the API key)
+Updated: 2026-12-14 (010 demo done by hand without an API key; decisions 2 and 3 recorded)
 
 ## State
-- **`main` is clean and green.** It has specs 015 (known extras, ADR-017), 016 (tools hardened for untrusted repos, ADR-018) and 010 (PR-comment Action, ADR-019) merged: 15 specs Built, 19 ADRs, 648 tests (CI: 646 passed + 2 skipped).
-- **Live on ianpotts.dev:** the case study shows 015's re-scored precision, and its build line from portfolio #27: "Fourteen specs in nine days, with 584 tests and … 18 architectural decisions". Portfolio PR #28 brings it up to 15 specs / 648 tests / 19 decisions.
-- **Drafts:** Part 2 tells how the D03 story ended; Part 4 uses the re-scored precision. All four are still unpublished.
-- **The PR-comment Action is merged but has never run live.** It needs the `ANTHROPIC_API_KEY` secret and the `audit` label (neither exists yet), and Ian's approval for the run.
-- **010 decisions:** 1 (deviations) accepted. 2 (the demo) is waiting on the key. 3 (marker lookup in the backlog) is unanswered; recommend yes.
-
-## Billing, answered today
-The API is billed separately from Claude Pro. Pro includes no API usage, and the API has no free tier; Max, Ultra and Team plans include some monthly API credits. The minimum Console credit purchase is $5 (pricing page, checked 2026-12-10). Ian's setup steps are in the README, "Use it on pull requests" → "Setting up the API key". Recommended: prepaid credits with auto-reload off, so the balance is the spending cap.
+- **`main` is clean and green.** 15 specs Built, 19 ADRs, 648 tests (CI: 646 passed + 2 skipped; locally 639 passed + 9 skipped, the Windows skips).
+- **010 is closed out.** Decisions 1–3 are all answered. Decision 2 was option (a): no API key, so the demo was done by hand. Decision 3 was yes, and marker-based comment lookup is in PLAN "Later / maybe".
+- **The demo:** demo PR #16 got a real comment (https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956). A local Haiku scan of `examples/pr-demo` took 7 turns, 12 s and an estimated $0.0025 on the Claude login. It found the planted `items // 2` at `basket.py:41` and, without being asked, the test edited to lock in 900. Both were kept and none dropped. PR #16 was closed unmerged; its branch `demo/010-pr-comment` is kept.
+- **The `audit-pr` workflow and `action.yml` have never run live.** The README ("Use it on pull requests"), the 010 report, the spec status and PLAN all say so. The repo has no `ANTHROPIC_API_KEY` secret and no `audit` label.
+- **Portfolio:** PR #28 is merged (15 specs / 648 tests / 19 decisions). The four post drafts are still unpublished.
 
 ## Next step
-0. **Talk first: Ian would rather not use an API key.** Discuss these options before any setup:
-   - (a) **demo without the Action:** scan the demo PR's code locally on the Claude login, then `auditor comment` and `gh pr comment` by hand. A real comment, no key, but the workflow itself stays untested live;
-   - (b) **a self-hosted runner on Ian's machine,** using his login. It needs care: on a public repo a self-hosted runner must never run fork PRs or untrusted code;
-   - (c) **leave the Action untested live,** saying so in the README and the 010 report.
-
-   Steps 1-3 below apply only if Ian chooses the API key after all.
-1. **Ian sets up the key** (README steps 1–4): Console account, $5 of credits, a key named `auditor-github-actions`, and the repository secret `ANTHROPIC_API_KEY`. Never handle the key or the secret yourself; you can confirm the secret's name exists with `gh secret list` once Ian says it's added.
-2. **The `audit` label:** Ian creates it, or approves `gh label create audit --description "Run Auditor on this pull request (billed)"`.
-3. **The demo, asking before the labelled run:**
-   1. On branch `demo/010-pr-comment`, change `items // 3` to `items // 2` in `examples/pr-demo/basket.py`, and its test's expected 600 to match, so the demo's own tests still pass. Open the PR.
-   2. Ask Ian, then add the label: one Haiku run, about $0.01, capped at $0.50.
-   3. `gh run watch`. Check the comment: the planted bug found, nothing unescaped, the header's cost.
-   4. Add the comment and its link to `reports/010-pr-comment-action-report.md` on `main`, record decisions 2 and 3, and close the demo PR without merging.
-
-   If the run fails, read the job log first. A failure before the scan step costs nothing.
-4. **Portfolio PR #28** (`auditor-build-line`, CI green) updates the case study build line to fifteen specs, 648 tests and 19 decisions. Ian merges it; then check the live page.
-5. **Publishing posts:** only on Ian's word, one per PR. Journal angles from 2026-12-10: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI".
-6. **Backlog (PLAN):**
-   - the Sonnet effort sweep;
+Ask Ian what's next. Candidates:
+1. **Portfolio:** a line on the case study linking the demo comment (only on Ian's word, in its own portfolio PR). Publishing posts is also only on his word, one per PR. Journal angles: the 015 triage; "a deliberate break that fails nothing" (016); "your AI's output is user input" (010); "the free part ends at CI"; "the test that agreed with the bug" (2026-12-14).
+2. **Backlog (PLAN), each needing a spec:**
+   - the Sonnet effort sweep (live runs: ask first, with the cost);
    - stripping a UTF-8 BOM (re-records everything);
    - `also` on extras;
    - the rooms capacity hole;
    - marker-based comment lookup.
+3. **If Ian ever adds an API key:** the old steps stand. Ian adds the secret (README "Setting up the API key"), the `audit` label is created, and a labelled re-run on a reopened demo PR is one Haiku run capped at $0.50, with his approval first.
 
 ## Gotchas discovered
 - **Never undo a break with `str.replace(broken, original)` when `broken` can be empty.** `"abc".replace("", "x")` gives `"xaxbxcx"`. Save the original bytes and write them back.
