@@ -140,7 +140,8 @@ def test_the_sample_gives_nothing_away(name: str) -> None:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_no_file_starts_with_a_byte_order_mark(name: str) -> None:
-    # The tools don't strip a BOM, so a quote of line 1 wouldn't match (spec 007, Q5).
+    # The tools strip a leading BOM (spec 017), so this isn't about matching: it keeps the
+    # samples' bytes plain, so tool output and the committed recordings stay stable.
     repo = PATHS[name].repo
     marked = [p.relative_to(repo).as_posix() for p in text_files(repo) if _has_bom(p)]
     assert marked == []
