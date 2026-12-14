@@ -1,37 +1,41 @@
 # Handoff
-Updated: 2026-12-14 (spec 019 built, PR open; 017 and 018 merged this session)
+Updated: 2026-12-14 (019 merged and demoed by hand; three specs merged this session)
 
 ## State
-- **Merged this session:** 017 (BOM, PR #17) and 018 (`also` on extras, PR #18). Both had their decisions recorded and CI green.
-- **Spec 019 (marker-based PR-comment lookup) is built** on `spec/019-comment-marker`, and PR #19 is open. Report: `reports/019-comment-marker-report.md`.
-  - Every comment starts with `<!-- auditor:pr-comment -->`.
-  - `auditor find-comment` picks the newest comment with both the marker and the `comment-author` (default `github-actions[bot]`).
-  - The action updates it with `gh api --method PATCH --input comment.json` (from `auditor comment --json-out`), or creates a new one. `--edit-last` is gone.
-  - ADR-021.
-  - **Deviation 1:** the marker can appear inside the evidence fence when the scanned code contains it. That's inert, because the lookup only reads the start of a body.
-- **Counts on the branch:** 18 specs Built, 21 ADRs, 707 tests (locally 698 passed and 9 skipped; CI should show 705 passed and 2 skipped).
-- Still true:
-  - the `audit-pr` workflow has never run end to end (no API key, no `audit` label);
-  - the four post drafts are unpublished;
-  - the portfolio shows 15 specs / 648 tests / 19 decisions.
+- **`main` is clean and green.** 18 specs Built, 21 ADRs, 707 tests (CI: 705 passed and 2 skipped; locally 698 passed and 9 skipped, the Windows skips).
+- **This session merged 017** (UTF-8 BOM; relative recording paths, PR #17), **018** (`also` on known extras, in any file, PR #18) and **019** (marker-based PR-comment lookup, PR #19). Every decision in their reports is recorded. No model ran all session.
+- **019's hand demo is done.** On closed PR #16, the merged post-step commands:
+  - created [comment 7698037502](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502), leaving the unmarked 010 comment alone;
+  - then found it and updated it in place (comment count stayed at 3, and the body matched what was sent).
+
+  GitHub's HTML hides the marker. Details are in the 019 report.
+- **Still true:**
+  - `audit-pr` and `action.yml` have never run end to end (no API key, no `audit` label);
+  - the portfolio shows 15 specs / 648 tests / 19 decisions, so it's 3 specs behind. Update it only if Ian asks.
+- **The post drafts are unpublished.** There are four in the portfolio repo's `_drafts/`.
 
 ## Next step
-1. **Ian reviews and merges PR #19**, and answers its decisions:
-   - accept deviations 1–4;
-   - the hand demo;
-   - next.
-2. **The hand demo (019 Q4, approved), after the merge.** Ask Ian before **each** post. Using `runs/20261214-0803-pr-demo/` (the earlier demo's scan; check its `result.json` is there):
-   ```
-   uv run auditor comment <result.json> --out c.md --json-out c.json   # plus --changed and --path-prefix as in the 010 demo
-   gh api --paginate repos/bobdigi80/auditor/issues/16/comments > comments.json
-   uv run auditor find-comment comments.json --author bobdigi80
-   # first time: no id, so: gh pr comment 16 --body-file c.md
-   # second time: an id, so: gh api --method PATCH repos/bobdigi80/auditor/issues/comments/<id> --input c.json
-   ```
-   The author is Ian's login, because a hand demo posts as Ian, not as the bot. Check the comment count goes up once and then stays the same.
-3. **Then:** a post (recommended), or the Sonnet effort sweep (live: estimate it first), the per-folder marker, or the rooms capacity hole.
+**Publish a post** (Ian's choice from 019's decisions). Only on his word, one per portfolio PR, and never merged by me.
+1. Ask Ian **which**:
+   - one of the four existing drafts (list them from `C:\src\portfolio\_drafts`); or
+   - a new one from a journal angle:
+     - "the test that passed before the fix" (017);
+     - "predict the diff, then make it" (018);
+     - "the two keys on the door" (019);
+     - "the advice I wrote this morning broke the build this afternoon";
+     - "the test that agreed with the bug";
+     - "your AI's output is user input";
+     - "the free part ends at CI";
+     - "it asked instead of guessing".
+2. Also ask whether to bring the case study's build figures up to date in the same PR or a separate one (18 specs / 707 tests / 21 decisions).
+
+Backlog (each needs a spec):
+- the Sonnet effort sweep (live: ask first, with the cost);
+- one Auditor comment per scanned folder;
+- the rooms capacity hole.
 
 ## Gotchas discovered
+- **Posting by hand is as `bobdigi80`, not the bot,** so a hand run of the post step needs `find-comment --author bobdigi80`. `gh api ... --jq .body` adds a trailing newline, so compare bodies as JSON, not with `cmp` (019 demo).
 - **The break script must decode pytest output with `errors="replace"`.** Assertion diffs can carry cp1252 bytes on Windows, and a strict decode crashes the reader thread (019).
 - **A YAML comment can trip the workflow text tests.** `test_only_auditors_own_comment_is_updated` rejects `--edit-last` anywhere in `action.yml`, comments included (019).
 - **`ruff format` also formats Python code blocks inside Markdown files, and CI's `ruff format --check` checks them** (specs included). Run `uv run ruff format --check` with no paths before pushing. Checking only `src tests` let a spec's code block fail CI on PR #19.
