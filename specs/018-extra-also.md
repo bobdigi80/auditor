@@ -1,5 +1,5 @@
 # 018: `also` locations on known extras
-Status: Draft
+Status: Approved (2026-12-14). Q1–Q4: recommendations accepted (an optional `file` on `also` locations; bugs and extras only; E02's `also` at line 10; a new `018-rescored.md`).
 
 ## Goal
 Let a known extra list other places where reporting it is just as correct, as a planted bug's `also` already does (spec 006). The first use is invoicing E02, the lost update. It was reported once at the stale read in `PaymentService.cs`, and today that finding counts against precision as a near miss of B09.
