@@ -1,41 +1,46 @@
 # Handoff
-Updated: 2026-12-14 (end of session: 020 merged; the four-part series is live; the home page links it, in portfolio PR #37)
+Updated: 2026-12-14 (end of session: 020 built and merged; the four-part "Building Auditor" series published and linked)
 
 ## State
-- **`main` is clean and green** (CI on `4bb7216`). 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped). Nothing is in flight in this repo.
-- **020 merged** as PR #22. It gives one comment, scratch folder and artefact per scanned folder, keyed by a slug plus a short hash (`comment.folder_key`), and the whole repo is unchanged. ADR-022. The report is `reports/020-comment-per-folder-report.md`. Deviations 1–3 are accepted. No model ran, and there was no hand demo (Q4).
-- **Portfolio:** all four "Building Auditor" parts are live (PRs #32–#35). PR #36 (merged) links the series from Part 1's intro and from the case study ("What I learned" ends with links to all four parts and the standalone post). CI passed, including the link check over the Jekyll build. **PR #37, open for Ian to merge,** links the series from the home page: the Auditor card's text, and "Read the first message" at the top of "Recent writing". CI passed, and the home page screenshot was checked by eye.
-- **Part 4, "Let the checker talk back", is live** (PR #35, merged; dated 21:40 UTC). Its part mentions link, and so do Part 3's "part 4" mentions and its "Next" line, so the series is linked in order. Its Sonnet precision figures match the latest table (`018-rescored.md`): 0.78 → 0.88, 0.93 → 1.00, 1.00 held. CI passed and the screenshots were checked by eye. On phone, `--no-checker-feedback` wraps between its two hyphens: readable, and a CSS change if Ian wants it fixed. `_drafts/` is now empty.
-- **Part 3, "The smaller model won two out of three", is live** (portfolio PR #34, merged; dated 21:30 UTC).
-- **Part 2, "A fair test for an AI code reviewer", is live** (portfolio PR #33, merged; dated 21:00 UTC).
-- **Part 1, "Read the first message", is live** (portfolio PR #32, merged): moved from `_drafts/` to `_posts/` (dated 20:00 UTC), and the case study's build line now reads nineteen specs in thirteen days, 734 tests and 22 decisions. Its figures were re-checked against the 005 report and `agent/options.py`. CI passed, and the CI screenshots (desktop, and phone dark) were checked by eye. Parts 2–4 are still drafts. Once Part 2 is live, Part 1's "Next: …" line should become a link.
-- **Merged this session:**
-  - **017**, PR #17: one decoder for file text that drops a leading UTF-8 BOM, and recording labels that are never absolute. The checker turned out never to have had the BOM bug (deviation 1). Follow-up PR #20 corrected the sample BOM test's comment.
-  - **018**, PR #18: `also` on known extras, and in any file. Invoicing E02's near miss became an extra. Haiku invoicing without feedback went 0.83 → 0.87 (`docs/results/018-rescored.md`). ADR-020.
-  - **019**, PR #19: the PR comment carries a hidden marker. The Action updates only a comment with both the marker and `comment-author`, and the lookup is in Python (`auditor find-comment`). ADR-021. The hand demo on PR #16 created, then updated, [comment 7698037502](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502).
-  - Every report's decisions are recorded. No model ran all session.
-- **Portfolio:** PR #30 is merged and live. "The test that passed before the fix" is at https://ianpotts.dev/writing/building-auditor-the-test-that-passed-before-the-fix/, and the case study reads eighteen specs in thirteen days, 707 tests and 21 decisions. The four-part "Building Auditor" series is still in `_drafts/`.
-- **README command reference (after the handoff):** an outside orchestrator tool added a "Command reference" section on `orch/20261214-1635-add-a-command-reference-section-to-the/{task,piece-1}` (worktrees under `C:\src\llm-orchestrator\worktrees\`). Ian merged it as PR #21 (`978e133`). It was checked against `cli.py` and `ScanSettings`, and it all matches. The `orch/*` branches (local and remote) and their three worktrees were deleted on Ian's word.
-- **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has now run against the real API by hand.
+- **`main` is clean and green.** 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped, the Windows skips). Nothing is in flight. No PRs are open in either repo. No model ran all session.
+- **Done this session (2026-12-14, afternoon and evening):**
+  - **README command reference:** an outside orchestrator tool (llm-orchestrator) added it after the morning's handoff, and Ian merged it as PR #21. It was checked against `cli.py` and `ScanSettings`, and it matches. Its `orch/*` branches and worktrees were deleted on Ian's word. An empty folder of the orchestrator's is left under `C:\src\llm-orchestrator\worktrees\`, outside this repo.
+  - **Spec 020, one Auditor comment per scanned folder:** merged as PR #22, with deviations 1–3 accepted. ADR-022.
+    - `comment.folder_key` (a slug plus 8 hex digits of SHA-256) names a folder's marker, the Action's scratch folder and its artefact. Whole-repo scans are unchanged.
+    - Writing the spec found two more bugs beyond the backlog's: a second scan in one job could post the first folder's `result.json`, and both scans uploaded an artefact with the same name.
+    - The decisions commit missed the merge and was cherry-picked onto `main` (`a9bd410`).
+  - **Portfolio (all merged and live):**
+    - "Building Auditor" Parts 1–4 (PRs #32–#35), each fact-checked against the repo on the day it went out, and each linking the next;
+    - cross-links from Part 1's intro and the case study (PR #36);
+    - the home page's Auditor card and "Recent writing" (PR #37).
+
+    The case study's build line reads nineteen specs in thirteen days, 734 tests and 22 decisions. `_drafts/` is empty.
+- **Earlier the same day (morning session):** 017, 018 and 019 merged; "The test that passed before the fix" published (portfolio PR #30).
+- **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has run against the real API by hand (019). 020's new shell lines (the "Name this scan" step and the artefact-name expression) are pinned by text tests only.
 
 ## Next step
-Portfolio PR #37 (home page links) waits for Ian to merge. Then ask what's next. Candidates:
-1. **Another post**, only on his word and one per portfolio PR:
-   - a journal angle:
-     - "predict the diff, then make it" (018);
-     - "the two keys on the door" (019);
-     - "the advice I wrote this morning broke the build this afternoon";
-     - "the test that agreed with the bug";
-     - "your AI's output is user input";
-     - "the free part ends at CI";
-     - "it asked instead of guessing".
-   If the series is published, its parts may want a link to the new post.
-2. **Backlog (PLAN), each needing a spec:**
-   - the Sonnet effort sweep (live: ask first, with the cost);
-   - the rooms capacity hole (needs a run to report it first).
-3. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first.
+Ask Ian what's next. Candidates:
+1. **Backlog (PLAN), each needing a spec:**
+   - the Sonnet effort sweep on invoicing (live: ask first, with the cost);
+   - the rooms capacity hole (a live run first, to see whether any model reports it).
+2. **Another post**, only on his word, one per portfolio PR. Journal angles not yet written:
+   - "the bug behind the bug" (020);
+   - "fact-check at publish time, not write time";
+   - "two agents, one `main`";
+   - "predict the diff, then make it" (018);
+   - "the two keys on the door" (019);
+   - "the advice I wrote this morning broke the build this afternoon";
+   - "the test that agreed with the bug";
+   - "your AI's output is user input";
+   - "the free part ends at CI";
+   - "it asked instead of guessing".
+3. **Small portfolio polish, if Ian wants it:** on phone, `--no-checker-feedback` in Part 4 wraps between its two hyphens. Fixing it is a CSS change (and a `?v=` bump).
+4. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first. Note that its 019 comment has the whole-repo marker, so a folder scan there now adds a new comment (020).
 
 ## Gotchas discovered
+- **"Merged" may not be merged yet.** Portfolio PR #35 was still open when work on the follow-up started. Check `gh pr view <n> --json state` and fetch `main` before building on a PR. Just after a merge, GitHub Pages can serve a 404 for a minute or two while it deploys.
+- **The comparison tables' cost column is per cell (3 runs), not per run.** Cost per bug found is the cell's cost over the bugs found in all 3 runs (Part 3's $0.0011 and $0.014).
+- **Exact-replacement edits:** a small Python script in the session scratchpad applied `{file: [[old, new]]}` pairs, asserting each old string occurs exactly once and keeping each file's line endings. It made the many CRLF doc edits safe. Re-create it if needed, since the scratchpad isn't kept. A cherry-pick can check a file out with CRLF line endings, so match `\r\n` afterwards.
 - **A commit pushed to a PR branch after the merge is stranded.** 020's decisions commit missed PR #22 and was cherry-picked onto `main` afterwards. Check `gh pr view <n> --json state` before pushing more to a PR branch, and after a merge check that `git branch -a --contains <last commit>` lists `main`.
 - **`_steps` in `tests/test_workflows.py` returns empty pieces for blank lines between steps.** Filter with `if s.strip()` before indexing into a step (020).
 - **Fetch before trusting the handoff.** Other tools (e.g. the llm-orchestrator) can merge into `main` after a handoff is written. Run `git fetch` and `git log main..origin/main` at the start of a session.

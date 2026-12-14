@@ -425,3 +425,16 @@ Part 3, "The smaller model won two out of three", went up as portfolio PR #34. I
 Part 4, "Let the checker talk back", closed the series as portfolio PR #35, so `_drafts/` is empty. It was the part I most expected to be stale, because it quotes precision, and precision is what the answer-key fixes changed. It wasn't: the draft had already been updated after 015 to give both sets of figures, and 018 only moved a Haiku cell the post doesn't quote. Each part linked back to the one before as it went out, so the four now read in order. Four posts in one evening, each checked against the repository on the day it went out, not against what the repository said five days earlier.
 
 **Blog angle:** "fact-check at publish time, not write time": a draft's numbers are true when traced, and every later spec is a chance for them to drift.
+
+## 2026-12-14: End of session, the series is out
+
+The second session of the day, and still no model run. One spec went through the whole loop. 020 gives each scanned folder its own comment, and on the way it fixed two quieter bugs the backlog hadn't named. Then the whole four-part series went out, one post per PR, followed by two small PRs that link it from the case study and the home page. Auditor finishes the day at 19 specs, 22 decisions and 734 tests, and the site has five posts about it.
+
+Two things went slightly wrong, and both were caught before anything broke:
+
+- **020's decisions commit missed the merge.** I merged PR #22 a moment before the commit recording "deviations accepted" reached the branch, so `main` had the code without the decision. Writing the next handoff turned it up, and it went onto `main` as a cherry-pick.
+- **Building on an open PR.** I said "merged" about Part 4 before I'd pressed the button. The follow-up stopped and said so, rather than building the links on a post that wasn't live and would have failed the site's "every page exists" check.
+
+The day started with branches the handoff didn't know about, from a different tool, and the merge history is now the record of what actually happened, not the handoff. The new first step for every session is `git fetch`.
+
+**Blog angle:** "the handoff is a claim, `main` is the fact": three times today what a note or a message said about the repo wasn't what the repo said, and each time the check against the repo was what caught it.
