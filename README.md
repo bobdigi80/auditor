@@ -167,6 +167,40 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 - nothing in the code hints at a bug;
 - the sample's own test suite passes despite the bugs.
 
+## Command reference
+
+| Command | What it does |
+|---|---|
+| `auditor verify` | Check findings against the code: keep those whose quote is really there. |
+| `auditor scan` | Audit a repository with the agent, check its findings, and write a report. |
+| `auditor eval` | Score the agent against the samples' answer keys, from recordings (free) or live. |
+| `auditor compare` | Compare eval results across models and settings in one table. Calls no model. |
+| `auditor comment` | Turn a scan's `result.json` into a pull-request comment. Calls no model and no network. |
+| `auditor find-comment` | Print the id of Auditor's own comment on a pull request, or nothing. |
+
+`scan` and `eval` share these options:
+
+| Option | What it does | Default |
+|---|---|---|
+| `--model` | Use `haiku`, `sonnet`, or a full model ID. | `haiku` |
+| `--effort` | Choose how hard the model thinks: `low`, `medium`, or `high`. | `medium` |
+| `--max-turns` | Stop a run after this many turns. | `40` |
+| `--max-budget` | Stop a run when the SDK's cost estimate (USD) reaches this. | `0.50` USD |
+| `--checker-feedback/--no-checker-feedback` | Tell the agent once which findings the checker would drop, so it can fix them. | On |
+| `--out` | Where run folders are written. | `runs` |
+| `--json` | Print the result as JSON. | Off |
+| `--allow-api-key` | Run even though an API key is set, and let it be billed. | Off |
+
+`eval` also has:
+
+- `--live`: run the agent (uses your Claude usage).
+- `--runs`: set live runs per sample. Default: `3`.
+- `--record`: save each live run as a recording; only works with `--live`.
+- `--samples-dir`: choose where the samples are.
+- `--recordings-dir`: choose where recordings are read from and saved to.
+
+Run `auditor <command> --help` for the full list of arguments and options.
+
 ## Checks
 ```
 uv run pytest                # tests (no test calls a model)
