@@ -1,5 +1,5 @@
 # 022: An HTML report for each scan
-Status: Draft
+Status: Approved (2026-12-15). Q1–Q4: recommendations accepted (the standard library; absolute VS Code links, noted in the README; `--open` opens `report.html`; a live hand demo, asked for on the day).
 
 ## Goal
 Give every scan a `report.html` I can open in a browser and actually work through: the findings by severity, filterable, each with the quoted code in its surrounding lines and a link that opens the file at that line in VS Code, and the dropped findings beside them with the reason. It's built on 021 and needs 021 merged first.
