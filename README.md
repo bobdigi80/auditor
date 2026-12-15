@@ -220,7 +220,7 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 | `--max-turns` | Stop a run after this many turns. | `40` |
 | `--max-budget` | Stop a run when the SDK's cost estimate (USD) reaches this. | `0.50` USD |
 | `--checker-feedback/--no-checker-feedback` | Tell the agent once which findings the checker would drop, so it can fix them. | On |
-| `--out` | Where run folders are written. | `runs` |
+| `--out` | Where run folders are written. | `scan`: `.auditor/runs` in the scanned folder; `eval`: `runs` |
 | `--json` | Print the result as JSON. | Off |
 | `--allow-api-key` | Run even though an API key is set, and let it be billed. | Off |
 
@@ -232,7 +232,10 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 - `--samples-dir`: choose where the samples are.
 - `--recordings-dir`: choose where recordings are read from and saved to.
 
-`scan` has no options of its own beyond the shared ones above.
+`scan` also has:
+
+- `PATH`: the repository to audit. Default: the current folder.
+- `--open`: open `report.html` when the run finishes.
 
 ### `auditor verify`
 `auditor verify REPO FINDINGS`
