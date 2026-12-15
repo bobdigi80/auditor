@@ -1,6 +1,8 @@
 """The `auditor` command-line interface."""
 
 import json
+import shutil
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, NoReturn, cast
@@ -33,9 +35,14 @@ from auditor.evals.runner import (
 )
 from auditor.findings import CheckResult, ScanResult, ScanStatus
 from auditor.reporting import (
+    ensure_output_folder,
     eval_summary_lines,
+    finding_lines,
     run_folder,
+    safe_text,
+    start_line,
     summary_lines,
+    tolerate_unencodable,
     write_eval,
     write_run,
 )
@@ -52,7 +59,17 @@ MaxBudgetOption = Annotated[
     float,
     typer.Option(min=0.01, help="Stop a run when the SDK's cost estimate (USD) reaches this."),
 ]
-OutOption = Annotated[Path, typer.Option(help="Where run folders are written.")]
+EVAL_OUT_DEFAULT = Path("runs")
+EvalOutOption = Annotated[Path, typer.Option("--out", help="Where run folders are written.")]
+ScanOutOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--out",
+        help="Where run folders are written. Default: .auditor/runs in the scanned repo.",
+        show_default=False,
+    ),
+]
+OpenOption = Annotated[bool, typer.Option("--open", help="Open the report when the run finishes.")]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
 FeedbackOption = Annotated[
     bool,
@@ -95,6 +112,8 @@ def main(
     ] = False,
 ) -> None:
     """Audit a code repository with an AI agent and report findings checked against the code."""
+    for stream in (sys.stdout, sys.stderr):
+        tolerate_unencodable(stream)
 
 
 @app.command()
@@ -127,13 +146,16 @@ def verify(
 
 @app.command()
 def scan(
-    path: Annotated[Path, typer.Argument(help="The repository to audit.")],
+    path: Annotated[
+        Path, typer.Argument(help="The repository to audit. Default: the current folder.")
+    ] = Path("."),
     model: ModelOption = DEFAULT_MODEL_ALIAS,
     effort: EffortOption = DEFAULTS.effort,
     max_turns: MaxTurnsOption = DEFAULTS.max_turns,
     max_budget: MaxBudgetOption = DEFAULTS.max_budget_usd,
     checker_feedback: FeedbackOption = DEFAULTS.checker_feedback,
-    out: OutOption = Path("runs"),
+    out: ScanOutOption = None,
+    open_report: OpenOption = False,
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
 ) -> None:
@@ -144,6 +166,11 @@ def scan(
         _fail(f"{err} ({path})")
     _refuse_api_key(allow_api_key)
     settings = _settings(model, effort, max_turns, max_budget, checker_feedback)
+    if out is None:
+        try:
+            out = ensure_output_folder(root.path)
+        except OSError as err:
+            _fail(str(err))
 
     def show_tool(name: str, args: dict[str, Any]) -> None:
         detail = args.get("path") or args.get("text") or ""
@@ -154,10 +181,10 @@ def scan(
                 if isinstance(findings, list)
                 else ""
             )
-        typer.echo(f"  {name} {detail}".rstrip(), err=True)
+        typer.echo(safe_text(f"  {name} {detail}".rstrip()), err=True)
 
     started = datetime.now(UTC)
-    typer.echo(f"Scanning {root.path.name} with {settings.model}...", err=True)
+    typer.echo(start_line(root.path.name, settings), err=True)
 
     async def go() -> ScanRun:
         return await run_scan(root, settings, query=scan_query, on_tool=show_tool)
@@ -167,11 +194,22 @@ def scan(
     write_run(folder, run.result, run.messages)
 
     result = run.result
+    report = folder / "report.md"
     if as_json:
         typer.echo(result.model_dump_json(indent=2))
     else:
-        for line in summary_lines(result, folder / "report.md"):
+        for line in summary_lines(result):
             typer.echo(line)
+        listed = finding_lines(result, shutil.get_terminal_size().columns)
+        if listed:
+            typer.echo("")
+            for line in listed:
+                typer.echo(line)
+        if result.check.dropped:
+            typer.echo(f"{len(result.check.dropped)} dropped by the checker (see the report)")
+        typer.echo(f"report: {report.as_posix()}")
+    if open_report:
+        typer.launch(str(report))
     if result.status is ScanStatus.ERROR:
         if "model" in result.status_detail.lower():
             typer.echo("If your plan can't use that model, try --model haiku or sonnet.", err=True)
@@ -198,7 +236,7 @@ def eval_(
     max_turns: MaxTurnsOption = DEFAULTS.max_turns,
     max_budget: MaxBudgetOption = DEFAULTS.max_budget_usd,
     checker_feedback: FeedbackOption = DEFAULTS.checker_feedback,
-    out: OutOption = Path("runs"),
+    out: EvalOutOption = EVAL_OUT_DEFAULT,
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
     samples_dir: Annotated[Path, typer.Option(help="Where the samples are.")] = SAMPLES_DIR,
@@ -287,10 +325,10 @@ def _refuse_api_key(allowed: bool) -> None:
 
 def _describe(result: CheckResult) -> list[str]:
     lines = [
-        f"KEPT     {k.file}:{k.matched_line}  {k.finding.category}  {k.finding.title}"
+        safe_text(f"KEPT     {k.file}:{k.matched_line}  {k.finding.category}  {k.finding.title}")
         for k in result.kept
     ]
-    lines += [f"DROPPED  #{d.index}  {d.reason}  {d.detail}" for d in result.dropped]
+    lines += [safe_text(f"DROPPED  #{d.index}  {d.reason}  {d.detail}") for d in result.dropped]
     lines.append(f"{len(result.kept)} kept, {len(result.dropped)} dropped.")
     return lines
 
