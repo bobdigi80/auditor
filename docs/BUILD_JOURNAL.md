@@ -468,3 +468,13 @@ I wanted to see it hold, not just trust the test. No browser was connected to th
 798 tests, no new dependencies, nothing stale, nothing live.
 
 **Blog angle:** "prove the lock, don't just fit it": a CSP written the obvious way would have passed every test and protected nothing; one screenshot of a blocked script is worth more than the green tick.
+
+## 2026-12-15: End of session, two specs merged
+
+I started the day not remembering what Auditor was for, and ended it with two specs built on the answer. It's for me to learn on and to show, and the product is "the model writes, a dumb check reads". Asked plainly whether I'd use it, the honest answer was "not comfortably". So 021 made it a command I can run anywhere, and 022 gave it a page worth reading. I merged both tonight, along with the orchestrator's README reference (#24). That makes 21 specs and 24 decisions, with `main` at 798 tests.
+
+One live run all day: $0.0050 estimated, the first time the installed tool ran for real. Twice the build found something that would have looked fine in a demo: a scan that could read its own previous report, and a security header that, written the obvious way, would have protected nothing. Both were caught by testing the bad case first.
+
+The handoff itself was the last lesson. I merged three PRs while Claude was writing it, so its first draft described open PRs, and its push bounced. The orchestrator's README reference had been written before 021, so it already said `scan` had no options of its own. The fix is a small README PR (#26). Two tools documenting one moving target need the same rule as two people: look at `main` before you write about it.
+
+**Blog angle:** "the user was me": twenty specs in, the first time I asked whether I'd actually use it, the answer reshaped the next two.

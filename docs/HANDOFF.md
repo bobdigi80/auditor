@@ -1,43 +1,70 @@
 # Handoff
-Updated: 2026-12-14 (end of session: 020 built and merged; the four-part "Building Auditor" series published and linked)
+Updated: 2026-12-15 22:10 (end of session: 021 and 022 built and merged; PR #24 merged; README fix in PR #26)
 
-## State
-- **`main` is clean and green.** 19 specs Built, 22 ADRs, 734 tests (locally 725 passed and 9 skipped, the Windows skips). Nothing is in flight. No PRs are open in either repo. No model ran all session.
-- **Done this session (2026-12-14, afternoon and evening):**
-  - **README command reference:** an outside orchestrator tool (llm-orchestrator) added it after the morning's handoff, and Ian merged it as PR #21. It was checked against `cli.py` and `ScanSettings`, and it matches. Its `orch/*` branches and worktrees were deleted on Ian's word. An empty folder of the orchestrator's is left under `C:\src\llm-orchestrator\worktrees\`, outside this repo.
-  - **Spec 020, one Auditor comment per scanned folder:** merged as PR #22, with deviations 1–3 accepted. ADR-022.
-    - `comment.folder_key` (a slug plus 8 hex digits of SHA-256) names a folder's marker, the Action's scratch folder and its artefact. Whole-repo scans are unchanged.
-    - Writing the spec found two more bugs beyond the backlog's: a second scan in one job could post the first folder's `result.json`, and both scans uploaded an artefact with the same name.
-    - The decisions commit missed the merge and was cherry-picked onto `main` (`a9bd410`).
-  - **Portfolio (all merged and live):**
-    - "Building Auditor" Parts 1–4 (PRs #32–#35), each fact-checked against the repo on the day it went out, and each linking the next;
-    - cross-links from Part 1's intro and the case study (PR #36);
-    - the home page's Auditor card and "Recent writing" (PR #37).
+## Just completed
+- **Resumed and reoriented.** Ian asked what Auditor is for (the plan's two goals: learning Python and AI engineering, and a portfolio piece; the product is "the model writes, a dumb check reads"). He asked whether it checks against OWASP: not formally. There's a `security` category, every planted security bug was found in 12 of 12 runs, and OWASP/CWE tags are now a backlog item. Then he asked "is it hard to use?". Ian is the audience for now. That led to two specs, both merged tonight.
+- **Spec 021, a command line for daily use** (merged as PR #23; ADR-023):
+  - installs with `uv tool install git+https://github.com/bobdigi80/auditor`; `auditor scan` with no path scans `.`;
+  - the start line shows the caps; the terminal lists the findings, highest severity first; `--open`;
+  - runs go to a self-ignoring `<repo>/.auditor/runs/`, which `IGNORED_DIRS` hides from the tools. Before the fix, a test showed the checker *keeping* a finding that quoted an earlier run's report;
+  - links at `.auditor`, `.auditor/runs` and `.auditor/.gitignore` are refused (found in review, S6);
+  - model text goes through `reporting.safe_text`, and stdout and stderr write `?` for unencodable characters.
 
-    The case study's build line reads nineteen specs in thirteen days, 734 tests and 22 decisions. `_drafts/` is empty.
-- **Earlier the same day (morning session):** 017, 018 and 019 merged; "The test that passed before the fix" published (portfolio PR #30).
-- **Still true:** `audit-pr` and `action.yml` have never run end to end, because there's no API key and no `audit` label. Every command the post step runs has run against the real API by hand (019). 020's new shell lines (the "Name this scan" step and the artefact-name expression) are pinned by text tests only.
+  All its decisions are answered. **Live hand demo** (approved): Haiku on a copy of loans as the installed tool, 10 turns, 18 s, **$0.0050 estimated**, 7 kept, 0 dropped, `git status` clean.
+- **Spec 022, an HTML report for each scan** (merged as PR #25; ADR-024):
+  - `report.html` beside `report.md` (`html_report.render_html`): filters; a card per finding with the code in context and a `vscode://file/` link; the dropped findings, open by default;
+  - everything escaped, and a CSP that allows only the page's own script and style **by SHA-256 hash** (deviation 1: not `'unsafe-inline'`);
+  - `--open` opens `report.html`; finding lines aren't cut when stdout isn't a terminal;
+  - checked in headless Edge: the script runs, a filter works, an injected script is refused. Screenshots are in `reports/022/`.
+
+  **Its decisions are not yet recorded** (see Next step).
+- **PR #24** (from the llm-orchestrator, not this session) was also merged. It added a per-command reference to the README, written before 021 merged, so two lines went stale: `scan` "has no options of its own", and `--out` defaults to `runs` for both commands. **PR #26** (`spec/021-readme-scan-options`) fixes both, checked against `auditor scan --help`. It's docs only and **open**.
+- `main` after the merges: **798 tests, 788 passed and 10 skipped locally** (CI on #25: 796 passed, 2 skipped). 23 ADRs before tonight, now 24.
+
+## Current state
+- `main` is green and clean. One PR is open: **#26** (README fix, ready to merge).
+- The command isn't installed on Ian's machine yet; this session only installed into throwaway scratchpad tool folders.
+- `git stash list` may show one stale entry ("a44216d Handoff: end of session; 020 merged..."). It held this handoff's first draft, which conflicted with the merges and was regenerated. It's safe to drop: `git stash drop`.
 
 ## Next step
-Ask Ian what's next. Candidates:
-1. **Backlog (PLAN), each needing a spec:**
-   - the Sonnet effort sweep on invoicing (live: ask first, with the cost);
-   - the rooms capacity hole (a live run first, to see whether any model reports it).
-2. **Another post**, only on his word, one per portfolio PR. Journal angles not yet written:
-   - "the bug behind the bug" (020);
-   - "fact-check at publish time, not write time";
-   - "two agents, one `main`";
-   - "predict the diff, then make it" (018);
-   - "the two keys on the door" (019);
-   - "the advice I wrote this morning broke the build this afternoon";
-   - "the test that agreed with the bug";
-   - "your AI's output is user input";
-   - "the free part ends at CI";
-   - "it asked instead of guessing".
-3. **Small portfolio polish, if Ian wants it:** on phone, `--no-checker-feedback` in Part 4 wraps between its two hyphens. Fixing it is a CSS change (and a `?v=` bump).
-4. **If Ian ever adds an API key:** the README steps stand. After that, a labelled re-run on demo PR #16 would be the Action's first end-to-end run: one Haiku scan capped at $0.50, with his approval first. Note that its 019 comment has the whole-repo marker, so a folder scan there now adds a new comment (020).
+1. **Ian merges #26.**
+2. **Record 022's decisions on `main`** (`reports/022-html-report-report.md`; append to its decisions and the spec's status line, as 020 and 021 did):
+   - deviations 1–4 (recommend yes);
+   - Q4, the live hand demo: one Haiku scan of loans, about $0.005 estimated, then Ian clicks a link through to VS Code, the first real click (recommend yes; ask first, with the cost);
+   - whether the terminal's `report:` line should name `report.html` (recommend yes, in the next spec).
+3. **Install it for real:** `uv tool install git+https://github.com/bobdigi80/auditor` on Ian's machine (his call), then `auditor --version`. **Check `uv tool upgrade auditor`** after the next merge. It's unproven: it said "Nothing to upgrade" today, correctly, because `main` hadn't moved. The fallback, in the README, is `uv tool install --reinstall git+...`.
+4. **Then spec 023.** Candidates, all in PLAN's backlog with their sources:
+   - the terminal `report:` line pointing at the HTML;
+   - `report.html` in the Action's artefact;
+   - `--no-links`;
+   - SARIF output;
+   - OWASP/CWE tags (schema change, re-record);
+   - a per-repo config file;
+   - `auditor runs` / `show`;
+   - escaping model text in `report.md`;
+   - rebuilding `report.html` for old runs;
+   - an HTML `eval.md`;
+   - the rooms capacity hole (a live run first);
+   - the Sonnet effort sweep (live).
+
+## Open questions / awaiting approval
+- 022: deviations 1–4, the Q4 demo, and the `report:` line (above).
 
 ## Gotchas discovered
+- **Ian may merge while the handoff is being written.** Tonight #23, #24 and #25 were all merged during the handoff, so the first draft described open PRs, and the push was rejected. Before committing a handoff, run `git fetch` and `gh pr list --state all --limit 5`.
+- **`pytest ... | tail` in an `&&` chain never fails the chain, again.** The handoff commit went in with a failing public-readiness test (caught before the push, which was rejected anyway). Run the tests as their own step, read the result, then commit.
+- **The public-readiness test also scans specs and the handoff.** An example home-folder path (a Windows user folder with any name) fails it. Describe such paths in words (022, deviation 2, and this handoff's first draft).
+- **A PR written by another tool can go stale against yours.** #24 documented `scan` from before 021. Check other open PRs that touch the same files before merging a spec, and say so in its PR.
+- **Bash heredocs still mangle backslash escapes** (`\n`, `\x1b`) in Python edit scripts, even with `<<'EOF'`: exact-match edits failed twice today. Write the script to the scratchpad with the Write tool and run it with `uv run python <path>`. The Edit tool is fine for one-off source edits.
+- **The Write tool turned typed `\u2060` and `\u202e` escapes into real invisible and bidi characters, again** (017's gotcha): in `reporting.py`, a test file and a report. The formatter's diff showed them. `escape_invisibles.py` in the session scratchpad turns any Unicode format character (category Cf) back into a backslash-u escape, built with `chr(92)`. Run it on every new file before committing, and re-create it if needed.
+- **A force push is refused by the auto-mode permission classifier.** To build on an unmerged PR, merge its branch into yours and push normally. The second PR shows both specs' commits until the first merges.
+- **`git stash pop` onto a moved branch can conflict and keep the stash.** For regenerable text, restore the files from `HEAD` and regenerate them, rather than resolving the conflict.
+- **`rtk` condenses `pytest --collect-only -q` to "No tests collected".** Use `rtk bypass uv run pytest --collect-only -q` to count tests.
+- **`gh pr checks --watch` can die on a GitHub GraphQL error.** `gh run watch <run id> --exit-status` was reliable.
+- **Headless Edge is a browser on every Windows machine:** `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --hide-scrollbars --window-size=1100,1500 --screenshot="<windows path>.png" "file:///<path>.html"`. It runs the page's script under its CSP. `--blink-settings=preferredColorScheme=1` forces light; without it, it follows the system (dark here). It can't click, so pre-set state in a copy of the page instead (e.g. untick a checkbox).
+- **Docker Desktop wasn't running,** so the Linux-only symlink tests first ran in CI. Start it before using the Docker recipe below.
+- **`shutil.get_terminal_size()` falls back to 80 columns when output is redirected.** Since 022, `cli.terminal_width()` passes no width unless stdout is a terminal.
+- **Typer's `CliRunner(charset="cp1252")`** gives a strict cp1252 stdout: a faithful test of a Windows console that can't encode model text.
 - **"Merged" may not be merged yet.** Portfolio PR #35 was still open when work on the follow-up started. Check `gh pr view <n> --json state` and fetch `main` before building on a PR. Just after a merge, GitHub Pages can serve a 404 for a minute or two while it deploys.
 - **The comparison tables' cost column is per cell (3 runs), not per run.** Cost per bug found is the cell's cost over the bugs found in all 3 runs (Part 3's $0.0011 and $0.014).
 - **Exact-replacement edits:** a small Python script in the session scratchpad applied `{file: [[old, new]]}` pairs, asserting each old string occurs exactly once and keeping each file's line endings. It made the many CRLF doc edits safe. Re-create it if needed, since the scratchpad isn't kept. A cherry-pick can check a file out with CRLF line endings, so match `\r\n` afterwards.
