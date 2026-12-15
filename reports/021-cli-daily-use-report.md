@@ -76,7 +76,7 @@ Model text reaches the terminal only through `safe_text`, so a finding can't sen
 
 ## Risks and concerns
 - **`uv tool upgrade auditor` is unproven.** Today it said "Nothing to upgrade", which is right, because `main` hasn't changed. Whether it picks up a new merge from a git install is only provable after this PR merges. The README gives `uv tool install --reinstall git+...` as the fallback.
-- **One test first runs on Linux in CI** (the dangling `.gitignore` link).
+- **One test only runs on Linux** (the dangling `.gitignore` link). It passed in PR #23's CI run (776 passed, 2 skipped, neither of them this one).
 - **`report.md` holds model text as it is.** Printing it with `cat` could pass control codes to a terminal. It's in the backlog. `--open` hands the report to your Markdown viewer, not the terminal.
 - **Scans of samples from the clone** now write into `samples/<name>/repo/.auditor/`, unless given `--out runs`. That folder is ignored by git and the tools, and no sample's recordings or proofs depend on it.
 
