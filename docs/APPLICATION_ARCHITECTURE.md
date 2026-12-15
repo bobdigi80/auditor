@@ -32,12 +32,12 @@ samples/<name>/          repo/ (the scanned root) + answer_key.toml (+ proofs/ f
 tests/                   pytest; tests/recordings/<sample>/ holds committed recordings  001+
 ```
 
-### Data flow: `auditor scan <path>`
-1. `RepoRoot(path)` fixes the root. Every tool call goes through it. If `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, the CLI stops with exit 1 unless `--allow-api-key` is given.
+### Data flow: `auditor scan [path]`
+1. `RepoRoot(path)` fixes the root (the current folder if no path is given). Every tool call goes through it. If `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set, the CLI stops with exit 1 unless `--allow-api-key` is given.
 2. `run_scan` builds the options and calls the `QueryFn` (by default the SDK's `query`, which starts the bundled Claude Code CLI on the local login) with the prompt "Audit this repository.". The SDK owns the loop: it runs our tool handlers in-process and stops when the model finishes or `max_turns` / `max_budget_usd` is hit.
 3. The SDK checks each tool call's input against its JSON schema; a `report_findings` call that fails is rejected whole and counted (`report_rejections`). An accepted call stores the raw list (the last call wins).
 4. From the final `ResultMessage`: status, turns, token usage and the estimated cost. `checker.check` then validates each raw finding against `Finding` (invalid ones dropped, never repaired) and verifies its quote, even when a cap ended the run.
-5. The CLI writes `result.json`, `report.md` and `messages.jsonl` to `runs/<UTC yyyymmdd-HHMM>-<folder>/`, prints the summary and exits 0 (completed), 2 (cap, refusal or no report) or 1 (error).
+5. The CLI writes `result.json`, `report.md` and `messages.jsonl` to `<out>/<UTC yyyymmdd-HHMM>-<folder>/` and prints the summary. `<out>` is `--out`, or by default `<root>/.auditor/runs` (021, ADR-023): `reporting.ensure_output_folder` creates `.auditor/` with a `.gitignore` of `*`, and refuses a `.auditor` that is a file, a symlink or a junction, before the run starts. The terminal gets the summary lines, one line per kept finding (`reporting.finding_lines`: severity, then file, then line, cut to the terminal's width), the dropped count and the report path; `--open` then launches the report. Every piece of model text printed goes through `reporting.safe_text` (control characters, DEL and bidi overrides become `?`, line breaks a space), and the CLI's callback sets stdout and stderr to write `?` for characters their encoding lacks (`tolerate_unencodable`). It exits 0 (completed), 2 (cap, refusal or no report) or 1 (error). `eval` still defaults to `runs/`.
 
 ### Data flow: `auditor eval` (built, 006)
 1. Each named sample (default: every `samples/<name>/` with an `answer_key.toml`) is checked and its key loaded before anything runs.
@@ -109,7 +109,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
   - absolute paths, drive letters, UNC paths, NUL characters and Windows device names, before touching the disk;
   - anything that resolves outside the root (`..`, symlinks, junctions);
   - anything inside an ignored directory.
-- Ignored directories are a fixed set (`.git`, `node_modules`, `bin`, `obj`, `.venv` and others), matched by name at any depth and case-insensitively. A file is binary if its first 8 KB contain a NUL byte.
+- Ignored directories are a fixed set (`.git`, `node_modules`, `bin`, `obj`, `.venv`, Auditor's own `.auditor` (021) and others), matched by name at any depth and case-insensitively. A file is binary if its first 8 KB contain a NUL byte.
 - `list_files(root, path, pattern)`, `read_file(root, path, start, end)` and `grep(root, text, path, pattern, ignore_case)` return frozen dataclasses (`FileList`, `FileExcerpt`, `GrepResult` of `GrepMatch`).
 - Paths in results are repo-relative POSIX strings, sorted by string, so results are in the same order on Windows and Linux.
 - Limits are module constants in `tools/files.py`: 1,000 paths, 400 lines per read, 1 MiB per file, 200 matches, 1,000 characters per line.
