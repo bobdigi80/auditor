@@ -77,7 +77,7 @@ None. The tests use the fake query and fixed `ScanResult`s.
   - (b) Jinja2 (BSD-3-Clause), with autoescaping on. Templates are easier to read and change, but it's a new dependency, and autoescape doesn't cover every context (URLs, for one) by itself.
 
   **Recommend (a).** The page is one fixed layout, and I'd rather see each escape than trust a setting.
-- **Q2. Absolute paths in the page.** The VS Code links need the scanned folder's absolute path, so `report.html` contains something like `C:/Users/<me>/src/...`. That's fine on my machine, and the folder is gitignored, but it's worth knowing before sharing a report.
+- **Q2. Absolute paths in the page.** The VS Code links need the scanned folder's absolute path, so `report.html` contains the full path, including my Windows user folder's name. That's fine on my machine, and the folder is gitignored, but it's worth knowing before sharing a report.
   - (a) Absolute links, and a line in the README saying so.
   - (b) A `--no-links` option to leave them out.
   - (c) No links at all.
