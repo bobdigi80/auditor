@@ -232,6 +232,38 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 - `--samples-dir`: choose where the samples are.
 - `--recordings-dir`: choose where recordings are read from and saved to.
 
+`scan` has no options of its own beyond the shared ones above.
+
+### `auditor verify`
+`auditor verify REPO FINDINGS`
+- `REPO`: the repository the findings are about.
+- `FINDINGS`: a JSON file holding a list of findings.
+- `--json`: print the full result as JSON (off by default).
+
+### `auditor compare`
+`auditor compare EVALS...`
+- `EVALS`: one or more `eval.json` files, or the run folders that hold them.
+- `--out`: where to write the table; default `runs/<stamp>-compare.md`. It also prints the table.
+
+### `auditor comment`
+`auditor comment RESULT_JSON`
+- `RESULT_JSON`: a scan's `result.json`.
+- `--changed`: a file of the PR's changed files, one repo-relative path per line, as `gh pr diff --name-only` writes them; default none.
+- `--path-prefix`: the scanned folder, relative to the repository root; default empty, the whole repo.
+- `--run-url`: a link to the workflow run, GitHub run URLs only; default: not used unless given.
+- `--out`: write the comment to this file instead of printing it; default: not used unless given, so the comment is printed.
+- `--json-out`: also write it as an API request body, `{"body": ...}`; default: not used unless given.
+
+### `auditor find-comment`
+`auditor find-comment COMMENTS_JSON`
+- `COMMENTS_JSON`: what `gh api --paginate .../issues/<n>/comments` printed.
+- `--author`: the login the Action comments as; required, no default.
+- `--path-prefix`: the scanned folder, relative to the repository root; default empty.
+
+### `auditor folder-key`
+`auditor folder-key PATH_PREFIX`
+- `PATH_PREFIX`: the scanned folder, relative to the repository root. No options. It prints a short, safe name for the folder, or `repo` for the whole repo.
+
 Run `auditor <command> --help` for the full list of arguments and options.
 
 ## Checks
