@@ -106,6 +106,7 @@ def test_a_live_eval_scores_each_run_and_records_it(
         "loans-2",
     ]
     assert (folder / "loans-1" / "result.json").exists()
+    assert "<article" in (folder / "loans-1" / "report.html").read_text(encoding="utf-8")
     evaluated = EvalResult.model_validate_json((folder / "eval.json").read_text(encoding="utf-8"))
     [sample] = evaluated.samples
     assert sample.summary is not None

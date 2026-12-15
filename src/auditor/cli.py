@@ -23,6 +23,7 @@ from auditor.comment import (
     render_comment,
     scanned_paths,
 )
+from auditor.evals.answer_key import sample_paths
 from auditor.evals.compare import CompareError, compare_markdown, load_eval
 from auditor.evals.recordings import RECORDINGS_DIR
 from auditor.evals.runner import (
@@ -69,7 +70,7 @@ ScanOutOption = Annotated[
         show_default=False,
     ),
 ]
-OpenOption = Annotated[bool, typer.Option("--open", help="Open the report when the run finishes.")]
+OpenOption = Annotated[bool, typer.Option("--open", help="Open report.html when the run finishes.")]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
 FeedbackOption = Annotated[
     bool,
@@ -191,7 +192,7 @@ def scan(
 
     run = anyio.run(go)
     folder = run_folder(out, root.path.name, started)
-    write_run(folder, run.result, run.messages)
+    write_run(folder, run.result, run.messages, root)
 
     result = run.result
     report = folder / "report.md"
@@ -200,7 +201,7 @@ def scan(
     else:
         for line in summary_lines(result):
             typer.echo(line)
-        listed = finding_lines(result, shutil.get_terminal_size().columns)
+        listed = finding_lines(result, terminal_width())
         if listed:
             typer.echo("")
             for line in listed:
@@ -209,7 +210,7 @@ def scan(
             typer.echo(f"{len(result.check.dropped)} dropped by the checker (see the report)")
         typer.echo(f"report: {report.as_posix()}")
     if open_report:
-        typer.launch(str(report))
+        typer.launch(str(folder / "report.html"))
     if result.status is ScanStatus.ERROR:
         if "model" in result.status_detail.lower():
             typer.echo("If your plan can't use that model, try --model haiku or sonnet.", err=True)
@@ -268,7 +269,12 @@ def eval_(
             err=True,
         )
         if live:
-            write_run(folder / f"{done.sample}-{done.number}", result, done.scan.messages)
+            write_run(
+                folder / f"{done.sample}-{done.number}",
+                result,
+                done.scan.messages,
+                RepoRoot(sample_paths(samples_dir / done.sample).repo),
+            )
 
     async def go() -> EvalResult:
         return await run_eval(
@@ -300,6 +306,12 @@ def eval_(
     )
     if failed:
         raise typer.Exit(1)
+
+
+def terminal_width() -> int | None:
+    """The width to fit finding lines to, or None when stdout isn't a terminal (a file or
+    a pipe), where cutting would only lose text (spec 022)."""
+    return shutil.get_terminal_size().columns if sys.stdout.isatty() else None
 
 
 def _settings(

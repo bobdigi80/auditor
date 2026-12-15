@@ -302,3 +302,15 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - A link (symlink or junction) at `.auditor`, `.auditor/runs` or `.auditor/.gitignore` is refused before the run, as is a file where a folder should be, so a scanned repo can't redirect Auditor's writes. The `.gitignore` is created exclusively, so it's never written through a link.
   - `eval` keeps `runs/`, and the Action passes `--out`, so neither changes.
 - Consequences: Results sit beside the code and survive between sessions, with no change to the repo's own `.gitignore`. A scan of a sample from the clone now writes into that sample's `.auditor/` unless given `--out runs`. No sample contains `.auditor`, so no tool output changed and no recording went stale. A repo that already uses `.auditor/` for something else would have Auditor's runs added to it, and might see them in git.
+
+## ADR-024: The HTML report is self-contained, built with the standard library, and locked down by a hashed CSP
+- Date: 2026-12-15
+- Status: Accepted
+- Context: Spec 022 adds `report.html` to every run. The page shows model text and the scanned repo's code, both untrusted (ADR-019), in a browser, where a missed escape could run script.
+- Options considered: Jinja2 with autoescaping (readable templates, a new dependency, and autoescape doesn't cover every context, URLs for one); the standard library, with `html.escape` at every insertion; for the backstop, no CSP, a CSP allowing `'unsafe-inline'` (which would let injected inline script run), or a CSP allowing only the page's own script and style by hash.
+- Decision:
+  - The page is built by small functions in `html_report.py`, escaping every value with `html.escape(..., quote=True)`. No template engine.
+  - It loads nothing: no external files, fonts or images. The CSP is `default-src 'none'`, plus the SHA-256 of the one fixed `<style>` and `<script>`, plus `base-uri 'none'; form-action 'none'`.
+  - The script never uses `innerHTML`, and there are no event-handler attributes. The only links are `#` anchors and `vscode://file/` links built from the root and the checker's verified path.
+  - Tests parse the page with `html.parser`, using a hostile finding and a hostile file, and check its structure (one script, no event handlers, no `src`, only allowed `href`s) rather than searching the text.
+- Consequences: Any change to the style or script changes its hash, and the policy follows automatically, because it's computed from the constants (a test checks the hashes match). The page can be opened from disk or emailed. It holds the scanned folder's absolute path in its links. Pages from older runs aren't rebuilt.

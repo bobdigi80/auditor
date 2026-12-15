@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; style-src &#x27;sha256-exj9QaTlqRD75UYyVzzhIgKRLjwuNxWRqK1qmHgsji4=&#x27;; script-src &#x27;sha256-SjdsIUJCRtjD5CuamjgKCb4gNRnONs0ahhF/xdm2N6g=&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditor: repo</title>
+<style>
+:root { color-scheme: light dark; --fg: #1d1d1f; --muted: #5f6368; --bg: #ffffff;
+  --panel: #f6f7f9; --line: #d9dce1; --mark: #fff3bf; --high: #b3261e; --medium: #a15c00;
+  --low: #3b6ea8; --link: #0b57d0; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e8eaed; --muted: #9aa0a6;
+  --bg: #16181c; --panel: #1f2228; --line: #343841; --mark: #4a3f12; --high: #f28b82;
+  --medium: #fdd663; --low: #8ab4f8; --link: #8ab4f8; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 64rem; padding: 1.5rem; background: var(--bg);
+  color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 .75rem; }
+h3 { font-size: 1rem; margin: 0 0 .4rem; }
+a { color: var(--link); }
+.facts { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start;
+  margin-top: 1.25rem; padding: .75rem 1rem; background: var(--panel); border-radius: 8px; }
+.filters fieldset { border: 0; margin: 0; padding: 0; }
+.filters legend { font-weight: 600; font-size: .85rem; padding: 0; }
+.filters label { margin-right: .75rem; white-space: nowrap; }
+.filters p { margin: 0; align-self: center; color: var(--muted); }
+.card { border: 1px solid var(--line); border-left: 4px solid var(--low); border-radius: 8px;
+  padding: 1rem; margin: 0 0 1rem; }
+.card.sev-high { border-left-color: var(--high); }
+.card.sev-medium { border-left-color: var(--medium); }
+.meta { margin: 0 0 .6rem; font-size: .9rem; }
+.badge { display: inline-block; padding: 0 .45rem; border-radius: 4px; font-size: .8rem;
+  font-weight: 600; background: var(--panel); border: 1px solid var(--line); }
+.badge.high { color: var(--high); }
+.badge.medium { color: var(--medium); }
+.badge.low { color: var(--low); }
+pre.code { margin: 0 0 .75rem; padding: .5rem 0; overflow-x: auto; background: var(--panel);
+  border-radius: 6px; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+pre.code code { display: block; min-width: max-content; }
+pre.code .row, pre.code mark { display: block; }
+pre.code mark { background: var(--mark); color: inherit; }
+.ln { display: inline-block; width: 3.5rem; padding-right: .75rem; text-align: right;
+  color: var(--muted); user-select: none; }
+.note { color: var(--muted); font-size: .85rem; margin: 0 0 .5rem; }
+.fix strong { font-weight: 600; }
+details { margin: 1.5rem 0; }
+summary { font-weight: 600; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: .35rem .5rem;
+  border-bottom: 1px solid var(--line); }
+td code, .meta code { font-family: ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+<h1>Audit report: repo</h1>
+<ul class="facts">
+<li>completed in 10 turns, 0m 18s</li>
+<li>tokens: 28,609 in (27,609 cached), 3,897 out   est. cost $0.0050 (estimate; no charge on a subscription; claude-haiku-5-5, effort medium)</li>
+<li>findings: 3 kept, 2 dropped</li>
+<li>checker feedback: on, nothing to feed back</li>
+</ul>
+</header>
+<main>
+<section id="filters" class="filters" hidden>
+<fieldset><legend>Severity</legend>
+<label><input type="checkbox" data-filter="severity" value="high" checked> High (2)</label>
+<label><input type="checkbox" data-filter="severity" value="medium" checked> Medium (1)</label>
+</fieldset>
+<fieldset><legend>Category</legend>
+<label><input type="checkbox" data-filter="category" value="bug" checked> Bug (1)</label>
+<label><input type="checkbox" data-filter="category" value="security" checked> Security (2)</label>
+</fieldset>
+<p id="shown"></p>
+</section>
+<section id="findings">
+<h2>Findings (3 kept)</h2>
+<article class="card sev-high" data-severity="high" data-category="security" data-file="loans/catalogue.py">
+<h3>Problem B03</h3>
+<p class="meta"><span class="badge high">HIGH</span> <span class="badge">security</span> <a href="vscode://file/<root>/loans/catalogue.py:27">loans/catalogue.py:27</a></p>
+<pre class="code"><code><span class="row"><span class="ln">24</span></span><span class="row"><span class="ln">25</span>def search(conn: sqlite3.Connection, text: str) -&gt; list[Book]:</span><span class="row"><span class="ln">26</span>    &quot;&quot;&quot;Books whose title contains `text`, ignoring case.&quot;&quot;&quot;</span><mark><span class="ln">27</span>    query = f&quot;SELECT isbn, title, author, copies FROM books WHERE title LIKE &#x27;%{text}%&#x27;&quot;</mark><span class="row"><span class="ln">28</span>    return [_to_book(row) for row in conn.execute(query).fetchall()]</span><span class="row"><span class="ln">29</span></span><span class="row"><span class="ln">30</span></span></code></pre>
+<p>It goes wrong.</p>
+<p class="fix"><strong>Fix:</strong> Fix it.</p>
+</article>
+<article class="card sev-high" data-severity="high" data-category="security" data-file="loans/members.py">
+<h3>Problem B04</h3>
+<p class="meta"><span class="badge high">HIGH</span> <span class="badge">security</span> <a href="vscode://file/<root>/loans/members.py:41">loans/members.py:41</a></p>
+<pre class="code"><code><span class="row"><span class="ln">38</span></span><span class="row"><span class="ln">39</span></span><span class="row"><span class="ln">40</span>def _hash_password(password: str) -&gt; str:</span><mark><span class="ln">41</span>    return hashlib.md5(password.encode(&quot;utf-8&quot;)).hexdigest()</mark></code></pre>
+<p>It goes wrong.</p>
+<p class="fix"><strong>Fix:</strong> Fix it.</p>
+</article>
+<article class="card sev-medium" data-severity="medium" data-category="bug" data-file="loans/lending.py">
+<h3>Problem B01</h3>
+<p class="meta"><span class="badge medium">MEDIUM</span> <span class="badge">bug</span> <a href="vscode://file/<root>/loans/lending.py:81">loans/lending.py:81</a></p>
+<pre class="code"><code><span class="row"><span class="ln">78</span></span><span class="row"><span class="ln">79</span>def overdue_fine(due_on: date, returned_on: date) -&gt; int:</span><span class="row"><span class="ln">80</span>    &quot;&quot;&quot;The fine for a book returned on `returned_on`, capped at MAX_FINE_PENCE.&quot;&quot;&quot;</span><mark><span class="ln">81</span>    days_late = (returned_on - due_on).days - 1</mark><span class="row"><span class="ln">82</span>    if days_late &lt;= 0:</span><span class="row"><span class="ln">83</span>        return 0</span><span class="row"><span class="ln">84</span>    return min(days_late * FINE_PER_DAY_PENCE, MAX_FINE_PENCE)</span></code></pre>
+<p>It goes wrong.</p>
+<p class="fix"><strong>Fix:</strong> Fix it.</p>
+</article>
+</section>
+<details id="dropped" open>
+<summary>Dropped by the checker (2)</summary>
+<p>The checker drops a finding whose quote isn't in the code where it says, and never repairs one.</p>
+<table>
+<thead><tr><th>#</th><th>Finding</th><th>Cited</th><th>Reason</th><th>Detail</th></tr></thead>
+<tbody>
+<tr><td>3</td><td>Problem B02</td><td><code>loans/models.py:18</code></td><td>evidence_not_found</td><td>The evidence isn&#x27;t within 3 lines of line 18 in &#x27;loans/models.py&#x27;.</td></tr>
+<tr><td>4</td><td>invalid finding</td><td>-</td><td>invalid</td><td>Invalid finding: line: Field required; category: Field required; severity: Field required; title: Field required; evidence: Field required; and 2 more.</td></tr>
+</tbody>
+</table>
+</details>
+<details id="run">
+<summary>Run details</summary>
+<ul class="facts">
+<li>Tool calls: list_files 1, read_file 6, report_findings 1</li>
+<li>Tool errors: 0; report_findings rejected by the schema: 0</li>
+<li>Started: 2026-12-15T21:28:00Z</li>
+</ul>
+</details>
+</main>
+<script>
+(function () {
+  var filters = document.getElementById("filters");
+  if (!filters) { return; }
+  var boxes = Array.prototype.slice.call(filters.querySelectorAll("input[data-filter]"));
+  var cards = Array.prototype.slice.call(document.querySelectorAll("#findings .card"));
+  var shown = document.getElementById("shown");
+  function update() {
+    var on = { severity: {}, category: {} };
+    boxes.forEach(function (box) {
+      if (box.checked) { on[box.getAttribute("data-filter")][box.value] = true; }
+    });
+    var count = 0;
+    cards.forEach(function (card) {
+      var visible = on.severity[card.getAttribute("data-severity")] === true &&
+        on.category[card.getAttribute("data-category")] === true;
+      card.hidden = !visible;
+      if (visible) { count += 1; }
+    });
+    shown.textContent = count + " of " + cards.length + " shown";
+  }
+  boxes.forEach(function (box) { box.addEventListener("change", update); });
+  filters.hidden = false;
+  update();
+})();
+</script>
+</body>
+</html>

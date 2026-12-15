@@ -454,3 +454,17 @@ The other thread was the terminal. A finding's title is model text, and the mode
 44 new tests, 778 in all, no new dependencies, no recording stale, and nothing run live.
 
 **Blog angle:** "your tool's output is its next input": once an AI tool writes into the folder it reads, it can end up marking its own homework. The dumb fix (a folder it can't see) beats a clever one.
+
+## 2026-12-15: A page to read the findings on (spec 022)
+
+The first live run of the installed tool went fine: plain `auditor scan` on a copy of the loans sample took 18 seconds and used $0.0050 estimated, with 7 findings kept and `git status` still clean. It also showed one small thing. Sent to a file, the output had no terminal width to fit, so it fell back to 80 columns and cut every title to a stub. That became a line in the next spec.
+
+That spec was the HTML report: a `report.html` beside every `report.md`, with a card per finding, the code around it, a link into VS Code, and the checker's dropped findings out in the open rather than in a list at the bottom. The page shows model text and code from the repo being audited, so both are untrusted. In a browser, a missed escape isn't just ugly; it's script running on my machine.
+
+So the page has two locks. Every value is escaped, and the tests check the page's *structure* (one script, no event handlers, no outside links) with a hostile finding, not just whether `<script>` appears in it. Behind that is a Content-Security-Policy. The spec only said "allow the page's own inline script". The obvious way to write that, `'unsafe-inline'`, would also have let an injected script run, which defeats the point. The policy lists the SHA-256 of our one script and one style, computed from the code, so it can't drift.
+
+I wanted to see it hold, not just trust the test. No browser was connected to the session, so Claude used headless Edge with `--screenshot`. It added one extra inline script to a copy of the page, which would have changed the "3 of 3 shown" counter to "INJECTED RAN". The screenshot still says "3 of 3 shown". Unticking "High" before load gave "1 of 3 shown". The full suite caught one embarrassing thing on the way: my approved spec's own example path, `C:/Users/...`, tripped the public-readiness test that stops home-folder paths being committed.
+
+798 tests, no new dependencies, nothing stale, nothing live.
+
+**Blog angle:** "prove the lock, don't just fit it": a CSP written the obvious way would have passed every test and protected nothing; one screenshot of a blocked script is worth more than the green tick.

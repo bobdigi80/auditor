@@ -5,6 +5,7 @@
 approved spec; tests/snapshots/finding.schema.json makes any change visible.
 """
 
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Annotated
 
@@ -176,3 +177,12 @@ class ScanResult(BaseModel):
     """Whether the first report got the checker's feedback."""
     dropped_before_feedback: int = 0
     """How many findings the checker dropped from that first report."""
+
+
+_SEVERITY_RANK = {Severity.HIGH: 0, Severity.MEDIUM: 1, Severity.LOW: 2}
+
+
+def by_severity(kept: Iterable[VerifiedFinding]) -> list[VerifiedFinding]:
+    """Kept findings in the order people read them: highest severity first, then by file and
+    line (specs 021, 022)."""
+    return sorted(kept, key=lambda k: (_SEVERITY_RANK[k.finding.severity], k.file, k.matched_line))

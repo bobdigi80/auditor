@@ -129,6 +129,37 @@ def test_a_hostile_title_prints_as_one_harmless_line() -> None:
     assert line.endswith("a?]0;pwned?b")
 
 
+def test_with_no_width_nothing_is_cut() -> None:
+    """Output sent to a file or a pipe has no width to fit (spec 022, from the 021 demo)."""
+    [line] = finding_lines(scan_result(loans_finding(0, title="x" * 120)), width=None)
+    assert line.endswith("x" * 120)
+
+
+class FakeStdout:
+    def __init__(self, tty: bool) -> None:
+        self.tty = tty
+
+    def isatty(self) -> bool:
+        return self.tty
+
+
+@pytest.mark.parametrize(("tty", "expected"), [(True, 97), (False, None)])
+def test_the_width_comes_from_a_terminal_only(
+    monkeypatch: pytest.MonkeyPatch, tty: bool, expected: int | None
+) -> None:
+    monkeypatch.setattr(sys, "stdout", FakeStdout(tty))
+    monkeypatch.setattr(shutil, "get_terminal_size", lambda: os.terminal_size((97, 30)))
+    assert auditor.cli.terminal_width() == expected
+
+
+def test_piped_output_lists_whole_titles(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
+    monkeypatch.setattr(
+        auditor.cli, "scan_query", fake_with(loans_finding(0, title="A long title " * 9))
+    )
+    result = runner.invoke(app, ["scan", str(repo)])
+    assert ("A long title " * 9).strip() in result.stdout
+
+
 def test_no_findings_no_lines() -> None:
     assert finding_lines(scan_result(), width=80) == []
 
@@ -369,7 +400,7 @@ def test_open_launches_the_report_once(monkeypatch: pytest.MonkeyPatch, repo: Pa
 
     assert result.exit_code == 0, result.output
     [url] = launched
-    assert Path(url).name == "report.md"
+    assert Path(url).name == "report.html"
     assert Path(url).parent.parent == repo.resolve() / ".auditor" / "runs"
 
 
