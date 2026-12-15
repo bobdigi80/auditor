@@ -15,7 +15,9 @@ from claude_agent_sdk import Message
 from auditor.agent.options import ScanSettings
 from auditor.evals.runner import EvalResult
 from auditor.evals.score import Outcome, Spread
-from auditor.findings import ScanResult, Severity
+from auditor.findings import ScanResult, Severity, by_severity
+from auditor.html_report import render_html
+from auditor.tools import RepoRoot
 
 ESTIMATE_NOTE = "estimate; no charge on a subscription"
 
@@ -29,7 +31,6 @@ _UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 """C0 and C1 controls (ESC starts terminal colour, title and cursor codes; 0x9B is a one-byte
 CSI), DEL, and the bidi overrides and isolates, which can reorder what a terminal shows."""
 
-_SEVERITY_ORDER = {Severity.HIGH: 0, Severity.MEDIUM: 1, Severity.LOW: 2}
 _ELLIPSIS = "..."
 
 
@@ -40,12 +41,10 @@ def safe_text(text: str) -> str:
     return _UNSAFE.sub("?", _LINE_BREAKS.sub(" ", text))
 
 
-def finding_lines(result: ScanResult, width: int) -> list[str]:
-    """One line per kept finding, highest severity first, then by file and line."""
-    kept = sorted(
-        result.check.kept,
-        key=lambda k: (_SEVERITY_ORDER[k.finding.severity], k.file, k.matched_line),
-    )
+def finding_lines(result: ScanResult, width: int | None) -> list[str]:
+    """One line per kept finding, highest severity first, then by file and line. Lines are
+    cut to `width`; `None` (output that isn't a terminal) cuts nothing."""
+    kept = by_severity(result.check.kept)
     places = [safe_text(f"{k.file}:{k.matched_line}") for k in kept]
     place_width = max((len(p) for p in places), default=0)
     lines: list[str] = []
@@ -55,7 +54,7 @@ def finding_lines(result: ScanResult, width: int) -> list[str]:
             f"{finding.severity.value.upper():<7} {place:<{place_width}}  "
             f"{finding.category.value:<15} {safe_text(finding.title)}"
         )
-        if len(line) > width:
+        if width is not None and len(line) > width:
             line = line[: max(width - len(_ELLIPSIS), 0)] + _ELLIPSIS
         lines.append(line)
     return lines
@@ -119,10 +118,20 @@ def run_folder(out: Path, name: str, started: datetime) -> Path:
     return folder
 
 
-def write_run(folder: Path, result: ScanResult, messages: Sequence[Message]) -> None:
+def write_run(
+    folder: Path,
+    result: ScanResult,
+    messages: Sequence[Message],
+    root: RepoRoot | None = None,
+) -> None:
+    """The run folder: result.json, report.md, report.html (spec 022: the code around each
+    finding is read from `root`) and messages.jsonl."""
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     (folder / "report.md").write_text(render_report(result), encoding="utf-8")
+    (folder / "report.html").write_text(
+        render_html(result, root, summary_lines(result)), encoding="utf-8", newline="\n"
+    )
     with (folder / "messages.jsonl").open("w", encoding="utf-8") as out:
         for message in messages:
             record = {"type": type(message).__name__, **dataclasses.asdict(message)}

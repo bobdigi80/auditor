@@ -51,6 +51,7 @@ def test_a_completed_scan_writes_the_run_and_exits_0(
     assert folder.name.endswith("-repo")
     assert sorted(p.name for p in folder.iterdir()) == [
         "messages.jsonl",
+        "report.html",
         "report.md",
         "result.json",
     ]
