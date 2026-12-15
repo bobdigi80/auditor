@@ -1,5 +1,5 @@
 # 021: A command line for daily use
-Status: Draft
+Status: Approved (2026-12-15). Q1–Q4: recommendations accepted (output in `<repo>/.auditor/runs/`; install from GitHub `main`; the API-key refusal unchanged; a live hand demo, asked for on the day).
 
 ## Goal
 Make `auditor scan` something I can run on my own repos from any folder, with results I can read in the terminal and find again later, without cloning into a special place or remembering where `runs/` went. I'm the audience for this spec; other people trying it out come later.
