@@ -87,15 +87,16 @@ def test_the_summary_marks_the_cost_as_an_estimate(
     assert lines[0] == "completed in 6 turns, 0m 04s"  # duration_ms 4,000
     assert lines[1].startswith("tokens: 59,200 in (50,000 cached), 340 out   est. cost $0.0123 (")
     assert "no charge on a subscription" in lines[1]
-    assert lines[2].startswith("findings: 1 kept, 1 dropped   report: ")
-    assert lines[2].endswith("/report.md")
+    assert lines[2] == "findings: 1 kept, 1 dropped"
+    assert lines[-1].startswith("report: ")
+    assert lines[-1].endswith("/report.md")
 
 
 def test_progress_goes_to_stderr(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     result = scan(monkeypatch, completed(), tmp_path)
 
     assert result.stderr.splitlines() == [
-        "Scanning repo with claude-haiku-5-5...",
+        "Scanning repo with claude-haiku-5-5 (effort medium; caps: 40 turns, $0.50 est.)...",
         f"  read_file {GOOD['file']}",
         "  report_findings 2 findings",
     ]

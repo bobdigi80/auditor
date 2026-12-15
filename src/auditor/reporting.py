@@ -1,18 +1,107 @@
 """What a scan leaves behind: result.json, report.md and messages.jsonl in runs/ (spec 005)."""
 
 import dataclasses
+import io
 import json
+import os
+import re
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
+from typing import TextIO
 
 from claude_agent_sdk import Message
 
+from auditor.agent.options import ScanSettings
 from auditor.evals.runner import EvalResult
 from auditor.evals.score import Outcome, Spread
 from auditor.findings import ScanResult, Severity
 
 ESTIMATE_NOTE = "estimate; no charge on a subscription"
+
+# The terminal (spec 021) -------------------------------------------------------------------------
+
+OUTPUT_DIR = ".auditor"
+"""A scan's default output folder, in the scanned repo. The tools never show it (IGNORED_DIRS)."""
+
+_LINE_BREAKS = re.compile(r"\s*[\r\n]+\s*|\t")
+_UNSAFE = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+"""C0 and C1 controls (ESC starts terminal colour, title and cursor codes; 0x9B is a one-byte
+CSI), DEL, and the bidi overrides and isolates, which can reorder what a terminal shows."""
+
+_SEVERITY_ORDER = {Severity.HIGH: 0, Severity.MEDIUM: 1, Severity.LOW: 2}
+_ELLIPSIS = "..."
+
+
+def safe_text(text: str) -> str:
+    """Model text made safe to print: one line, with nothing a terminal would act on.
+
+    The model reads code we're auditing, so what it writes can't be trusted (ADR-019)."""
+    return _UNSAFE.sub("?", _LINE_BREAKS.sub(" ", text))
+
+
+def finding_lines(result: ScanResult, width: int) -> list[str]:
+    """One line per kept finding, highest severity first, then by file and line."""
+    kept = sorted(
+        result.check.kept,
+        key=lambda k: (_SEVERITY_ORDER[k.finding.severity], k.file, k.matched_line),
+    )
+    places = [safe_text(f"{k.file}:{k.matched_line}") for k in kept]
+    place_width = max((len(p) for p in places), default=0)
+    lines: list[str] = []
+    for item, place in zip(kept, places, strict=True):
+        finding = item.finding
+        line = (
+            f"{finding.severity.value.upper():<7} {place:<{place_width}}  "
+            f"{finding.category.value:<15} {safe_text(finding.title)}"
+        )
+        if len(line) > width:
+            line = line[: max(width - len(_ELLIPSIS), 0)] + _ELLIPSIS
+        lines.append(line)
+    return lines
+
+
+def start_line(name: str, settings: ScanSettings) -> str:
+    return (
+        f"Scanning {name} with {settings.model} (effort {settings.effort}; caps: "
+        f"{settings.max_turns} turns, ${settings.max_budget_usd:.2f} est.)..."
+    )
+
+
+def ensure_output_folder(repo: Path) -> Path:
+    """Create `<repo>/.auditor/`, ignored by git through its own `.gitignore`, and return the
+    runs folder inside it.
+
+    A scanned repo may not be trusted, and could commit a link at any of these names to send
+    our writes somewhere else. So `.auditor` and `.auditor/runs` must be real folders (or
+    absent), and `.auditor/.gitignore` a real file (or absent); anything else is refused."""
+    folder = repo / OUTPUT_DIR
+    runs = folder / "runs"
+    ignore = folder / ".gitignore"
+    for path in (folder, runs):  # The folder first: checking runs through a link would follow it.
+        if _is_link(path) or (path.exists() and not path.is_dir()):
+            raise OSError(f"{path.as_posix()} isn't a folder Auditor can write to; use --out.")
+    if _is_link(ignore) or (ignore.exists() and not ignore.is_file()):
+        raise OSError(f"{ignore.as_posix()} isn't a file Auditor can trust; use --out.")
+    folder.mkdir(exist_ok=True)
+    if not ignore.exists():
+        # "x" creates the file or fails: it never writes through a link made since the check.
+        with ignore.open("x", encoding="utf-8", newline="\n") as file:
+            file.write("*\n")
+    return runs
+
+
+def _is_link(path: Path) -> bool:
+    return path.is_symlink() or os.path.isjunction(path)
+
+
+def tolerate_unencodable(stream: TextIO) -> None:
+    """Make a text stream write `?` for characters its encoding lacks, rather than raise.
+
+    A Windows console or pipe in cp1252 can't encode every character model text holds (the
+    WORD JOINER in the 007 gotcha). Streams that can't be reconfigured are left alone."""
+    if isinstance(stream, io.TextIOWrapper):
+        stream.reconfigure(errors="replace")
 
 
 def feedback_label(checker_feedback: bool) -> str:

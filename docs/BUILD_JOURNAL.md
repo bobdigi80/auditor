@@ -438,3 +438,19 @@ Two things went slightly wrong, and both were caught before anything broke:
 The day started with branches the handoff didn't know about, from a different tool, and the merge history is now the record of what actually happened, not the handoff. The new first step for every session is `git fetch`.
 
 **Blog angle:** "the handoff is a claim, `main` is the fact": three times today what a note or a message said about the repo wasn't what the repo said, and each time the check against the repo was what caught it.
+
+## 2026-12-15: Is it hard to use? (spec 021)
+
+I came back to Auditor after a day on the blog series and asked the obvious question: what was it for again, and would I actually use it? The answer to the second was "not comfortably". You had to clone it and run it from inside its own repo. Its results landed wherever you were standing, and the terminal told you how many findings there were but not what they were. I'd been the only user for twenty specs and had stopped noticing.
+
+I asked about a UI. Claude's advice was to fix the command line first, and to look at who the user is. That's me, for now, so spec 021 makes `auditor` an installed command that runs from any folder, lists the findings in the terminal, and writes its runs to a `.auditor/` folder in the scanned repo.
+
+Writing the spec turned up the real problem. Once `auditor` is installed, the old default (`runs/` under the current folder) puts the output *inside the repo being scanned*. The next scan's tools would then show the model its own previous report. Before writing any code, I had a test try it: the checker happily **kept** a finding that quoted an old `report.md`, because the quote really was in the repo. The fix is a folder the tools treat like `.git`, and that carries its own one-line `.gitignore`, so neither git nor the agent ever sees it.
+
+The review caught one more thing. I'd refused a `.auditor` that's a symlink, but a hostile repo could just as well commit `.auditor/runs` or `.auditor/.gitignore` as a link, and send the writes elsewhere. Now all three are checked, and the `.gitignore` is created with `open("x")`, which won't write through a link.
+
+The other thread was the terminal. A finding's title is model text, and the model reads code I don't control, so a title could carry an escape sequence that recolours or retitles my terminal. The schema already refuses line breaks in a title, but it doesn't refuse control codes. Everything printed now goes through one small function that replaces them. And the Write tool did its 017 trick again: the `\u2060` escapes I typed became real invisible characters in two source files and the report. This time the formatter's output showed them, a script turned them back, and none were committed.
+
+44 new tests, 778 in all, no new dependencies, no recording stale, and nothing run live.
+
+**Blog angle:** "your tool's output is its next input": once an AI tool writes into the folder it reads, it can end up marking its own homework. The dumb fix (a folder it can't see) beats a clever one.

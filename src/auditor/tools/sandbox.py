@@ -8,6 +8,7 @@ from pathlib import Path, PureWindowsPath
 
 IGNORED_DIRS: frozenset[str] = frozenset(
     {
+        ".auditor",  # Auditor's own run output (spec 021): never shown to the agent.
         ".git",
         ".hg",
         ".svn",
