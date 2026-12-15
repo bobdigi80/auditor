@@ -61,6 +61,7 @@ Every package beyond these is approved per spec, with its licence.
 | 019 | Marker-based PR-comment lookup | the Action updates only a comment by its author that starts with Auditor's marker, found in Python (from the spec 010 report, decision 3) **Built 2026-12-14;** hand demo on PR #16: created once, then updated in place, with no model run. |
 | 020 | One Auditor comment per scanned folder | a marker, a scratch folder and an artefact per scanned folder, keyed by a slug plus a short hash; the whole repo unchanged (from spec 019, Q3) **Built 2026-12-14;** no hand demo (Q4). |
 | 021 | A command line for daily use | installed with `uv tool install`, scans the current folder by default, writes to a self-ignoring `.auditor/runs/` the tools never see, lists the findings in the terminal with model text made safe, `--open` (from my question "is it hard to use?", 2026-12-15) **Built 2026-12-15.** |
+| 022 | An HTML report for each scan | `report.html` beside `report.md`: cards by severity with filters, the code around each finding, VS Code links, the dropped findings; self-contained, escaped, and locked down by a hashed CSP; `--open` opens it (backlog, from 021) **Built 2026-12-15.** |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
@@ -92,10 +93,14 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - **Marker-based PR-comment lookup.** `gh pr comment --edit-last` edits the last comment by `github-actions[bot]`, so in a repo where another workflow also comments as the bot, Auditor could overwrite that comment. A hidden marker in Auditor's comment, found through the API, would update only its own. (From the spec 010 report, decision 3; approved 2026-12-14.) **Done in 019** (ADR-021): a marker and the author, matched in Python (`auditor find-comment`), and an update by id.
 - **One Auditor comment per scanned folder.** The marker is fixed, so a repo running the Action on two folders of one PR would have them update the same comment. A marker carrying the path would need its own escaping (`--`, `>`). (From spec 019, Q3.) **Done in 020** (ADR-022): a key per folder (a slug plus a short hash) names the marker, the scratch folder and the artefact. The build found that two folders also shared one scratch folder (so the second scan could post the first's result) and one artefact name.
 
-- **An HTML report per run** (`report.html` beside `report.md`): findings by severity with filters, the quoted code in context, links that open the file at the line in VS Code, and the dropped findings with their reasons. (From my question "is it hard to use?", 2026-12-15; the next step after 021.)
+- **An HTML report per run** (`report.html` beside `report.md`): findings by severity with filters, the quoted code in context, links that open the file at the line in VS Code, and the dropped findings with their reasons. (From my question "is it hard to use?", 2026-12-15; the next step after 021.) **Done in 022** (ADR-024).
 - **SARIF output**, so findings show in VS Code's SARIF viewer and in GitHub code scanning, and a natural home for OWASP and CWE tags on security findings. (From the same conversation, 2026-12-15.)
 - **OWASP Top 10 and CWE tags on security findings.** It changes the findings schema and makes every recording stale. Only worth it if security auditing becomes the focus. (From my question about OWASP, 2026-12-15.)
 - **A per-repo config file** for scan defaults (model, caps), if I find myself typing the same options. (Out of scope in spec 021.)
 - **`auditor runs` / `auditor show`** to list past runs of a repo and re-print one's findings. (Out of scope in spec 021.)
 - **A friendlier API-key rule for other users.** `scan` refuses to run with `ANTHROPIC_API_KEY` set unless given `--allow-api-key`, which protects me but trips up anyone using a key, as the README tells them to. (Spec 021, Q3: kept as it is while I'm the audience.)
 - **`report.md` holds model text unescaped.** The terminal output is made safe (021), but the Markdown file isn't, so printing it with `cat` in a terminal could pass control codes through. (From the spec 021 build.)
+- **Add `report.html` to the Action's artefact.** One line in `action.yml`'s upload list. (Out of scope in spec 022.)
+- **Rebuild `report.html` for an older run** from its `result.json` and the repo. (Out of scope in spec 022.)
+- **An HTML version of `eval.md`.** (Out of scope in spec 022.)
+- **`--no-links`** for a `report.html` that's going to be shared, since its VS Code links hold the absolute path. (Spec 022, Q2.)

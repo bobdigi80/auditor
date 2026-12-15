@@ -12,10 +12,10 @@ uv tool install git+https://github.com/bobdigi80/auditor
 Then, from any folder:
 ```
 auditor scan                  # audit the current folder
-auditor scan PATH --open      # audit PATH, then open the report
+auditor scan PATH --open      # audit PATH, then open report.html in your browser
 auditor scan --model sonnet   # see "Which model?" below
 ```
-Before it starts, it prints the model and the caps on turns and estimated cost. When it finishes, it lists each verified finding, highest severity first, then the report's path. Everything goes into `.auditor/runs/` in the scanned folder:
+Before it starts, it prints the model and the caps on turns and estimated cost. When it finishes, it lists each verified finding, highest severity first, then the report's path. Each run also writes `report.html`: the findings as cards you can filter by severity and category, each with the code around it and a link that opens the file at that line in VS Code, and the findings the checker dropped, with the reason. The links hold the scanned folder's full path, so check before sharing a page. Everything goes into `.auditor/runs/` in the scanned folder:
 - that folder carries its own `.gitignore`, so git ignores it without any change to your repo;
 - the agent's tools never see it, so one scan can't read an earlier scan's findings;
 - `--out PATH` writes somewhere else instead.
@@ -95,9 +95,9 @@ uv run auditor scan PATH --model sonnet --effort high --max-turns 40 --max-budge
 uv run auditor scan PATH --model sonnet --max-budget 1.50
 uv run auditor scan PATH --no-checker-feedback
 ```
-Defaults: the current folder, `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (USD, on the SDK's cost estimate), checker feedback on. Progress goes to stderr, starting with the model and the caps. The summary shows turns, tokens, the estimated cost and whether checker feedback was used, then one line per kept finding (severity, `file:line`, category, title), how many the checker dropped, and the report's path. `--open` opens the report. Model text is printed with control characters replaced, so a finding can't send codes to your terminal.
+Defaults: the current folder, `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (USD, on the SDK's cost estimate), checker feedback on. Progress goes to stderr, starting with the model and the caps. The summary shows turns, tokens, the estimated cost and whether checker feedback was used, then one line per kept finding (severity, `file:line`, category, title), how many the checker dropped, and the report's path. `--open` opens `report.html`. When output goes to a file or a pipe, the finding lines aren't cut to a width. Model text is printed with control characters replaced, so a finding can't send codes to your terminal.
 
-Each run writes `<UTC yyyymmdd-HHMM>-<folder>/` under `.auditor/runs/` in the scanned folder, or under `--out`. From a clone, a scan of a sample writes into that sample's `.auditor/` (ignored by git and by the tools); add `--out runs` to keep runs at the top of the clone instead. A run folder holds `result.json`, `report.md` (kept findings by severity, dropped ones with reasons) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
+Each run writes `<UTC yyyymmdd-HHMM>-<folder>/` under `.auditor/runs/` in the scanned folder, or under `--out`. From a clone, a scan of a sample writes into that sample's `.auditor/` (ignored by git and by the tools); add `--out runs` to keep runs at the top of the clone instead. A run folder holds `result.json`, `report.md` (kept findings by severity, dropped ones with reasons), `report.html` (the same as a self-contained page, with the code around each finding; it loads nothing, and its Content-Security-Policy runs only its own script) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
 
 **Which model?** Haiku, the default, did best where the bugs are textbook or the rules are written down. Sonnet did best where the rules are only implied by the code (see [Results so far](#results-so-far)). Sonnet relies on checker feedback, so keep it on: it often cites a method's first line rather than the line it quotes, and feedback lets it correct those instead of having them dropped.
 
