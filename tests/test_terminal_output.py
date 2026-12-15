@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -167,19 +168,51 @@ def test_an_output_folder_that_is_a_file_is_refused(tmp_path: Path) -> None:
         ensure_output_folder(tmp_path)
 
 
-def test_an_output_folder_that_is_a_link_is_refused(tmp_path: Path) -> None:
+def _link_dir(link: Path, target: Path) -> None:
+    """A directory link: a junction on Windows (no privilege needed), a symlink elsewhere."""
+    if sys.platform == "win32":
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True
+        )
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+@pytest.mark.parametrize("linked", [".auditor", ".auditor/runs"])
+def test_a_linked_output_folder_is_refused(tmp_path: Path, linked: str) -> None:
+    """A scanned repo could commit a link here to send our writes somewhere else."""
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     repo = tmp_path / "repo"
-    repo.mkdir()
-    try:
-        (repo / ".auditor").symlink_to(elsewhere, target_is_directory=True)
-    except OSError as err:
-        pytest.skip(f"can't create symlinks here: {err}")
+    (repo / ".auditor").mkdir(parents=True)
+    if linked == ".auditor":
+        (repo / ".auditor").rmdir()
+    _link_dir(repo / linked, elsewhere)
 
     with pytest.raises(OSError, match="isn't a folder"):
         ensure_output_folder(repo)
     assert list(elsewhere.iterdir()) == []
+
+
+def test_a_runs_file_is_refused(tmp_path: Path) -> None:
+    (tmp_path / ".auditor").mkdir()
+    (tmp_path / ".auditor" / "runs").write_text("not a folder", encoding="utf-8")
+    with pytest.raises(OSError, match="isn't a folder"):
+        ensure_output_folder(tmp_path)
+
+
+def test_a_dangling_gitignore_link_is_refused_not_followed(tmp_path: Path) -> None:
+    target = tmp_path / "elsewhere" / "planted.txt"
+    target.parent.mkdir()
+    (tmp_path / "repo" / ".auditor").mkdir(parents=True)
+    try:
+        (tmp_path / "repo" / ".auditor" / ".gitignore").symlink_to(target)
+    except OSError as err:
+        pytest.skip(f"can't create symlinks here: {err}")
+
+    with pytest.raises(OSError, match="isn't a file"):
+        ensure_output_folder(tmp_path / "repo")
+    assert not target.exists()
 
 
 # tolerate_unencodable --------------------------------------------------------------------------

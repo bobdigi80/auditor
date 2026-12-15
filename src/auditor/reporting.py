@@ -70,20 +70,29 @@ def start_line(name: str, settings: ScanSettings) -> str:
 
 def ensure_output_folder(repo: Path) -> Path:
     """Create `<repo>/.auditor/`, ignored by git through its own `.gitignore`, and return the
-    runs folder inside it. Refuses a `.auditor` that is a file, a symlink or a junction, so a
-    scanned repo can't point our writes somewhere else."""
+    runs folder inside it.
+
+    A scanned repo may not be trusted, and could commit a link at any of these names to send
+    our writes somewhere else. So `.auditor` and `.auditor/runs` must be real folders (or
+    absent), and `.auditor/.gitignore` a real file (or absent); anything else is refused."""
     folder = repo / OUTPUT_DIR
-    if (
-        folder.is_symlink()
-        or os.path.isjunction(folder)
-        or (folder.exists() and not folder.is_dir())
-    ):
-        raise OSError(f"{folder.as_posix()} isn't a folder Auditor can write to; use --out.")
-    folder.mkdir(exist_ok=True)
+    runs = folder / "runs"
     ignore = folder / ".gitignore"
+    for path in (folder, runs):  # The folder first: checking runs through a link would follow it.
+        if _is_link(path) or (path.exists() and not path.is_dir()):
+            raise OSError(f"{path.as_posix()} isn't a folder Auditor can write to; use --out.")
+    if _is_link(ignore) or (ignore.exists() and not ignore.is_file()):
+        raise OSError(f"{ignore.as_posix()} isn't a file Auditor can trust; use --out.")
+    folder.mkdir(exist_ok=True)
     if not ignore.exists():
-        ignore.write_text("*\n", encoding="utf-8", newline="\n")
-    return folder / "runs"
+        # "x" creates the file or fails: it never writes through a link made since the check.
+        with ignore.open("x", encoding="utf-8", newline="\n") as file:
+            file.write("*\n")
+    return runs
+
+
+def _is_link(path: Path) -> bool:
+    return path.is_symlink() or os.path.isjunction(path)
 
 
 def tolerate_unencodable(stream: TextIO) -> None:
