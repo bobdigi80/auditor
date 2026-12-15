@@ -83,8 +83,8 @@ Model text reaches the terminal only through `safe_text`, so a finding can't sen
 ## Decisions needing approval
 **Answered 2026-12-15:** CI passed on PR #23.
 1. Deviations 1–4 are accepted.
-2. The live hand demo: not yet decided.
-3. Next: not yet decided.
+2. The live hand demo: yes, run before merging (see "Live hand demo" below).
+3. Next: the HTML report (spec 022).
 
 1. **Accept deviations 1–4?** **Recommend yes.** 1 and 3 close holes the spec didn't foresee; 2 widens a safety net; 4 kept your machine untouched.
 2. **Q4, the live hand demo.** One Haiku scan of the loans sample, run as the installed tool from outside the repo. The 008 results put it at about $0.006 estimated, from your Claude Code usage, not money. **Recommend yes, now, before you merge,** so the PR shows a real run. I'd install the branch into the scratch tool folder again and paste the terminal output into this report.
@@ -99,6 +99,31 @@ auditor scan --open          # LIVE: uses your Claude Code usage (Haiku, capped 
 git status                   # nothing new: .auditor/ ignores itself
 ```
 For free, from the clone: `uv run pytest tests/test_terminal_output.py tests/tools/test_auditor_folder.py -v`.
+
+### Live hand demo (Q4, approved 2026-12-15)
+I installed the branch as a tool into a scratch tool folder, copied `samples/loans/repo` into a fresh `git init` repo outside the clone, and ran `auditor scan` there with no arguments and no API key set. The output went to a file:
+```
+Scanning loans with claude-haiku-5-5 (effort medium; caps: 40 turns, $0.50 est.)...
+  list_files
+  read_file loans/db.py
+  ...
+completed in 10 turns, 0m 18s
+tokens: 40,949 in (27,609 cached), 3,897 out   est. cost $0.0050 (estimate; no charge on a subscription; claude-haiku-5-5, effort medium)
+findings: 7 kept, 0 dropped
+checker feedback: on, nothing to feed back
+
+HIGH    loans/catalogue.py:27     security        SQL injection in search() v...
+HIGH    loans/export.py:26        error_handling  Bare except swallows export...
+HIGH    loans/lending.py:64       error_handling  renew_all() counts loans th...
+HIGH    loans/members.py:41       security        Passwords hashed with unsal...
+MEDIUM  loans/export.py:16        resource_leak   File handle not closed if w...
+MEDIUM  loans/lending.py:103      dead_code       Over-loan check placed afte...
+MEDIUM  tests/test_lending.py:57  test_gap        Late-return fine test has n...
+report: <scratchpad>/demo/loans/.auditor/runs/20261215-2128-loans/report.md
+```
+Exit code 0, and `git status --porcelain` was empty afterwards. The run used $0.0050 estimated, from my Claude Code usage.
+
+**One thing it showed:** with output sent to a file there's no terminal to measure, so `shutil.get_terminal_size()` falls back to 80 columns, and the titles are cut hard. In a real terminal the window's width is used. When output isn't a terminal, not cutting at all may be better. That's a small follow-up, noted for the next spec.
 
 ## Python notes
 - **`uv tool install`** puts a package's commands on your PATH in an isolated environment of their own. It's `dotnet tool install -g`. `--editable` points it at your working copy instead of a snapshot, like `dotnet run` in a project folder.
