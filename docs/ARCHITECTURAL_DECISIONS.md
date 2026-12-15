@@ -299,6 +299,6 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
 - Decision:
   - `scan --out` defaults to `<root>/.auditor/runs`. `.auditor/` is created with a `.gitignore` holding `*` (as `.pytest_cache` does), and an existing one is never overwritten.
   - `.auditor` is in `IGNORED_DIRS`, so `list_files`, `grep`, `read_file` and the checker never see it, at any depth and in any letter case.
-  - A `.auditor` that is a file, a symlink or a junction is refused before the run, so a scanned repo can't redirect Auditor's writes.
+  - A link (symlink or junction) at `.auditor`, `.auditor/runs` or `.auditor/.gitignore` is refused before the run, as is a file where a folder should be, so a scanned repo can't redirect Auditor's writes. The `.gitignore` is created exclusively, so it's never written through a link.
   - `eval` keeps `runs/`, and the Action passes `--out`, so neither changes.
 - Consequences: Results sit beside the code and survive between sessions, with no change to the repo's own `.gitignore`. A scan of a sample from the clone now writes into that sample's `.auditor/` unless given `--out runs`. No sample contains `.auditor`, so no tool output changed and no recording went stale. A repo that already uses `.auditor/` for something else would have Auditor's runs added to it, and might see them in git.
