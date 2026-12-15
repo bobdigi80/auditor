@@ -4,6 +4,26 @@ An AI agent that audits a code repository and reports findings, each with a file
 
 It's a personal learning project (my first in Python), built spec by spec with Claude Code as lead engineer and me approving every step. The specs, reports, decisions and build journal are all in the repo: see [How this is built](#how-this-is-built).
 
+## Use it on your own code
+Install it once as a command (you need [uv](https://docs.astral.sh/uv/)):
+```
+uv tool install git+https://github.com/bobdigi80/auditor
+```
+Then, from any folder:
+```
+auditor scan                  # audit the current folder
+auditor scan PATH --open      # audit PATH, then open the report
+auditor scan --model sonnet   # see "Which model?" below
+```
+Before it starts, it prints the model and the caps on turns and estimated cost. When it finishes, it lists each verified finding, highest severity first, then the report's path. Everything goes into `.auditor/runs/` in the scanned folder:
+- that folder carries its own `.gitignore`, so git ignores it without any change to your repo;
+- the agent's tools never see it, so one scan can't read an earlier scan's findings;
+- `--out PATH` writes somewhere else instead.
+
+A scan runs on your Claude Code login or an API key: see [Authentication](#authentication).
+
+To update, run `uv tool upgrade auditor`. If that says "Nothing to upgrade" after a change has landed, `uv tool install --reinstall git+https://github.com/bobdigi80/auditor` fetches it. To try a branch of a local clone, use `uv tool install --editable PATH-TO-CLONE`; it then runs whatever is checked out there.
+
 ## How it works
 ```
 repository ──► agent (Claude + 4 read-only tools)
@@ -42,7 +62,10 @@ From spec 008's runs (December 2026): Claude Haiku 5.5 and Sonnet 5.5 at medium 
 
 The table with extras excluded is in [`docs/results/015-rescored.md`](docs/results/015-rescored.md), and the triage behind it in [`reports/015-known-extras-report.md`](reports/015-known-extras-report.md). The original 008 table (with and without feedback, per-bug "found in k of 3 runs", tokens and cost) is in [`docs/results/008-comparison.md`](docs/results/008-comparison.md), and the reading of it in [`reports/008-model-comparison-report.md`](reports/008-model-comparison-report.md).
 
-## Prerequisites
+## Working on Auditor
+To use Auditor, the install above is all you need. To work on it (the tests, the evals and the samples), clone the repo.
+
+### Prerequisites
 - [uv](https://docs.astral.sh/uv/) (Windows: `winget install astral-sh.uv`). uv installs and manages Python itself.
 - Python 3.13, through uv: `uv python install 3.13`
 - Node.js (pyright runs on Node; its Python package fetches it on first use if missing)
@@ -72,9 +95,9 @@ uv run auditor scan PATH --model sonnet --effort high --max-turns 40 --max-budge
 uv run auditor scan PATH --model sonnet --max-budget 1.50
 uv run auditor scan PATH --no-checker-feedback
 ```
-Defaults: `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (USD, on the SDK's cost estimate), checker feedback on. Progress goes to stderr. The summary shows turns, tokens, the estimated cost and whether checker feedback was used.
+Defaults: the current folder, `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (USD, on the SDK's cost estimate), checker feedback on. Progress goes to stderr, starting with the model and the caps. The summary shows turns, tokens, the estimated cost and whether checker feedback was used, then one line per kept finding (severity, `file:line`, category, title), how many the checker dropped, and the report's path. `--open` opens the report. Model text is printed with control characters replaced, so a finding can't send codes to your terminal.
 
-Each run writes `runs/<UTC yyyymmdd-HHMM>-<folder>/` (gitignored): `result.json`, `report.md` (kept findings by severity, dropped ones with reasons) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
+Each run writes `<UTC yyyymmdd-HHMM>-<folder>/` under `.auditor/runs/` in the scanned folder, or under `--out`. From a clone, a scan of a sample writes into that sample's `.auditor/` (ignored by git and by the tools); add `--out runs` to keep runs at the top of the clone instead. A run folder holds `result.json`, `report.md` (kept findings by severity, dropped ones with reasons) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
 
 **Which model?** Haiku, the default, did best where the bugs are textbook or the rules are written down. Sonnet did best where the rules are only implied by the code (see [Results so far](#results-so-far)). Sonnet relies on checker feedback, so keep it on: it often cites a method's first line rather than the line it quotes, and feedback lets it correct those instead of having them dropped.
 

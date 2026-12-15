@@ -290,3 +290,15 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - The heading names the folder, in a code span, so two comments can be told apart.
   - The Action's first step runs `auditor folder-key`. Every `OUT` is `$RUNNER_TEMP/auditor/<key>` (`repo` for the whole repo), and the artefact is `auditor-report-<key>` (`auditor-report` for the whole repo).
 - Consequences: Two `uses:` steps in one job, or a matrix, can scan two folders of one PR, each with its own comment and artefact. A folder comment written under 019 carries the bare marker, which now means the whole repo, so the next scan of that folder adds a new comment. Two scans of the same folder still share one comment. The workflow still hasn't run end to end.
+
+## ADR-023: Scan output lives in a self-ignoring `.auditor/` folder in the scanned repo, hidden from the tools
+- Date: 2026-12-15
+- Status: Accepted
+- Context: Once `auditor` is an installed command (spec 021), `scan`'s old default, `runs/` under the current folder, puts run folders inside the repo being scanned. Git would then list them, and the next scan's tools would show the agent the previous run's `report.md`, `result.json` and `messages.jsonl`. The checker would even keep a finding quoting them (a test showed it before the fix). Scans would stop being independent.
+- Options considered: `<repo>/.auditor/runs/`, self-ignored and hidden from the tools; a per-user folder (`%LOCALAPPDATA%\auditor\runs\<repo>`), which never touches the repo but is harder to find and wants `platformdirs`; keeping `./runs` and only warning.
+- Decision:
+  - `scan --out` defaults to `<root>/.auditor/runs`. `.auditor/` is created with a `.gitignore` holding `*` (as `.pytest_cache` does), and an existing one is never overwritten.
+  - `.auditor` is in `IGNORED_DIRS`, so `list_files`, `grep`, `read_file` and the checker never see it, at any depth and in any letter case.
+  - A link (symlink or junction) at `.auditor`, `.auditor/runs` or `.auditor/.gitignore` is refused before the run, as is a file where a folder should be, so a scanned repo can't redirect Auditor's writes. The `.gitignore` is created exclusively, so it's never written through a link.
+  - `eval` keeps `runs/`, and the Action passes `--out`, so neither changes.
+- Consequences: Results sit beside the code and survive between sessions, with no change to the repo's own `.gitignore`. A scan of a sample from the clone now writes into that sample's `.auditor/` unless given `--out runs`. No sample contains `.auditor`, so no tool output changed and no recording went stale. A repo that already uses `.auditor/` for something else would have Auditor's runs added to it, and might see them in git.

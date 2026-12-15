@@ -92,8 +92,8 @@ def test_a_scan_without_feedback_says_so(monkeypatch: pytest.MonkeyPatch, tmp_pa
     off, _ = scan_with(monkeypatch, tmp_path / "off", "--no-checker-feedback")
     on, _ = scan_with(monkeypatch, tmp_path / "on")
 
-    assert off.stdout.splitlines()[-1] == "checker feedback: off"
-    assert on.stdout.splitlines()[-1] == "checker feedback: on, nothing to feed back"
+    assert off.stdout.splitlines()[3] == "checker feedback: off"
+    assert on.stdout.splitlines()[3] == "checker feedback: on, nothing to feed back"
 
 
 # auditor eval -------------------------------------------------------------------------------------
