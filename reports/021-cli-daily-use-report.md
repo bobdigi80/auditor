@@ -81,6 +81,11 @@ Model text reaches the terminal only through `safe_text`, so a finding can't sen
 - **Scans of samples from the clone** now write into `samples/<name>/repo/.auditor/`, unless given `--out runs`. That folder is ignored by git and the tools, and no sample's recordings or proofs depend on it.
 
 ## Decisions needing approval
+**Answered 2026-12-15:** CI passed on PR #23.
+1. Deviations 1–4 are accepted.
+2. The live hand demo: not yet decided.
+3. Next: not yet decided.
+
 1. **Accept deviations 1–4?** **Recommend yes.** 1 and 3 close holes the spec didn't foresee; 2 widens a safety net; 4 kept your machine untouched.
 2. **Q4, the live hand demo.** One Haiku scan of the loans sample, run as the installed tool from outside the repo. The 008 results put it at about $0.006 estimated, from your Claude Code usage, not money. **Recommend yes, now, before you merge,** so the PR shows a real run. I'd install the branch into the scratch tool folder again and paste the terminal output into this report.
 3. **Next.** (a) the HTML report (backlog, the natural next step for "easier to use"); (b) SARIF output; (c) back to the eval backlog (the rooms capacity hole). **Recommend (a).**
