@@ -492,3 +492,11 @@ There was also a small design catch while drafting: reusing the PR comment's fen
 801 tests pass and 10 skip, with no new dependencies, nothing stale, and one live run all day ($0.0049).
 
 **Blog angle:** "a test that passes before the fix is a test of something else": the safety test was green because an earlier, unrelated rule had already thrown the input away. Check that the hostile input actually reaches the code you think you're testing.
+
+## 2026-12-16: End of session
+
+A short session with a clean ending: yesterday's decisions recorded, the tool installed on my machine for real, one spec built and merged, and the upgrade path proven. After #27 merged, `uv tool upgrade auditor` pulled the new `main` and the installed command grew `--no-links`. That was the one part of "install it from GitHub" nobody had seen work.
+
+One live run all session ($0.0049). One thing is still open: I haven't yet clicked a `file:line` link through to VS Code, which is the reason the HTML page exists.
+
+**Blog angle:** "close the loop on your own machine": installing the tool the way a user would, and upgrading it after a merge, is a cheap test that no amount of `uv run` from the clone gives you.

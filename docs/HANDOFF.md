@@ -1,56 +1,50 @@
 # Handoff
-Updated: 2026-12-15 22:10 (end of session: 021 and 022 built and merged; PR #24 merged; README fix in PR #26)
+Updated: 2026-12-16 20:17 (end of session: 022's decisions recorded, Auditor installed for real, 023 built and merged)
 
 ## Just completed
-- **Resumed and reoriented.** Ian asked what Auditor is for (the plan's two goals: learning Python and AI engineering, and a portfolio piece; the product is "the model writes, a dumb check reads"). He asked whether it checks against OWASP: not formally. There's a `security` category, every planted security bug was found in 12 of 12 runs, and OWASP/CWE tags are now a backlog item. Then he asked "is it hard to use?". Ian is the audience for now. That led to two specs, both merged tonight.
-- **Spec 021, a command line for daily use** (merged as PR #23; ADR-023):
-  - installs with `uv tool install git+https://github.com/bobdigi80/auditor`; `auditor scan` with no path scans `.`;
-  - the start line shows the caps; the terminal lists the findings, highest severity first; `--open`;
-  - runs go to a self-ignoring `<repo>/.auditor/runs/`, which `IGNORED_DIRS` hides from the tools. Before the fix, a test showed the checker *keeping* a finding that quoted an earlier run's report;
-  - links at `.auditor`, `.auditor/runs` and `.auditor/.gitignore` are refused (found in review, S6);
-  - model text goes through `reporting.safe_text`, and stdout and stderr write `?` for unencodable characters.
-
-  All its decisions are answered. **Live hand demo** (approved): Haiku on a copy of loans as the installed tool, 10 turns, 18 s, **$0.0050 estimated**, 7 kept, 0 dropped, `git status` clean.
-- **Spec 022, an HTML report for each scan** (merged as PR #25; ADR-024):
-  - `report.html` beside `report.md` (`html_report.render_html`): filters; a card per finding with the code in context and a `vscode://file/` link; the dropped findings, open by default;
-  - everything escaped, and a CSP that allows only the page's own script and style **by SHA-256 hash** (deviation 1: not `'unsafe-inline'`);
-  - `--open` opens `report.html`; finding lines aren't cut when stdout isn't a terminal;
-  - checked in headless Edge: the script runs, a filter works, an injected script is refused. Screenshots are in `reports/022/`.
-
-  **Its decisions are not yet recorded** (see Next step).
-- **PR #24** (from the llm-orchestrator, not this session) was also merged. It added a per-command reference to the README, written before 021 merged, so two lines went stale: `scan` "has no options of its own", and `--out` defaults to `runs` for both commands. **PR #26** (`spec/021-readme-scan-options`) fixes both, checked against `auditor scan --help`. It's docs only and **open**.
-- `main` after the merges: **798 tests, 788 passed and 10 skipped locally** (CI on #25: 796 passed, 2 skipped). 23 ADRs before tonight, now 24.
+- **022 closed out on `main`** (`7085881`): deviations 1–4 accepted. The live hand demo ran: Haiku on a copy of loans as the installed tool, 10 turns, 17 s, **$0.0049 estimated**, 8 kept, 0 dropped, `git status` clean, and `--open` opened `report.html`. **The first real VS Code click is still unconfirmed.** Ian hasn't said whether the `file:line` link opened VS Code at the line, and the report says "waiting for Ian".
+- **Auditor installed for real** on Ian's machine with `uv tool install git+https://github.com/bobdigi80/auditor`. The exe is in the user's `.local\bin`, which **isn't on PATH yet**. `uv tool update-shell` would fix that; it's Ian's call, not run.
+- **`uv tool upgrade auditor` is proven.** After #27 merged it rebuilt from `458a2f6`, and `scan --help` lists `--no-links`.
+- **Spec 023, report polish** (merged as PR #27; no new ADR, Q4):
+  - the terminal's `report:` line names `report.html`;
+  - `scan --no-links` leaves the VS Code links, and so the absolute path, out of `report.html`, and keeps the code;
+  - the Action uploads `report.html` too, and scans with `--no-links`;
+  - `report.md` drops control, bidi and format characters (`reporting._md_text`), and fences evidence with `code_block` and `file:line` with `code_span`. Both moved, unchanged, from `comment.py` to the new `auditor/markdown.py` to avoid an import cycle.
+  - Deviations 1–3 accepted (recorded on `main`).
+- **The stale stash** was dropped.
+- `main`: **801 passed, 10 skipped** locally; CI green on #27. 24 ADRs.
 
 ## Current state
-- `main` is green and clean. One PR is open: **#26** (README fix, ready to merge).
-- The command isn't installed on Ian's machine yet; this session only installed into throwaway scratchpad tool folders.
-- `git stash list` may show one stale entry ("a44216d Handoff: end of session; 020 merged..."). It held this handoff's first draft, which conflicted with the merges and was regenerated. It's safe to drop: `git stash drop`.
+- `main` is green and clean; no open PRs. One live run this session ($0.0049).
+- The installed tool is at `main` (`458a2f6`), and it's run as the full path to `auditor.exe` until PATH is fixed.
 
 ## Next step
-1. **Ian merges #26.**
-2. **Record 022's decisions on `main`** (`reports/022-html-report-report.md`; append to its decisions and the spec's status line, as 020 and 021 did):
-   - deviations 1–4 (recommend yes);
-   - Q4, the live hand demo: one Haiku scan of loans, about $0.005 estimated, then Ian clicks a link through to VS Code, the first real click (recommend yes; ask first, with the cost);
-   - whether the terminal's `report:` line should name `report.html` (recommend yes, in the next spec).
-3. **Install it for real:** `uv tool install git+https://github.com/bobdigi80/auditor` on Ian's machine (his call), then `auditor --version`. **Check `uv tool upgrade auditor`** after the next merge. It's unproven: it said "Nothing to upgrade" today, correctly, because `main` hadn't moved. The fallback, in the README, is `uv tool install --reinstall git+...`.
-4. **Then spec 023.** Candidates, all in PLAN's backlog with their sources:
-   - the terminal `report:` line pointing at the HTML;
-   - `report.html` in the Action's artefact;
-   - `--no-links`;
-   - SARIF output;
-   - OWASP/CWE tags (schema change, re-record);
-   - a per-repo config file;
-   - `auditor runs` / `show`;
-   - escaping model text in `report.md`;
-   - rebuilding `report.html` for old runs;
+1. **Ask Ian about the VS Code click** (022's demo), and record it in `reports/022-html-report-report.md` ("The first real VS Code click"). If it's never confirmed, a fresh `auditor scan --open` (about $0.005, ask first) gives him another page to click.
+2. **PATH:** suggest `! uv tool update-shell`, then a new terminal, so `auditor` works by name.
+3. **Choose spec 024.** Candidates, all in PLAN's backlog with their sources:
+   - SARIF output (VS Code's Problems panel, GitHub code scanning; the natural home for OWASP/CWE tags);
+   - `auditor runs` / `show`, maybe with rebuilding `report.html` for old runs;
    - an HTML `eval.md`;
+   - a per-repo config file;
+   - OWASP/CWE tags (schema change, re-record);
+   - a friendlier API-key rule for other users;
    - the rooms capacity hole (a live run first);
    - the Sonnet effort sweep (live).
 
+   I recommended SARIF or `runs`/`show`. Ian hasn't chosen.
+
 ## Open questions / awaiting approval
-- 022: deviations 1–4, the Q4 demo, and the `report:` line (above).
+- The VS Code click (above). Nothing else is pending.
 
 ## Gotchas discovered
+- **A hostile test input can be thrown out before it reaches the code under test.** The findings schema refuses a title with a line break, so a hostile finding with `\n` in its title was dropped as *invalid*, and a "no control characters in report.md" test passed with no fix (023). Assert the hostile finding is kept (or dropped by the checker, not the schema) before asserting it's clean.
+- **The public-readiness test refuses a Linux home-folder path too** (a CI runner's, say), not only Windows user folders. Even a placeholder user name fails it. Describe such paths in words (023's spec).
+- **`git add` early can put files in the wrong commit.** 023's report and screenshot were staged before the docs commit and went in with it. Run `git diff --cached --stat` before each commit.
+- **A Bash heredoc appended to a CRLF file leaves LF lines in it.** Normalise afterwards (read bytes, `\r\n`→`\n`→`\r\n`) or edit with the replace script.
+- **`grep -P '[\x{...}]'` matched every file here.** To find invisible or control characters, use a Python script that checks `unicodedata.category` for `Cf` and `Cc` (`find_cf.py` in the session scratchpad; re-create it if needed).
+- **The auto-mode classifier can give "no verdict" for a PowerShell call sent in parallel with another call.** Send it again on its own; it went through both times.
+- **`uv tool install` puts `auditor.exe` in the user's `.local\bin`, which may not be on PATH.** Run it by full path (`"$env:USERPROFILE\.local\bin\auditor.exe"`) until `uv tool update-shell` is run. `uv tool upgrade auditor` rebuilds from the latest `main`.
+- **Deliberate breaks as a script:** `breaks.py` in the session scratchpad applied `(file, old, new, tests)` breaks one at a time, ran the tests and wrote the original bytes back in a `finally`. It's safer than editing by hand, and it reports how many tests each break fails.
 - **Ian may merge while the handoff is being written.** Tonight #23, #24 and #25 were all merged during the handoff, so the first draft described open PRs, and the push was rejected. Before committing a handoff, run `git fetch` and `gh pr list --state all --limit 5`.
 - **`pytest ... | tail` in an `&&` chain never fails the chain, again.** The handoff commit went in with a failing public-readiness test (caught before the push, which was rejected anyway). Run the tests as their own step, read the result, then commit.
 - **The public-readiness test also scans specs and the handoff.** An example home-folder path (a Windows user folder with any name) fails it. Describe such paths in words (022, deviation 2, and this handoff's first draft).
