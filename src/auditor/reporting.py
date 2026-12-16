@@ -76,13 +76,10 @@ def ensure_output_folder(repo: Path) -> Path:
     A scanned repo may not be trusted, and could commit a link at any of these names to send
     our writes somewhere else. So `.auditor` and `.auditor/runs` must be real folders (or
     absent), and `.auditor/.gitignore` a real file (or absent); anything else is refused."""
+    runs = check_output_folder(repo)
     folder = repo / OUTPUT_DIR
-    runs = folder / "runs"
     ignore = folder / ".gitignore"
-    for path in (folder, runs):  # The folder first: checking runs through a link would follow it.
-        if _is_link(path) or (path.exists() and not path.is_dir()):
-            raise OSError(f"{path.as_posix()} isn't a folder Auditor can write to; use --out.")
-    if _is_link(ignore) or (ignore.exists() and not ignore.is_file()):
+    if is_link(ignore) or (ignore.exists() and not ignore.is_file()):
         raise OSError(f"{ignore.as_posix()} isn't a file Auditor can trust; use --out.")
     folder.mkdir(exist_ok=True)
     if not ignore.exists():
@@ -92,7 +89,20 @@ def ensure_output_folder(repo: Path) -> Path:
     return runs
 
 
-def _is_link(path: Path) -> bool:
+def check_output_folder(repo: Path) -> Path:
+    """`<repo>/.auditor/runs`, after checking that `.auditor` and `.auditor/runs` are real
+    folders or absent, never links (spec 021, ADR-023; reused for reading by spec 025).
+    Creates nothing; raises OSError otherwise."""
+    folder = repo / OUTPUT_DIR
+    runs = folder / "runs"
+    for path in (folder, runs):  # The folder first: checking runs through a link would follow it.
+        if is_link(path) or (path.exists() and not path.is_dir()):
+            raise OSError(f"{path.as_posix()} isn't a folder Auditor can use; use --out.")
+    return runs
+
+
+def is_link(path: Path) -> bool:
+    """A symlink, or a Windows junction (which `is_symlink` doesn't report)."""
     return path.is_symlink() or os.path.isjunction(path)
 
 
@@ -171,7 +181,9 @@ def summary_lines(result: ScanResult, report: Path | None = None) -> list[str]:
         )
     else:
         lines.append("checker feedback: off")
-    return lines
+    # The model name, effort and status detail come from result.json, which `auditor show` may
+    # read from a repo that planted it (spec 025), and the status detail can quote an SDK error.
+    return [safe_text(line) for line in lines]
 
 
 def render_report(result: ScanResult) -> str:
