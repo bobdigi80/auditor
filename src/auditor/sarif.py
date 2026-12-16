@@ -93,8 +93,9 @@ def _driver() -> dict[str, Any]:
         "informationUri": INFORMATION_URI,
         "rules": [
             {
+                # No `name`: SARIF1001 says it must differ from the id, and "Bug" matches "bug".
+                # The readable name is the short description.
                 "id": category.value,
-                "name": "".join(word.capitalize() for word in name.split()),  # SecurityWeakness
                 "shortDescription": {"text": name},
                 "fullDescription": {"text": description},
             }

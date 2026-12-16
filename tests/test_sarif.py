@@ -58,14 +58,15 @@ def test_the_driver_names_auditor_and_has_one_rule_per_category() -> None:
     assert driver["version"] == __version__
     assert driver["informationUri"] == "https://github.com/bobdigi80/auditor"
     assert [rule["id"] for rule in driver["rules"]] == [c.value for c in Category]
-    assert [rule["name"] for rule in driver["rules"]] == [
+    assert [rule["shortDescription"]["text"] for rule in driver["rules"]] == [
         "Bug",
-        "SecurityWeakness",
-        "ErrorHandling",
-        "ResourceLeak",
-        "DeadCode",
-        "TestGap",
+        "Security weakness",
+        "Error handling",
+        "Resource leak",
+        "Dead code",
+        "Test gap",
     ]
+    assert not any("name" in rule for rule in driver["rules"])  # SARIF1001: name == id
     for rule in driver["rules"]:
         assert rule["shortDescription"]["text"]
         assert rule["fullDescription"]["text"]

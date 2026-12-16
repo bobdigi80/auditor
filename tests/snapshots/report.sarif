@@ -11,7 +11,6 @@
           "rules": [
             {
               "id": "bug",
-              "name": "Bug",
               "shortDescription": {
                 "text": "Bug"
               },
@@ -21,7 +20,6 @@
             },
             {
               "id": "security",
-              "name": "SecurityWeakness",
               "shortDescription": {
                 "text": "Security weakness"
               },
@@ -31,7 +29,6 @@
             },
             {
               "id": "error_handling",
-              "name": "ErrorHandling",
               "shortDescription": {
                 "text": "Error handling"
               },
@@ -41,7 +38,6 @@
             },
             {
               "id": "resource_leak",
-              "name": "ResourceLeak",
               "shortDescription": {
                 "text": "Resource leak"
               },
@@ -51,7 +47,6 @@
             },
             {
               "id": "dead_code",
-              "name": "DeadCode",
               "shortDescription": {
                 "text": "Dead code"
               },
@@ -61,7 +56,6 @@
             },
             {
               "id": "test_gap",
-              "name": "TestGap",
               "shortDescription": {
                 "text": "Test gap"
               },
