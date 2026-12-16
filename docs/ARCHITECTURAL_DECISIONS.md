@@ -314,3 +314,15 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - The script never uses `innerHTML`, and there are no event-handler attributes. The only links are `#` anchors and `vscode://file/` links built from the root and the checker's verified path.
   - Tests parse the page with `html.parser`, using a hostile finding and a hostile file, and check its structure (one script, no event handlers, no `src`, only allowed `href`s) rather than searching the text.
 - Consequences: Any change to the style or script changes its hash, and the policy follows automatically, because it's computed from the constants (a test checks the hashes match). The page can be opened from disk or emailed. It holds the scanned folder's absolute path in its links. Pages from older runs aren't rebuilt.
+
+## ADR-025: Findings are also written as SARIF 2.1.0: kept findings only, repo-relative paths, our own rule texts
+- Date: 2026-12-16
+- Status: Accepted
+- Context: Spec 024 adds `report.sarif` to every run, so standard tools (VS Code's SARIF Viewer now, GitHub code scanning later) can read Auditor's findings. A SARIF file is made to be shared and uploaded, so what it holds matters more than for a page on my own disk.
+- Options considered: for paths, an `originalUriBaseIds` entry with the absolute root (viewers find files without the repo open) or none; for dropped findings, results with `suppressions`, notifications, or only a count; for rules, one per category or none; for checking, structural tests only, `jsonschema` plus a vendored schema, or structural tests plus Microsoft's Sarif.Multitool by hand.
+- Decision:
+  - Only findings the checker kept become results (ADR-005). The dropped count goes in the invocation's properties.
+  - Paths are repo-relative with `uriBaseId: "SRCROOT"`, and `SRCROOT` is never given a value: the file holds no absolute path.
+  - One rule per category, with descriptions we wrote. Model text and evidence go through `clean_text` (no control or format characters).
+  - The file is built from plain dicts in `sarif.py`, pinned by a snapshot, and was checked once by hand with Sarif.Multitool (MIT), which isn't a project dependency and isn't in CI.
+- Consequences: A viewer needs the repo open as the workspace to jump to files. Uploading to GitHub code scanning, the Action's artefact, `contextRegion` and rule help links are later steps. A change to the format is caught by the snapshot, not by a schema check in CI.
