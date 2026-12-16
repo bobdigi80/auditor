@@ -15,6 +15,8 @@ auditor scan                  # audit the current folder
 auditor scan PATH --open      # audit PATH, then open report.html in your browser
 auditor scan --no-links       # a report.html to share: no links, so no full path
 auditor scan --model sonnet   # see "Which model?" below
+auditor runs                  # list this folder's past scans, newest first
+auditor show                  # print the latest scan's findings again (--open for the page)
 ```
 Before it starts, it prints the model and the caps on turns and estimated cost. When it finishes, it lists each verified finding, highest severity first, then the path of `report.html`, a page with the findings as cards you can filter by severity and category, each with the code around it and a link that opens the file at that line in VS Code, and the findings the checker dropped, with the reason. The links hold the scanned folder's full path, so scan with `--no-links` for a page you'll share: it keeps the code but shows each `file:line` as plain text. Each run also writes `report.sarif`, the same findings in SARIF 2.1.0, the standard format for static-analysis results (see [Findings in VS Code](#findings-in-vs-code)). Everything goes into `.auditor/runs/` in the scanned folder:
 - that folder carries its own `.gitignore`, so git ignores it without any change to your repo;
@@ -241,6 +243,24 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 - `PATH`: the repository to audit. Default: the current folder.
 - `--open`: open `report.html` when the run finishes.
 - `--no-links`: leave the VS Code links, which hold the folder's full path, out of `report.html`.
+
+### `auditor runs`
+`auditor runs [PATH]`
+- `PATH`: the repository whose runs to list. Default: the current folder.
+- `--out`: where the run folders are, if not `.auditor/runs` in the repository (e.g. `--out runs` in a clone).
+- `--json`: print the runs as JSON.
+
+It lists each run with a valid `result.json`, newest first: its id, start time (UTC), status, model, kept and dropped counts, and estimated cost. Folders without a valid `result.json` (eval folders, for example) are counted as skipped. It reads only, and changes nothing.
+
+### `auditor show`
+`auditor show [RUN]`
+- `RUN`: a run id from `auditor runs`, `latest` (the default), or the path to a run folder.
+- `--path`: the repository whose runs to look in. Default: the current folder.
+- `--out`: as for `runs`.
+- `--open`: open the run's `report.html` (or `report.md` for a run from before the page existed).
+- `--json`: print the run's result as JSON.
+
+It prints what `scan` printed when the run finished. A `result.json` inside a repo could have been planted, so both commands validate it, cap its size at 10 MB, refuse linked folders and make everything they print safe for the terminal.
 
 ### `auditor verify`
 `auditor verify REPO FINDINGS`

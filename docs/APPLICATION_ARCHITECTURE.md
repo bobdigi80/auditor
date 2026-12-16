@@ -24,6 +24,7 @@ auditor/                 (Python package, src layout: src/auditor/)
   comment.py             render_comment, escape_text, scanned_paths: the PR comment (010); folder_key, marker_for, find_own_comment (019, 020)
   markdown.py            code_block, code_span: fences and code spans text can't close early (moved out of comment.py in 023); clean_text: model text without control or format characters, for report.md and report.sarif (024)
   sarif.py               render_sarif, sarif_json: report.sarif, the kept findings in SARIF 2.1.0 (024, ADR-025)
+  runs.py                runs_folder, list_runs, find_run, run_lines, run_records, result_json: auditor runs / show (025)
   evals/                 evaluation harness                                          004, 006 (built)
     answer_key.py        AnswerKey, PlantedBug and Extra (with `also`), Decoy, Location, Place (018); load_answer_key
     score.py             score_run (ADR-011 matching) -> RunScore; summarise -> SampleSummary
@@ -40,6 +41,13 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 3. The SDK checks each tool call's input against its JSON schema; a `report_findings` call that fails is rejected whole and counted (`report_rejections`). An accepted call stores the raw list (the last call wins).
 4. From the final `ResultMessage`: status, turns, token usage and the estimated cost. `checker.check` then validates each raw finding against `Finding` (invalid ones dropped, never repaired) and verifies its quote, even when a cap ended the run.
 5. The CLI writes `result.json`, `report.md`, `report.html` (022), `report.sarif` (024) and `messages.jsonl` to `<out>/<UTC yyyymmdd-HHMM>-<folder>/` and prints the summary. `<out>` is `--out`, or by default `<root>/.auditor/runs` (021, ADR-023): `reporting.ensure_output_folder` creates `.auditor/` with a `.gitignore` of `*` (exclusive create), before the run starts. It refuses a link (symlink or junction) at `.auditor`, `.auditor/runs` or `.auditor/.gitignore`, a non-folder at either folder name, and a non-file at the `.gitignore`, since a scanned repo could commit any of them to redirect the writes. The terminal gets the summary lines, one line per kept finding (`reporting.finding_lines`: severity, then file, then line, cut to the terminal's width, or not at all when stdout isn't a terminal), the dropped count and the path of `report.html` (023); `--open` then launches it, and `--no-links` passes `links=False` to `write_run`. Every piece of model text printed goes through `reporting.safe_text` (control characters, DEL and bidi overrides become `?`, line breaks a space), and the CLI's callback sets stdout and stderr to write `?` for characters their encoding lacks (`tolerate_unencodable`). It exits 0 (completed), 2 (cap, refusal or no report) or 1 (error). `eval` still defaults to `runs/`.
+
+### Data flow: `auditor runs` and `auditor show` (built, 025)
+1. `runs.runs_folder` gives `--out` as it is, or `<repo>/.auditor/runs` after `reporting.check_output_folder` (the same link checks as `ensure_output_folder`, ADR-023, creating nothing).
+2. `runs.list_runs` reads each folder's `result.json` through `load_result`: the folder and file must be real (not links), the file at most `MAX_RESULT_BYTES` (10 MB), and it must validate as a `ScanResult`. Anything else is skipped and counted. Runs sort newest first by `started_at`, then id.
+3. `runs.find_run` takes `latest`, an id (no `/`, `\` or `..`, so it can't climb out of the runs folder), or a path to a run folder (anything with a separator or `..`).
+4. `runs` prints `run_lines` (a table, every cell through `safe_text`) or `run_records` (ASCII-only JSON). `show` prints through `cli.print_result`, the same function `scan` ends with, so the two print the same lines, or `result_json` (ASCII-only). `--open` launches `cli.report_file`: `report.html`, or `report.md` for a run from before 022. Neither command writes anything.
+5. Since 025 `reporting.summary_lines` passes every line through `safe_text`. The model, effort and status detail come from `result.json`, which `show` may read from a repo that planted it.
 
 ### Data flow: `auditor eval` (built, 006)
 1. Each named sample (default: every `samples/<name>/` with an `answer_key.toml`) is checked and its key loaded before anything runs.

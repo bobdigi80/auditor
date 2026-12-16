@@ -514,3 +514,17 @@ I asked for the file to be checked by Microsoft's own validator, Sarif.Multitool
 821 tests, no new project dependency, nothing stale, nothing live.
 
 **Blog angle:** "test against the reference, not just your reading of the spec": twenty structural tests agreed with my reading of SARIF, and the reference validator disagreed on a rule I hadn't read. When a standard has a reference checker, run it.
+
+## 2026-12-16: Looking back at a scan (spec 025)
+
+The last daily-use gap: once a scan's output scrolled away, the only way back to it was digging through `.auditor/runs/`. Now `auditor runs` lists a repo's scans, newest first, and `auditor show` prints one again exactly as the scan did, sharing the very function `scan` ends with. On this morning's demo run it reprinted the original eight findings line for line.
+
+The design question was trust. A run's `result.json` lives inside the repo being scanned, so a hostile repo can commit a fake one. Both commands treat it like any other untrusted input: size-capped, validated, links refused, every printed string made safe for the terminal.
+
+And the hostile test earned its keep again. I planted a `result.json` whose model name carried a terminal escape code and a right-to-left override, and `show` printed both straight to the terminal. The summary line, written back in spec 005, never cleaned the model name, because back then the name always came from our own settings. Nothing had changed in that code; what changed was where its input could come from. The fix went in at the source, so the scan output, the Markdown report and the page all got it at once.
+
+A second, smaller lesson: my first tests of "a run id can't climb out of the runs folder" passed even with the check deleted, because the folder they tried to climb to didn't exist. The new test puts a real run where `../` would find it.
+
+858 tests, no new dependencies, nothing stale, nothing live.
+
+**Blog angle:** "code doesn't change, its callers do": a line that was safe for three months became a hole the day a new command fed it a file from somewhere else. Re-ask "where can this input come from?" whenever you add a caller.
