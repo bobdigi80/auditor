@@ -19,8 +19,6 @@ from auditor.comment import (
     MARKER,
     MAX_COMMENT_CHARS,
     WORD_JOINER,
-    code_block,
-    code_span,
     escape_text,
     find_own_comment,
     folder_key,
@@ -38,6 +36,7 @@ from auditor.findings import (
     TokenUsage,
     VerifiedFinding,
 )
+from auditor.markdown import code_span
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "comment.md"
 runner = CliRunner()
@@ -167,22 +166,6 @@ def test_paragraphs_survive() -> None:
     assert escape_text("First line\nsame paragraph\n\nSecond") == (
         "First line same paragraph\n\nSecond"
     )
-
-
-def test_code_block_fence_is_longer_than_any_backtick_run() -> None:
-    block = code_block("a ``` b\n````\nc", "python")
-    fence = block.split("\n")[0].removesuffix("python")
-    assert fence == "`" * 5
-    assert block.endswith("\n" + fence)
-
-
-def test_code_block_uses_at_least_three_backticks() -> None:
-    assert code_block("x = 1").startswith("```\n")
-
-
-def test_code_span_survives_backticks_in_a_file_name() -> None:
-    assert code_span("we`ird.py:3") == "`` we`ird.py:3 ``"
-    assert code_span("app.py:3") == "`app.py:3`"
 
 
 # The comment -----------------------------------------------------------------------------------
