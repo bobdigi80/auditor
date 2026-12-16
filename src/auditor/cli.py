@@ -47,6 +47,16 @@ from auditor.reporting import (
     write_eval,
     write_run,
 )
+from auditor.runs import (
+    LATEST,
+    RunError,
+    find_run,
+    list_runs,
+    result_json,
+    run_lines,
+    run_records,
+    runs_folder,
+)
 from auditor.tools import RepoRoot, ToolError
 
 scan_query: QueryFn = sdk_query_fn
@@ -79,6 +89,14 @@ NoLinksOption = Annotated[
     ),
 ]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+RunsOutOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--out",
+        help="Where the run folders are. Default: .auditor/runs in the repo.",
+        show_default=False,
+    ),
+]
 FeedbackOption = Annotated[
     bool,
     typer.Option(
@@ -203,28 +221,100 @@ def scan(
     write_run(folder, run.result, run.messages, root, links=not no_links)
 
     result = run.result
-    report = folder / "report.html"
     if as_json:
         typer.echo(result.model_dump_json(indent=2))
     else:
-        for line in summary_lines(result):
-            typer.echo(line)
-        listed = finding_lines(result, terminal_width())
-        if listed:
-            typer.echo("")
-            for line in listed:
-                typer.echo(line)
-        if result.check.dropped:
-            typer.echo(f"{len(result.check.dropped)} dropped by the checker (see the report)")
-        typer.echo(f"report: {report.as_posix()}")
+        print_result(result, folder)
     if open_report:
-        typer.launch(str(report))
+        typer.launch(str(report_file(folder)))
     if result.status is ScanStatus.ERROR:
         if "model" in result.status_detail.lower():
             typer.echo("If your plan can't use that model, try --model haiku or sonnet.", err=True)
         raise typer.Exit(1)
     if result.status is not ScanStatus.COMPLETED:
         raise typer.Exit(2)
+
+
+def print_result(result: ScanResult, folder: Path) -> None:
+    """The end of a scan's output, shared by `scan` and `show` (spec 025) so they can't drift:
+    the summary, one line per kept finding, the dropped count and the report's path."""
+    for line in summary_lines(result):
+        typer.echo(line)
+    listed = finding_lines(result, terminal_width())
+    if listed:
+        typer.echo("")
+        for line in listed:
+            typer.echo(line)
+    if result.check.dropped:
+        typer.echo(f"{len(result.check.dropped)} dropped by the checker (see the report)")
+    typer.echo(f"report: {report_file(folder).as_posix()}")
+
+
+def report_file(folder: Path) -> Path:
+    """`report.html`, or `report.md` for a run from before spec 022."""
+    page = folder / "report.html"
+    return page if page.is_file() or not (folder / "report.md").is_file() else folder / "report.md"
+
+
+@app.command()
+def runs(
+    path: Annotated[
+        Path, typer.Argument(help="The repository whose runs to list. Default: the current folder.")
+    ] = Path("."),
+    out: RunsOutOption = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the runs as JSON.")] = False,
+) -> None:
+    """List a repository's past scans, newest first (spec 025)."""
+    try:
+        folder = runs_folder(path, out)
+    except OSError as err:
+        _fail(str(err))
+    found, skipped = list_runs(folder)
+    if as_json:
+        typer.echo(run_records(found))
+        return
+    if not found and not skipped:
+        typer.echo(f"No runs in {folder.as_posix()}.")
+        return
+    if found:
+        for line in run_lines(found):
+            typer.echo(line)
+        typer.echo("")
+    count = f"{len(found)} run{'' if len(found) == 1 else 's'}"
+    if skipped:
+        folders = "folder" if skipped == 1 else "folders"
+        count += f" ({skipped} {folders} skipped: no valid result.json)"
+    typer.echo(count)
+
+
+@app.command()
+def show(
+    run: Annotated[
+        str,
+        typer.Argument(help="A run id from `auditor runs`, `latest`, or a run folder's path."),
+    ] = LATEST,
+    path: Annotated[
+        Path,
+        typer.Option("--path", help="The repository whose runs to look in.", show_default=False),
+    ] = Path("."),
+    out: RunsOutOption = None,
+    open_report: Annotated[
+        bool, typer.Option("--open", help="Open report.html (or report.md).")
+    ] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
+) -> None:
+    """Print a past scan's summary and findings again; the latest by default (spec 025)."""
+    try:
+        folder = runs_folder(path, out)
+        found = find_run(folder, run)
+    except (OSError, RunError) as err:
+        _fail(str(err))
+    if as_json:
+        typer.echo(result_json(found.result))
+    else:
+        print_result(found.result, found.folder)
+    if open_report:
+        typer.launch(str(report_file(found.folder)))
 
 
 @app.command("eval")

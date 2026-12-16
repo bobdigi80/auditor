@@ -64,6 +64,7 @@ Every package beyond these is approved per spec, with its licence.
 | 022 | An HTML report for each scan | `report.html` beside `report.md`: cards by severity with filters, the code around each finding, VS Code links, the dropped findings; self-contained, escaped, and locked down by a hashed CSP; `--open` opens it (backlog, from 021) **Built 2026-12-15.** |
 | 023 | Report polish | the terminal's `report:` line names `report.html`; `scan --no-links`; the Action uploads `report.html` and passes `--no-links`; `report.md` loses control, bidi and format characters, and its fences can't be broken (from the 021 build and the 022 report) **Built 2026-12-16.** |
 | 024 | SARIF output | `report.sarif` for every scan: SARIF 2.1.0, one rule per category, kept findings only, repo-relative paths, the run's facts in the invocation; checked once by hand with Sarif.Multitool (backlog, from 2026-12-15) **Built 2026-12-16.** |
+| 025 | `auditor runs` and `auditor show` | list a repo's past scans newest first, and print one again exactly as `scan` did (latest by default, `--open`, `--json`); read-only, with every planted `result.json` validated, size-capped and printed safely (backlog, from 021) **Built 2026-12-16.** |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
@@ -101,7 +102,7 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - **Richer SARIF:** a `contextRegion` per result (the code around the quote, as `report.html` shows) and a `helpUri` per rule (a README section per category). Both were advisory notes from Sarif.Multitool (SARIF2011, SARIF2012). (From the spec 024 build.)
 - **OWASP Top 10 and CWE tags on security findings.** It changes the findings schema and makes every recording stale. Only worth it if security auditing becomes the focus. (From my question about OWASP, 2026-12-15.)
 - **A per-repo config file** for scan defaults (model, caps), if I find myself typing the same options. (Out of scope in spec 021.)
-- **`auditor runs` / `auditor show`** to list past runs of a repo and re-print one's findings. (Out of scope in spec 021.)
+- **`auditor runs` / `auditor show`** to list past runs of a repo and re-print one's findings. (Out of scope in spec 021.) **Done in 025.** Rebuilding reports for older runs stays below (025, Q1: both commands are read-only).
 - **A friendlier API-key rule for other users.** `scan` refuses to run with `ANTHROPIC_API_KEY` set unless given `--allow-api-key`, which protects me but trips up anyone using a key, as the README tells them to. (Spec 021, Q3: kept as it is while I'm the audience.)
 - **`report.md` holds model text unescaped.** The terminal output is made safe (021), but the Markdown file isn't, so printing it with `cat` in a terminal could pass control codes through. (From the spec 021 build.) **Done in 023:** control, bidi and format characters removed, fences and code spans unbreakable; Markdown itself isn't escaped (Q1).
 - **Add `report.html` to the Action's artefact.** One line in `action.yml`'s upload list. (Out of scope in spec 022.) **Done in 023,** with `--no-links` in the Action.
