@@ -502,3 +502,15 @@ One live run all session ($0.0049). One thing is still open: I haven't yet click
 **Blog angle:** "close the loop on your own machine": installing the tool the way a user would, and upgrading it after a merge, is a cheap test that no amount of `uv run` from the clone gives you.
 
 **Later the same evening:** the first VS Code click. My first try said "Path does not exist", because I'd opened the test snapshot, whose links hold a `<root>` placeholder, not the page from the live scan. Even that showed the link handler worked. On the real page, `loans/catalogue.py:27` opened the file in VS Code at the line. That's the reason the HTML page exists, and it now works end to end. A banner on the snapshot is in the backlog, so nobody makes my mistake again.
+
+## 2026-12-16: Findings in the standard format (spec 024)
+
+Auditor now writes a third report beside the Markdown and the page: `report.sarif`, in SARIF 2.1.0, the format every static-analysis tool speaks. The point is to put Auditor's findings where other tools' findings already go: VS Code's SARIF Viewer now, and GitHub's code scanning one day.
+
+The decisions were mostly about what the file must *not* hold. Only findings the checker kept become results, since a SARIF file goes to other tools and other people, and nothing the dumb check rejected should reach them as a finding. Paths are relative to the repo, with no absolute root anywhere, so the file can be shared as it is. Yesterday's HTML page needed a `--no-links` option for that; this one never needs it.
+
+I asked for the file to be checked by Microsoft's own validator, Sarif.Multitool, rather than just by our tests. It found the one thing the tests couldn't: I'd given each rule a readable name ("Bug") that matched its id ("bug") once case is ignored, which SARIF says you mustn't do. One small commit later, every file passed with no errors and no warnings: the pinned snapshot, a hostile sample, a capped run, an empty one, and a file rebuilt from this morning's live scan. The validator is a .NET tool, so my old toolbox checked my new one.
+
+821 tests, no new project dependency, nothing stale, nothing live.
+
+**Blog angle:** "test against the reference, not just your reading of the spec": twenty structural tests agreed with my reading of SARIF, and the reference validator disagreed on a rule I hadn't read. When a standard has a reference checker, run it.

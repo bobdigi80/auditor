@@ -53,6 +53,7 @@ def test_a_completed_scan_writes_the_run_and_exits_0(
         "messages.jsonl",
         "report.html",
         "report.md",
+        "report.sarif",
         "result.json",
     ]
 

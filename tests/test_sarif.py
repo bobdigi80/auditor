@@ -1,0 +1,233 @@
+"""report.sarif: the kept findings in SARIF 2.1.0 (spec 024).
+
+Each test reads the log back as JSON, as a SARIF consumer would. Control characters are built
+with chr() so this file holds none itself."""
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from auditor import __version__
+from auditor.findings import Category, ScanResult, ScanStatus, quote_lines
+from auditor.sarif import sarif_json
+from auditor.tools import RepoRoot
+
+from .agent.fakes import loans_finding
+from .test_html_report import DROPPED, FINDINGS, LOANS_ROOT, scan_result
+
+SNAPSHOT = Path(__file__).parent / "snapshots" / "report.sarif"
+
+ESC, BEL, CSI, RLO, WJ = chr(0x1B), chr(0x07), chr(0x9B), chr(0x202E), chr(0x2060)
+HOSTILE = [ESC, BEL, CSI, RLO, WJ]
+
+
+def log_of(result: ScanResult) -> Any:
+    return json.loads(sarif_json(result))
+
+
+def sarif(findings: list[dict[str, object]], root: RepoRoot = LOANS_ROOT) -> Any:
+    return log_of(scan_result(root, findings))
+
+
+def results(log: Any) -> list[Any]:
+    [run] = log["runs"]
+    return run["results"]
+
+
+def physical(result: Any) -> Any:
+    [location] = result["locations"]
+    return location["physicalLocation"]
+
+
+# The log and the tool ---------------------------------------------------------------------------
+
+
+def test_the_log_is_sarif_2_1_0_with_one_run() -> None:
+    log = sarif(FINDINGS)
+    assert log["version"] == "2.1.0"
+    assert log["$schema"].endswith("sarif-schema-2.1.0.json")
+    assert len(log["runs"]) == 1
+
+
+def test_the_driver_names_auditor_and_has_one_rule_per_category() -> None:
+    driver = sarif(FINDINGS)["runs"][0]["tool"]["driver"]
+    assert driver["name"] == "Auditor"
+    assert driver["version"] == __version__
+    assert driver["informationUri"] == "https://github.com/bobdigi80/auditor"
+    assert [rule["id"] for rule in driver["rules"]] == [c.value for c in Category]
+    assert [rule["shortDescription"]["text"] for rule in driver["rules"]] == [
+        "Bug",
+        "Security weakness",
+        "Error handling",
+        "Resource leak",
+        "Dead code",
+        "Test gap",
+    ]
+    assert not any("name" in rule for rule in driver["rules"])  # SARIF1001: name == id
+    for rule in driver["rules"]:
+        assert rule["shortDescription"]["text"]
+        assert rule["fullDescription"]["text"]
+
+
+# Results ----------------------------------------------------------------------------------------
+
+
+def test_one_result_per_kept_finding_in_severity_file_line_order() -> None:
+    log = sarif([*FINDINGS, *DROPPED])
+    places = [
+        (physical(r)["artifactLocation"]["uri"], physical(r)["region"]["startLine"])
+        for r in results(log)
+    ]
+    # B03 catalogue.py:27 high, B04 members.py:41 high, B01 lending.py:81 medium; none dropped.
+    assert places == [
+        ("loans/catalogue.py", 27),
+        ("loans/members.py", 41),
+        ("loans/lending.py", 81),
+    ]
+
+
+def test_each_result_carries_its_rule_level_and_message() -> None:
+    finding = loans_finding(
+        3, title="Unsalted MD5", explanation="Fast to crack.", suggested_fix="Use scrypt."
+    )
+    log = sarif([finding])
+    [result] = results(log)
+    rules = log["runs"][0]["tool"]["driver"]["rules"]
+
+    assert result["ruleId"] == "security"
+    assert rules[result["ruleIndex"]]["id"] == "security"
+    assert result["level"] == "error"
+    assert result["message"] == {"text": "Unsalted MD5\n\nFast to crack.\n\nFix: Use scrypt."}
+    assert result["properties"] == {"severity": "high", "category": "security"}
+
+
+@pytest.mark.parametrize(
+    ("severity", "level"), [("high", "error"), ("medium", "warning"), ("low", "note")]
+)
+def test_severity_maps_to_a_sarif_level(severity: str, level: str) -> None:
+    [result] = results(sarif([loans_finding(0, severity=severity)]))
+    assert result["level"] == level
+
+
+def test_the_region_spans_the_quote_with_the_snippet() -> None:
+    lines = (LOANS_ROOT.path / "loans" / "catalogue.py").read_text(encoding="utf-8").splitlines()
+    two_lines = "\n".join(lines[26:28])
+    [result] = results(sarif([loans_finding(2, line=27, evidence=two_lines)]))
+
+    assert physical(result)["artifactLocation"] == {
+        "uri": "loans/catalogue.py",
+        "uriBaseId": "SRCROOT",
+    }
+    assert physical(result)["region"] == {
+        "startLine": 27,
+        "endLine": 28,
+        "snippet": {"text": two_lines},
+    }
+
+
+def test_blank_lines_around_a_quote_are_not_counted() -> None:
+    assert quote_lines("\n\n  a\n  b\n\n") == ["  a", "  b"]
+    assert quote_lines("one") == ["one"]
+
+
+def test_a_path_with_a_space_and_non_ascii_is_percent_encoded(tmp_path: Path) -> None:
+    folder = tmp_path / "dir with space" / "naïve"
+    folder.mkdir(parents=True)
+    (folder / "app.py").write_text("password = 'hunter2' + suffix\n", encoding="utf-8")
+    root = RepoRoot(tmp_path)
+    finding = loans_finding(
+        0, file="dir with space/naïve/app.py", line=1, evidence="password = 'hunter2' + suffix"
+    )
+    [result] = results(sarif([finding], root))
+    assert physical(result)["artifactLocation"]["uri"] == "dir%20with%20space/na%C3%AFve/app.py"
+
+
+# What must never be in the file -----------------------------------------------------------------
+
+
+def test_no_absolute_path_and_no_original_uri_base_ids() -> None:
+    text = sarif_json(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]))
+    absolute = LOANS_ROOT.path
+    for spelling in {absolute.as_posix(), str(absolute), json.dumps(str(absolute))[1:-1]}:
+        assert spelling not in text
+    assert "originalUriBaseIds" not in text
+
+
+def test_hostile_text_is_gone_raw_and_escaped(tmp_path: Path) -> None:
+    code = f"x = 1  # {ESC}[31mred{BEL} {RLO}evil{CSI}0m"
+    (tmp_path / "app.py").write_text(code + "\n", encoding="utf-8")
+    root = RepoRoot(tmp_path)
+    finding = loans_finding(
+        0,
+        file="app.py",
+        line=1,
+        evidence=code,
+        title=f"Bad {ESC}]0;pwned{BEL} title {RLO}here{WJ}",
+        explanation=f"Line one {ESC}[2J\nLine two {CSI}31m",
+        suggested_fix=f"Do {ESC}[1mthis",
+    )
+    result = scan_result(root, [finding])
+    assert len(result.check.kept) == 1  # kept, so its text really reaches the file
+    text = sarif_json(result)
+
+    for char in HOSTILE:
+        assert char not in text
+        assert json.dumps(char)[1:-1] not in text  # the escaped form, e.g. backslash-u001b
+    [found] = results(json.loads(text))
+    assert found["message"]["text"] == (
+        "Bad ]0;pwned title here\n\nLine one [2J\nLine two 31m\n\nFix: Do [1mthis"
+    )
+    assert physical(found)["region"]["snippet"]["text"] == "x = 1  # [31mred evil0m"
+
+
+# The invocation ---------------------------------------------------------------------------------
+
+
+def test_the_invocation_carries_the_runs_facts() -> None:
+    log = log_of(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]))
+    [invocation] = log["runs"][0]["invocations"]
+
+    assert invocation["executionSuccessful"] is True
+    assert invocation["properties"] == {
+        "status": "completed",
+        "model": "claude-haiku-5-5",
+        "effort": "medium",
+        "turns": 10,
+        "durationSeconds": 18.0,
+        "inputTokens": 1_000,
+        "outputTokens": 3_897,
+        "cacheReadTokens": 27_609,
+        "cacheWriteTokens": 0,
+        "estimatedCostUsd": 0.005,
+        "checkerFeedback": True,
+        "kept": 3,
+        "dropped": 2,
+    }
+
+
+@pytest.mark.parametrize("status", [s for s in ScanStatus if s is not ScanStatus.COMPLETED])
+def test_an_unfinished_scan_is_not_successful(status: ScanStatus) -> None:
+    result = scan_result(LOANS_ROOT, FINDINGS).model_copy(update={"status": status})
+    [invocation] = log_of(result)["runs"][0]["invocations"]
+    assert invocation["executionSuccessful"] is False
+    assert invocation["properties"]["status"] == status.value
+
+
+# The file ---------------------------------------------------------------------------------------
+
+
+def test_the_file_is_json_ending_in_one_newline() -> None:
+    text = sarif_json(scan_result(LOANS_ROOT, FINDINGS))
+    assert text.endswith("}\n")
+    assert not text.endswith("\n\n")
+
+
+def test_matches_the_snapshot() -> None:
+    text = sarif_json(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]))
+    if os.environ.get("UPDATE_SNAPSHOTS"):
+        SNAPSHOT.write_text(text, encoding="utf-8", newline="\n")
+        pytest.skip("snapshot updated")
+    assert text == SNAPSHOT.read_text(encoding="utf-8")

@@ -14,9 +14,15 @@ from collections import Counter
 from collections.abc import Sequence
 from urllib.parse import quote
 
-from auditor.findings import DroppedFinding, ScanResult, VerifiedFinding, by_severity
+from auditor.findings import (
+    DroppedFinding,
+    ScanResult,
+    VerifiedFinding,
+    by_severity,
+    quote_lines,
+)
 from auditor.tools import RepoRoot, ToolError
-from auditor.tools.files import load_text_lines, split_lines
+from auditor.tools.files import load_text_lines
 
 CONTEXT_LINES = 3
 """Lines of code shown before the matched line and after the quote's last line."""
@@ -214,8 +220,8 @@ def _card(item: VerifiedFinding, root: RepoRoot | None, links: bool) -> str:
 def _code(item: VerifiedFinding, root: RepoRoot | None) -> list[str]:
     """The code around the quote, read through the same checked read as the checker, with the
     quoted lines marked. If the file can't be read now, the quote alone."""
-    quote_lines = _quote_lines(item.finding.evidence)
-    first, last = item.matched_line, item.matched_line + len(quote_lines) - 1
+    quoted = quote_lines(item.finding.evidence)
+    first, last = item.matched_line, item.matched_line + len(quoted) - 1
     note: list[str] = []
     try:
         if root is None:
@@ -225,7 +231,7 @@ def _code(item: VerifiedFinding, root: RepoRoot | None) -> list[str]:
         end = min(len(lines), last + CONTEXT_LINES)
         numbered = [(n, lines[n - 1]) for n in range(start, end + 1)]
     except (ToolError, OSError):
-        numbered = list(enumerate(quote_lines, first))
+        numbered = list(enumerate(quoted, first))
         note = [
             '<p class="note">The file couldn\'t be read when this page was made, so this is '
             "the quote as the model gave it.</p>"
@@ -236,15 +242,6 @@ def _code(item: VerifiedFinding, root: RepoRoot | None) -> list[str]:
         marked = first <= number <= last
         rows.append(f"<mark>{row}</mark>" if marked else f'<span class="row">{row}</span>')
     return [*note, f'<pre class="code"><code>{"".join(rows)}</code></pre>']
-
-
-def _quote_lines(evidence: str) -> list[str]:
-    lines = split_lines(evidence)
-    while lines and not lines[0].strip():
-        lines.pop(0)
-    while lines and not lines[-1].strip():
-        lines.pop()
-    return lines or [evidence]
 
 
 def vscode_link(root: RepoRoot, file: str, line: int) -> str:

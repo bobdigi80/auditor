@@ -5,7 +5,6 @@ import io
 import json
 import os
 import re
-import unicodedata
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
@@ -18,7 +17,8 @@ from auditor.evals.runner import EvalResult
 from auditor.evals.score import Outcome, Spread
 from auditor.findings import ScanResult, Severity, by_severity
 from auditor.html_report import render_html
-from auditor.markdown import code_block, code_span
+from auditor.markdown import clean_text, code_block, code_span
+from auditor.sarif import sarif_json
 from auditor.tools import RepoRoot
 
 ESTIMATE_NOTE = "estimate; no charge on a subscription"
@@ -130,7 +130,7 @@ def write_run(
 ) -> None:
     """The run folder: result.json, report.md, report.html (spec 022: the code around each
     finding is read from `root`; spec 023: `links=False` leaves out the VS Code links, which
-    hold the folder's absolute path) and messages.jsonl."""
+    hold the folder's absolute path), report.sarif (spec 024) and messages.jsonl."""
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     (folder / "report.md").write_text(render_report(result), encoding="utf-8")
@@ -139,6 +139,7 @@ def write_run(
         encoding="utf-8",
         newline="\n",
     )
+    (folder / "report.sarif").write_text(sarif_json(result), encoding="utf-8", newline="\n")
     with (folder / "messages.jsonl").open("w", encoding="utf-8") as out:
         for message in messages:
             record = {"type": type(message).__name__, **dataclasses.asdict(message)}
@@ -173,20 +174,6 @@ def summary_lines(result: ScanResult, report: Path | None = None) -> list[str]:
     return lines
 
 
-def _md_text(text: str, *, one_line: bool = False) -> str:
-    """Model or repo text for report.md (spec 023): no control, bidi or format characters, so
-    `cat report.md` can't send codes to a terminal. Newlines and tabs stay unless `one_line`.
-
-    Markdown in the text still renders as Markdown (Q1): report.md is read on my own machine.
-    Code goes in `code_block` and `code_span`, which the text can't close early."""
-    kept = "".join(char for char in text if char in "\n\t" or not _unprintable(char))
-    return " ".join(kept.split()) if one_line else kept
-
-
-def _unprintable(char: str) -> bool:
-    return bool(_UNSAFE.match(char)) or unicodedata.category(char) == "Cf"
-
-
 def render_report(result: ScanResult) -> str:
     lines = ["# Audit report", ""]
     lines += [f"- {line}" for line in summary_lines(result)]
@@ -200,15 +187,15 @@ def render_report(result: ScanResult) -> str:
         lines += [f"### {severity.value.capitalize()}", ""]
         for item in kept:
             finding = item.finding
-            place = code_span(_md_text(f"{item.file}:{item.matched_line}", one_line=True))
+            place = code_span(clean_text(f"{item.file}:{item.matched_line}", one_line=True))
             lines += [
-                f"**{_md_text(finding.title, one_line=True)}** ({finding.category}), {place}",
+                f"**{clean_text(finding.title, one_line=True)}** ({finding.category}), {place}",
                 "",
-                code_block(_md_text(finding.evidence).strip("\n")),
+                code_block(clean_text(finding.evidence).strip("\n")),
                 "",
-                _md_text(finding.explanation),
+                clean_text(finding.explanation),
                 "",
-                f"Fix: {_md_text(finding.suggested_fix)}",
+                f"Fix: {clean_text(finding.suggested_fix)}",
                 "",
             ]
     lines += ["## Dropped by the checker", ""]
@@ -217,8 +204,8 @@ def render_report(result: ScanResult) -> str:
     for dropped in result.check.dropped:
         title = dropped.finding.title if dropped.finding else "(invalid finding)"
         lines.append(
-            f"- #{dropped.index} {_md_text(title, one_line=True)}: {dropped.reason}. "
-            f"{_md_text(dropped.detail, one_line=True)}"
+            f"- #{dropped.index} {clean_text(title, one_line=True)}: {dropped.reason}. "
+            f"{clean_text(dropped.detail, one_line=True)}"
         )
     lines += [
         "",

@@ -9,7 +9,7 @@ Updated: 2026-12-16 20:40 (end of session: 022 closed with the first real VS Cod
   - the terminal's `report:` line names `report.html`;
   - `scan --no-links` leaves the VS Code links, and so the absolute path, out of `report.html`, and keeps the code;
   - the Action uploads `report.html` too, and scans with `--no-links`;
-  - `report.md` drops control, bidi and format characters (`reporting._md_text`), and fences evidence with `code_block` and `file:line` with `code_span`. Both moved, unchanged, from `comment.py` to the new `auditor/markdown.py` to avoid an import cycle.
+  - `report.md` drops control, bidi and format characters (`reporting._md_text`, now `markdown.clean_text` since 024), and fences evidence with `code_block` and `file:line` with `code_span`. Both moved, unchanged, from `comment.py` to the new `auditor/markdown.py` to avoid an import cycle.
   - Deviations 1–3 accepted (recorded on `main`).
 - **The stale stash** was dropped.
 - `main`: **801 passed, 10 skipped** locally; CI green on #27. 24 ADRs.
