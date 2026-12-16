@@ -75,6 +75,11 @@ There are no new dependencies, no recording went stale, and nothing ran live.
 - **The terminal's `report:` line still points at `report.md`.** `--open` opens `report.html`. Pointing the terminal line at the HTML too may be friendlier, but the spec didn't ask for it.
 
 ## Decisions needing approval
+**Answered 2026-12-16:**
+1. Deviations 1–4 are accepted.
+2. The live hand demo: yes, run on `main` after the merge (see "Live hand demo" below).
+3. Yes: the `report:` line will name `report.html`, in spec 023.
+
 1. **Accept deviations 1–4?** **Recommend yes.** 1 makes the CSP an actual backstop. 2 is a wording fix forced by the public-readiness test. 3 is the most a session without a browser can do. 4 avoids an import cycle.
 2. **Q4, the live hand demo:** one new Haiku scan of loans as the installed tool (about $0.005 estimated, from your Claude Code usage). Then open its `report.html` and click a link through to VS Code yourself. **Recommend yes,** after 021 is merged, so this PR's diff is clean when you look.
 3. **Should the terminal's `report:` line name `report.html`?** **Recommend yes,** as a one-line follow-up in the next spec, not here.
@@ -91,6 +96,30 @@ Screenshots from headless Edge (`msedge --headless=new --screenshot`):
 - `reports/022/csp-blocks-injected-script.png`: an extra inline script added to a copy of the page, which would have set the counter to "INJECTED RAN". The browser refused it, because its hash isn't in the policy, so the counter still reads "3 of 3 shown".
 
 Live (ask first): `auditor scan --open` in any repo, then click a `file:line` link.
+
+### Live hand demo (Q4, approved 2026-12-16)
+I installed `main` (`78f150d`) as a real tool with `uv tool install git+https://github.com/bobdigi80/auditor`, copied `samples/loans/repo` into a fresh `git init` repo in the session scratchpad, and ran `auditor scan --open` there with no API key set:
+```
+Scanning loans with claude-haiku-5-5 (effort medium; caps: 40 turns, $0.50 est.)...
+  ...
+completed in 10 turns, 0m 17s
+tokens: 41,601 in (27,854 cached), 3,455 out   est. cost $0.0049 (estimate; no charge on a subscription; claude-haiku-5-5, effort medium)
+findings: 8 kept, 0 dropped
+checker feedback: on, nothing to feed back
+
+HIGH    loans/catalogue.py:27       security        SQL injection in search() via string interpolation
+HIGH    loans/export.py:26          error_handling  Bare except swallows export failures and reports success
+HIGH    loans/members.py:41         security        Passwords hashed with unsalted MD5
+MEDIUM  loans/export.py:16          resource_leak   CSV file not closed when an error occurs
+MEDIUM  loans/lending.py:63         bug             renew_all counts failed renewals as successes
+MEDIUM  loans/lending.py:103        dead_code       Over-loan check placed after return, so it never runs
+MEDIUM  tests/test_lending.py:57    test_gap        Late-return test has no assertion
+LOW     tests/test_catalogue.py:26  test_gap        Search test only checks the result is not None
+report: <scratchpad>/demo/loans/.auditor/runs/20261216-1949-loans/report.md
+```
+Exit code 0; the run folder holds `report.html`, `report.md`, `result.json` and `messages.jsonl`, and `git status --porcelain` was empty. The titles weren't cut, though output went to a file (022's terminal fix). `--open` opened `report.html`. The `report:` line still names `report.md` (decision 3, for 023).
+
+**The first real VS Code click:** waiting for Ian.
 
 ## Python notes
 - **`html.escape(text, quote=True)`** escapes `& < > " '`, so one call is safe for both element text and a quoted attribute. It's `WebUtility.HtmlEncode` in .NET (or `HtmlEncoder.Default.Encode`, which escapes more). Python has no Razor-style auto-encoding in the standard library; Jinja2 would add it, which is the trade-off in Q1.
