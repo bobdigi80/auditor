@@ -82,7 +82,7 @@ None. The tests use the fake query and fixed `ScanResult`s. The Action change ca
   - (b) Drop control, bidi and format characters, and make the fences and code spans unbreakable. Markdown in model text still renders as Markdown.
 
   **Recommend (b).** The threat here is a terminal acting on codes, plus a fence closing early. VS Code's Markdown preview doesn't run scripts by default, and raw HTML in model text would show only on my own machine.
-- **Q2. Should the Action pass `--no-links`?** Its links would point at `/home/runner/work/...`, which only leaks the runner layout but is no use to anyone. **Recommend yes.**
+- **Q2. Should the Action pass `--no-links`?** Its links would point into the runner's home folder, which only leaks the runner layout but is no use to anyone. **Recommend yes.**
 - **Q3. Should the `report:` line name `report.html` only, or both files?** Both would add a line, or make one long line. `report.md` sits in the same folder. **Recommend `report.html` only** (022, decision 3).
 - **Q4. Does this need an ADR?** Links stay on by default (a page is local unless I choose to share it), and the Action always passes `--no-links`. ADRs are append-only, so recording that would mean a short ADR-025. **Recommend no ADR.** It refines ADR-024 rather than changing it, and the README and this spec record it.
 - **Risk:** moving the fence helpers touches the PR comment's code. It's a move with no change in behaviour, guarded by the comment snapshot and its existing escaping tests.
