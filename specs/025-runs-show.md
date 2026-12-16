@@ -1,5 +1,5 @@
 # 025: `auditor runs` and `auditor show`
-Status: Draft
+Status: Approved (2026-12-16). Q1–Q3: recommendations accepted (read-only, no rebuilding; started times in UTC, labelled; no ADR).
 
 ## Goal
 Two read-only commands for the runs a repo already has: `auditor runs` lists them, newest first, with each run's status, model, kept and dropped counts and estimated cost, and `auditor show` prints one run's summary and findings again (the latest by default) and can open its `report.html`. Looking back at a scan shouldn't mean digging through `.auditor/runs/` by hand or paying for a new scan.
