@@ -500,3 +500,5 @@ A short session with a clean ending: yesterday's decisions recorded, the tool in
 One live run all session ($0.0049). One thing is still open: I haven't yet clicked a `file:line` link through to VS Code, which is the reason the HTML page exists.
 
 **Blog angle:** "close the loop on your own machine": installing the tool the way a user would, and upgrading it after a merge, is a cheap test that no amount of `uv run` from the clone gives you.
+
+**Later the same evening:** the first VS Code click. My first try said "Path does not exist", because I'd opened the test snapshot, whose links hold a `<root>` placeholder, not the page from the live scan. Even that showed the link handler worked. On the real page, `loans/catalogue.py:27` opened the file in VS Code at the line. That's the reason the HTML page exists, and it now works end to end. A banner on the snapshot is in the backlog, so nobody makes my mistake again.

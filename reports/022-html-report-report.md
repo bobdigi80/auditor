@@ -119,7 +119,7 @@ report: <scratchpad>/demo/loans/.auditor/runs/20261216-1949-loans/report.md
 ```
 Exit code 0; the run folder holds `report.html`, `report.md`, `result.json` and `messages.jsonl`, and `git status --porcelain` was empty. The titles weren't cut, though output went to a file (022's terminal fix). `--open` opened `report.html`. The `report:` line still names `report.md` (decision 3, for 023).
 
-**The first real VS Code click:** waiting for Ian.
+**The first real VS Code click (2026-12-16): it works.** Ian first opened `tests/snapshots/report.html` by mistake. Its links hold the `<root>` placeholder, so VS Code said "Path does not exist" for `\<root>\loans\catalogue.py:27`. That still showed the `vscode://` handler is registered and VS Code reads the link. On the live demo's page, the `loans/catalogue.py:27` link opened the file in VS Code at the line.
 
 ## Python notes
 - **`html.escape(text, quote=True)`** escapes `& < > " '`, so one call is safe for both element text and a quoted attribute. It's `WebUtility.HtmlEncode` in .NET (or `HtmlEncoder.Default.Encode`, which escapes more). Python has no Razor-style auto-encoding in the standard library; Jinja2 would add it, which is the trade-off in Q1.

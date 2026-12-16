@@ -1,8 +1,8 @@
 # Handoff
-Updated: 2026-12-16 20:17 (end of session: 022's decisions recorded, Auditor installed for real, 023 built and merged)
+Updated: 2026-12-16 20:40 (end of session: 022 closed with the first real VS Code click, Auditor installed for real, 023 built and merged)
 
 ## Just completed
-- **022 closed out on `main`** (`7085881`): deviations 1–4 accepted. The live hand demo ran: Haiku on a copy of loans as the installed tool, 10 turns, 17 s, **$0.0049 estimated**, 8 kept, 0 dropped, `git status` clean, and `--open` opened `report.html`. **The first real VS Code click is still unconfirmed.** Ian hasn't said whether the `file:line` link opened VS Code at the line, and the report says "waiting for Ian".
+- **022 closed out on `main`** (`7085881`): deviations 1–4 accepted. The live hand demo ran: Haiku on a copy of loans as the installed tool, 10 turns, 17 s, **$0.0049 estimated**, 8 kept, 0 dropped, `git status` clean, and `--open` opened `report.html`. **The first real VS Code click works:** on the demo's page, `loans/catalogue.py:27` opened the file in VS Code at the line (recorded in 022's report). Ian's first try was on the test snapshot by mistake, whose `<root>` links can't open.
 - **Auditor installed for real** on Ian's machine with `uv tool install git+https://github.com/bobdigi80/auditor`. The exe is in the user's `.local\bin`, which **isn't on PATH yet**. `uv tool update-shell` would fix that; it's Ian's call, not run.
 - **`uv tool upgrade auditor` is proven.** After #27 merged it rebuilt from `458a2f6`, and `scan --help` lists `--no-links`.
 - **Spec 023, report polish** (merged as PR #27; no new ADR, Q4):
@@ -19,9 +19,8 @@ Updated: 2026-12-16 20:17 (end of session: 022's decisions recorded, Auditor ins
 - The installed tool is at `main` (`458a2f6`), and it's run as the full path to `auditor.exe` until PATH is fixed.
 
 ## Next step
-1. **Ask Ian about the VS Code click** (022's demo), and record it in `reports/022-html-report-report.md` ("The first real VS Code click"). If it's never confirmed, a fresh `auditor scan --open` (about $0.005, ask first) gives him another page to click.
-2. **PATH:** suggest `! uv tool update-shell`, then a new terminal, so `auditor` works by name.
-3. **Choose spec 024.** Candidates, all in PLAN's backlog with their sources:
+1. **PATH:** suggest `! uv tool update-shell`, then a new terminal, so `auditor` works by name.
+2. **Choose spec 024.** Candidates, all in PLAN's backlog with their sources:
    - SARIF output (VS Code's Problems panel, GitHub code scanning; the natural home for OWASP/CWE tags);
    - `auditor runs` / `show`, maybe with rebuilding `report.html` for old runs;
    - an HTML `eval.md`;
@@ -34,9 +33,10 @@ Updated: 2026-12-16 20:17 (end of session: 022's decisions recorded, Auditor ins
    I recommended SARIF or `runs`/`show`. Ian hasn't chosen.
 
 ## Open questions / awaiting approval
-- The VS Code click (above). Nothing else is pending.
+- Nothing is pending. Spec 024 hasn't been chosen.
 
 ## Gotchas discovered
+- **`tests/snapshots/report.html` looks like a real report, but its links can't open.** They hold `<root>`, and VS Code says "Path does not exist". To hand Ian a page to click, give the full path of a real run's `report.html` (or open it with `Start-Process`), never the snapshot. A banner on the snapshot is in PLAN's backlog.
 - **A hostile test input can be thrown out before it reaches the code under test.** The findings schema refuses a title with a line break, so a hostile finding with `\n` in its title was dropped as *invalid*, and a "no control characters in report.md" test passed with no fix (023). Assert the hostile finding is kept (or dropped by the checker, not the schema) before asserting it's clean.
 - **The public-readiness test refuses a Linux home-folder path too** (a CI runner's, say), not only Windows user folders. Even a placeholder user name fails it. Describe such paths in words (023's spec).
 - **`git add` early can put files in the wrong commit.** 023's report and screenshot were staged before the docs commit and went in with it. Run `git diff --cached --stat` before each commit.

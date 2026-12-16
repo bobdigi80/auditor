@@ -105,3 +105,4 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - **Rebuild `report.html` for an older run** from its `result.json` and the repo. (Out of scope in spec 022.)
 - **An HTML version of `eval.md`.** (Out of scope in spec 022.)
 - **`--no-links`** for a `report.html` that's going to be shared, since its VS Code links hold the absolute path. (Spec 022, Q2.) **Done in 023.**
+- **A banner on the `report.html` snapshot** ("test page: links are placeholders"), or a note in its title. The pinned page looks like a real report, and I opened it by mistake for the first VS Code click: its `<root>` links gave "Path does not exist". It changes the snapshot, and only the snapshot. (From the 022 hand demo, 2026-12-16.)
