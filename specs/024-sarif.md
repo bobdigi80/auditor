@@ -1,5 +1,5 @@
 # 024: SARIF output
-Status: Draft
+Status: Approved (2026-12-16). Q1–Q4: recommendations accepted (structural tests plus Sarif.Multitool once by hand; no `originalUriBaseIds`; only the dropped count; the SARIF Viewer extension for the hand check, installed by Ian or on his word).
 
 ## Goal
 Every scan also writes `report.sarif`: the kept findings in SARIF 2.1.0, the standard format for static-analysis results. Any SARIF tool can then read Auditor's findings, starting with VS Code's SARIF Viewer, and GitHub code scanning later.
