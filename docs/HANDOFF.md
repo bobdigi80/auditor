@@ -1,41 +1,66 @@
 # Handoff
-Updated: 2026-12-16 20:40 (end of session: 022 closed with the first real VS Code click, Auditor installed for real, 023 built and merged)
+Updated: 2026-12-16 22:20 (end of session: 022 closed, Auditor installed, 023 and 024 merged, 025 built and in PR #29)
 
 ## Just completed
-- **022 closed out on `main`** (`7085881`): deviations 1–4 accepted. The live hand demo ran: Haiku on a copy of loans as the installed tool, 10 turns, 17 s, **$0.0049 estimated**, 8 kept, 0 dropped, `git status` clean, and `--open` opened `report.html`. **The first real VS Code click works:** on the demo's page, `loans/catalogue.py:27` opened the file in VS Code at the line (recorded in 022's report). Ian's first try was on the test snapshot by mistake, whose `<root>` links can't open.
-- **Auditor installed for real** on Ian's machine with `uv tool install git+https://github.com/bobdigi80/auditor`. The exe is in the user's `.local\bin`, which **isn't on PATH yet**. `uv tool update-shell` would fix that; it's Ian's call, not run.
-- **`uv tool upgrade auditor` is proven.** After #27 merged it rebuilt from `458a2f6`, and `scan --help` lists `--no-links`.
-- **Spec 023, report polish** (merged as PR #27; no new ADR, Q4):
-  - the terminal's `report:` line names `report.html`;
-  - `scan --no-links` leaves the VS Code links, and so the absolute path, out of `report.html`, and keeps the code;
-  - the Action uploads `report.html` too, and scans with `--no-links`;
-  - `report.md` drops control, bidi and format characters (`reporting._md_text`, now `markdown.clean_text` since 024), and fences evidence with `code_block` and `file:line` with `code_span`. Both moved, unchanged, from `comment.py` to the new `auditor/markdown.py` to avoid an import cycle.
-  - Deviations 1–3 accepted (recorded on `main`).
-- **The stale stash** was dropped.
-- `main`: **801 passed, 10 skipped** locally; CI green on #27. 24 ADRs.
+- **022 closed out:** deviations accepted. The live demo ran (Haiku on a copy of loans, 17 s, **$0.0049 estimated**, 8 kept), and **the first real VS Code click works**. Ian's first try was on the test snapshot by mistake, whose `<root>` links can't open.
+- **Auditor installed for real** with `uv tool install git+https://github.com/bobdigi80/auditor`, and **`uv tool upgrade auditor` is proven** (after #27 it rebuilt from the merge). The exe is in the user's `.local\bin`, which **isn't on PATH yet**.
+- **Spec 023, report polish** (PR #27, merged; deviations 1–3 accepted):
+  - `report:` names `report.html`;
+  - `scan --no-links`;
+  - the Action uploads `report.html` and passes `--no-links`;
+  - `report.md` is safe to `cat`.
+- **Spec 024, SARIF output** (PR #28, merged; ADR-025; deviations 1–4 accepted):
+  - `report.sarif` for every scan: one rule per category, kept findings only, repo-relative paths, the run's facts in the invocation;
+  - `clean_text` moved to `markdown.py`, `quote_lines` to `findings.py`;
+  - **validated by hand with Microsoft's Sarif.Multitool 5.10.0 (MIT): 0 errors, 0 warnings**, after fixing its one warning (a rule `name` equal to its `id`).
+- **Spec 025, `auditor runs` and `auditor show`** (**PR #29, open, CI green**):
+  - read-only commands to list a repo's scans and reprint one exactly as `scan` did (a shared `cli.print_result`);
+  - every planted `result.json` validated, size-capped, links refused, ids can't climb out, output made safe;
+  - found and fixed: `summary_lines` didn't make the model name, effort or status detail safe (deviation 1);
+  - 858 passed, 10 skipped.
+- Recorded decisions are on `main` for 022, 023 and 024. **025's are in the PR, not yet answered.**
+- One live run all session: $0.0049.
 
 ## Current state
-- `main` is green and clean; no open PRs. One live run this session ($0.0049).
-- The installed tool is at `main` (`458a2f6`), and it's run as the full path to `auditor.exe` until PATH is fixed.
+- `main` (`5b76287` before this handoff) is green. **One open PR: #29** (025), CI green, ready to merge.
+- 25 ADRs. 858 tests on the 025 branch (821 on `main`).
+- The installed tool is at 024's merge or earlier. After merging #29, `uv tool upgrade auditor` picks up `runs` and `show`.
 
 ## Next step
-1. **PATH:** suggest `! uv tool update-shell`, then a new terminal, so `auditor` works by name.
-2. **Choose spec 024.** Candidates, all in PLAN's backlog with their sources:
-   - SARIF output (VS Code's Problems panel, GitHub code scanning; the natural home for OWASP/CWE tags);
-   - `auditor runs` / `show`, maybe with rebuilding `report.html` for old runs;
-   - an HTML `eval.md`;
+1. **Ian merges #29**, then record 025's decisions on `main` (report and spec status, as for 024): deviations 1–4 (recommend yes). Check `gh pr view 29 --json state` first; don't push to a merged branch.
+2. **`uv tool upgrade auditor`**, then `auditor runs` in any scanned repo.
+3. **The 024 SARIF Viewer check (still open):** install `MS-SarifVSCode.sarif-viewer` (Ian's call, or on his word), open the demo copy of loans (session scratchpad `demo/loans`, which a reboot may clear) and its `.auditor/runs/20261216-1949-loans/report.sarif`. Expect 8 results under 6 rules. If the scratchpad is gone, open `samples/loans/repo` as the workspace and `tests/snapshots/report.sarif`, whose paths are relative to it.
+4. **PATH:** `! uv tool update-shell`, then a new terminal.
+5. **Then spec 026,** or a pause: the daily-use run (021–025) is complete. Candidates from PLAN's backlog:
+   - small tidy-ups: a banner on the `report.html` snapshot, and a `contextRegion` plus rule `helpUri` in the SARIF;
+   - uploading SARIF to GitHub code scanning (needs `security-events: write` and repo settings: ask first);
    - a per-repo config file;
+   - an HTML `eval.md`;
+   - rebuilding reports for older runs (left out of 025, Q1);
    - OWASP/CWE tags (schema change, re-record);
-   - a friendlier API-key rule for other users;
-   - the rooms capacity hole (a live run first);
-   - the Sonnet effort sweep (live).
+   - the rooms capacity hole or the Sonnet effort sweep (live; costed first).
 
-   I recommended SARIF or `runs`/`show`. Ian hasn't chosen.
+   I recommended the tidy-ups or a pause.
 
 ## Open questions / awaiting approval
-- Nothing is pending. Spec 024 hasn't been chosen.
+- 025: deviations 1–4 (in PR #29).
+- The 024 SARIF Viewer check.
 
 ## Gotchas discovered
+- **Sarif.Multitool usage.** Install it outside the repo with `dotnet tool install Sarif.Multitool --tool-path <scratch>`; no global install needed. Validate with `<scratch>/sarif validate <file> --output <scratch>/out.sarif --log ForceOverwrite --level "Error;Warning;Note" --kind "Fail"`.
+  - There's no `--force`. A bad option prints only the help, which looks like output.
+  - A relative `--output` lands in the working folder: a stray `x` ended up in the repo root this session (moved out, never committed).
+  - It refuses to overwrite without `--log ForceOverwrite`.
+- **`gh run watch` straight after `gh pr create` can watch nothing.** The run may not exist yet, so `gh run list` returned an older or empty id and the watch "failed". Check `gh run list --branch <b>` shows `in_progress` for the new commit, then watch that id.
+- **A hostile test must reach the code it tests.** Twice more this session, a safety test passed for the wrong reason:
+  - the schema dropped a multi-line title (023);
+  - a `../` id pointed at a folder that didn't exist (025).
+
+  Each time, assert the hostile input is kept or found before asserting it's safe, and add a deliberate break.
+- **Code that was safe can become unsafe when a new caller feeds it new input.** `summary_lines` trusted the model name because it came from settings, until `show` fed it a file from the repo (025). When adding a caller, re-ask where each input comes from.
+- **Windows junctions make directory-link tests run locally** (`_link_dir` in `tests/test_terminal_output.py`, via `mklink /J`, which needs no privilege). Only file symlinks need Linux or Docker.
+- **Test modules can share helpers** (`from .test_html_report import scan_result`), but import only non-`test_` names, or pytest collects the imported tests twice.
+- **Inline `uv run python -c "..."` with `\n` and quotes inside Bash double quotes broke an edit** (024). Use the Edit tool, or a script file plus the JSON-driven `replace.py` in the scratchpad (re-create it if needed: exact `{file: [[old, new]]}` pairs, each `old` occurring once, keeping CRLF).
 - **`tests/snapshots/report.html` looks like a real report, but its links can't open.** They hold `<root>`, and VS Code says "Path does not exist". To hand Ian a page to click, give the full path of a real run's `report.html` (or open it with `Start-Process`), never the snapshot. A banner on the snapshot is in PLAN's backlog.
 - **A hostile test input can be thrown out before it reaches the code under test.** The findings schema refuses a title with a line break, so a hostile finding with `\n` in its title was dropped as *invalid*, and a "no control characters in report.md" test passed with no fix (023). Assert the hostile finding is kept (or dropped by the checker, not the schema) before asserting it's clean.
 - **The public-readiness test refuses a Linux home-folder path too** (a CI runner's, say), not only Windows user folders. Even a placeholder user name fails it. Describe such paths in words (023's spec).
