@@ -186,3 +186,14 @@ def by_severity(kept: Iterable[VerifiedFinding]) -> list[VerifiedFinding]:
     """Kept findings in the order people read them: highest severity first, then by file and
     line (specs 021, 022)."""
     return sorted(kept, key=lambda k: (_SEVERITY_RANK[k.finding.severity], k.file, k.matched_line))
+
+
+def quote_lines(evidence: str) -> list[str]:
+    """The lines a quote spans, with blank lines at either end trimmed (specs 022, 024): its
+    first line is the matched line, so the quote ends at matched_line + len(...) - 1."""
+    lines = split_lines(evidence)
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines or [evidence]

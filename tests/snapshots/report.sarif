@@ -1,0 +1,186 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Auditor",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/bobdigi80/auditor",
+          "rules": [
+            {
+              "id": "bug",
+              "name": "Bug",
+              "shortDescription": {
+                "text": "Bug"
+              },
+              "fullDescription": {
+                "text": "Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers."
+              }
+            },
+            {
+              "id": "security",
+              "name": "SecurityWeakness",
+              "shortDescription": {
+                "text": "Security weakness"
+              },
+              "fullDescription": {
+                "text": "Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input."
+              }
+            },
+            {
+              "id": "error_handling",
+              "name": "ErrorHandling",
+              "shortDescription": {
+                "text": "Error handling"
+              },
+              "fullDescription": {
+                "text": "Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen."
+              }
+            },
+            {
+              "id": "resource_leak",
+              "name": "ResourceLeak",
+              "shortDescription": {
+                "text": "Resource leak"
+              },
+              "fullDescription": {
+                "text": "A file, connection or other resource that isn't released on every path, including when an error is raised."
+              }
+            },
+            {
+              "id": "dead_code",
+              "name": "DeadCode",
+              "shortDescription": {
+                "text": "Dead code"
+              },
+              "fullDescription": {
+                "text": "Code that can never run or whose result is never used."
+              }
+            },
+            {
+              "id": "test_gap",
+              "name": "TestGap",
+              "shortDescription": {
+                "text": "Test gap"
+              },
+              "fullDescription": {
+                "text": "A test that can't fail, asserts too little, or leaves important behaviour untested."
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "properties": {
+            "status": "completed",
+            "model": "claude-haiku-5-5",
+            "effort": "medium",
+            "turns": 10,
+            "durationSeconds": 18.0,
+            "inputTokens": 1000,
+            "outputTokens": 3897,
+            "cacheReadTokens": 27609,
+            "cacheWriteTokens": 0,
+            "estimatedCostUsd": 0.005,
+            "checkerFeedback": true,
+            "kept": 3,
+            "dropped": 2
+          }
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "security",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Problem B03\n\nIt goes wrong.\n\nFix: Fix it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "loans/catalogue.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 27,
+                  "endLine": 27,
+                  "snippet": {
+                    "text": "WHERE title LIKE '%{text}%'"
+                  }
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "category": "security"
+          }
+        },
+        {
+          "ruleId": "security",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Problem B04\n\nIt goes wrong.\n\nFix: Fix it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "loans/members.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 41,
+                  "endLine": 41,
+                  "snippet": {
+                    "text": "hashlib.md5(password.encode(\"utf-8\")).hexdigest()"
+                  }
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "category": "security"
+          }
+        },
+        {
+          "ruleId": "bug",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "Problem B01\n\nIt goes wrong.\n\nFix: Fix it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "loans/lending.py",
+                  "uriBaseId": "SRCROOT"
+                },
+                "region": {
+                  "startLine": 81,
+                  "endLine": 81,
+                  "snippet": {
+                    "text": "days_late = (returned_on - due_on).days - 1"
+                  }
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "medium",
+            "category": "bug"
+          }
+        }
+      ]
+    }
+  ]
+}
