@@ -69,6 +69,11 @@ There's a new ADR (ADR-025), no new project dependency, no recording stale, the 
 - **Viewers need the repo open.** With no `SRCROOT` value, a viewer resolves paths against the open workspace (Q2).
 
 ## Decisions needing approval
+**Answered 2026-12-16:** CI passed on PR #28, merged as `bdbe0d0`.
+1. Deviations 1–4 are accepted.
+2. The VS Code check (Q4) wasn't reported before the merge, so it's still open.
+3. Next: `auditor runs` / `show` (spec 025), as recommended.
+
 1. **Accept deviations 1–4?** **Recommend yes.** 1 follows the reference validator, 2 is the version that exists, 3 keeps every commit runnable, and 4 is your check to do.
 2. **Q4, the VS Code check.** Install the SARIF Viewer extension (or tell me to run `code --install-extension MS-SarifVSCode.sarif-viewer`). Then open the demo folder and its `report.sarif` (below), and check that the 8 findings list and that one opens at its line. **Recommend yes, before merging.**
 3. **Next.** (a) Upload `report.sarif` to GitHub code scanning (it needs `security-events: write` and code scanning on, both repo settings); (b) `auditor runs` / `show`; (c) the snapshot banner and other small items. **Recommend (b),** unless you want the findings in GitHub's Security tab.
