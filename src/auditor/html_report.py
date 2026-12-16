@@ -117,9 +117,13 @@ def _e(text: object) -> str:
     return html.escape(str(text), quote=True)
 
 
-def render_html(result: ScanResult, root: RepoRoot | None, summary: Sequence[str]) -> str:
+def render_html(
+    result: ScanResult, root: RepoRoot | None, summary: Sequence[str], *, links: bool = True
+) -> str:
     """The whole page. `summary` is `reporting.summary_lines(result)`, so the page and the
-    terminal state the same facts. Without a `root`, cards show the quote alone and no links."""
+    terminal state the same facts. Without a `root`, cards show the quote alone and no links.
+    With `links=False` (spec 023, `--no-links`) cards keep the code but hold no VS Code link,
+    so the page holds no absolute path and can be shared."""
     name = root.path.name if root else ""
     kept = by_severity(result.check.kept)
     parts = [
@@ -143,7 +147,7 @@ def render_html(result: ScanResult, root: RepoRoot | None, summary: Sequence[str
         *_filters(kept),
         '<section id="findings">',
         f"<h2>Findings ({len(kept)} kept)</h2>",
-        *([_card(item, root) for item in kept] or ["<p>No findings kept.</p>"]),
+        *([_card(item, root, links) for item in kept] or ["<p>No findings kept.</p>"]),
         "</section>",
         *_dropped(result.check.dropped),
         *_run_details(result),
@@ -183,13 +187,13 @@ def _filters(kept: Sequence[VerifiedFinding]) -> list[str]:
     ]
 
 
-def _card(item: VerifiedFinding, root: RepoRoot | None) -> str:
+def _card(item: VerifiedFinding, root: RepoRoot | None, links: bool) -> str:
     finding = item.finding
     severity = finding.severity.value
     place = f"{item.file}:{item.matched_line}"
     where = (
         f'<a href="{_e(vscode_link(root, item.file, item.matched_line))}">{_e(place)}</a>'
-        if root
+        if root and links
         else f"<code>{_e(place)}</code>"
     )
     return "\n".join(

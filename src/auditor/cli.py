@@ -71,6 +71,13 @@ ScanOutOption = Annotated[
     ),
 ]
 OpenOption = Annotated[bool, typer.Option("--open", help="Open report.html when the run finishes.")]
+NoLinksOption = Annotated[
+    bool,
+    typer.Option(
+        "--no-links",
+        help="Leave the VS Code links, which hold the folder's full path, out of report.html.",
+    ),
+]
 JsonOption = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
 FeedbackOption = Annotated[
     bool,
@@ -157,6 +164,7 @@ def scan(
     checker_feedback: FeedbackOption = DEFAULTS.checker_feedback,
     out: ScanOutOption = None,
     open_report: OpenOption = False,
+    no_links: NoLinksOption = False,
     as_json: JsonOption = False,
     allow_api_key: AllowKeyOption = False,
 ) -> None:
@@ -192,10 +200,10 @@ def scan(
 
     run = anyio.run(go)
     folder = run_folder(out, root.path.name, started)
-    write_run(folder, run.result, run.messages, root)
+    write_run(folder, run.result, run.messages, root, links=not no_links)
 
     result = run.result
-    report = folder / "report.md"
+    report = folder / "report.html"
     if as_json:
         typer.echo(result.model_dump_json(indent=2))
     else:
@@ -210,7 +218,7 @@ def scan(
             typer.echo(f"{len(result.check.dropped)} dropped by the checker (see the report)")
         typer.echo(f"report: {report.as_posix()}")
     if open_report:
-        typer.launch(str(folder / "report.html"))
+        typer.launch(str(report))
     if result.status is ScanStatus.ERROR:
         if "model" in result.status_detail.lower():
             typer.echo("If your plan can't use that model, try --model haiku or sonnet.", err=True)

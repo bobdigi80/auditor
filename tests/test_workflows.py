@@ -168,6 +168,20 @@ def test_each_scan_uploads_its_own_artefact() -> None:
     assert paths and all(p.startswith(KEYED_OUT + "/") for p in paths)
 
 
+def test_the_artefact_carries_all_three_reports() -> None:
+    """Spec 023: report.html joins report.md and result.json."""
+    (upload,) = [s for s in _steps(_text(ACTION)) if "actions/upload-artifact@" in s]
+    paths = re.findall(r"^\s+(\$\{\{ runner\.temp \}\}.+?)\s*$", upload, re.MULTILINE)
+    assert sorted(p.rsplit("/", 1)[1] for p in paths) == ["report.html", "report.md", "result.json"]
+    assert all(p.startswith(KEYED_OUT + "/*/") for p in paths)
+
+
+def test_the_action_scan_leaves_links_out_of_the_page() -> None:
+    """Spec 023, Q2: links into the runner's checkout are no use to anyone downloading it."""
+    (block,) = [b for b in _run_blocks(_text(ACTION)) if "auditor scan" in b]
+    assert re.search(r"auditor scan .*--no-links", " ".join(block.replace("\\\n", " ").split()))
+
+
 def test_find_comment_is_told_the_folder() -> None:
     step = _post_step()
     assert "PATH_PREFIX: ${{ inputs.path }}" in step

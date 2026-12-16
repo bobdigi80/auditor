@@ -358,7 +358,7 @@ def test_the_terminal_lists_the_findings_then_the_report(
     ]
     assert lines[-2] == "1 dropped by the checker (see the report)"
     assert lines[-1].startswith("report: ")
-    assert lines[-1].endswith("/report.md")
+    assert lines[-1].endswith("/report.html")
     assert ".auditor/runs/" in lines[-1]
 
 

@@ -68,7 +68,7 @@ runs:
         set +e
         mkdir -p "$OUT"
         uv run --no-dev auditor scan "$SCAN_PATH" --model "$MODEL" --max-budget "$MAX_BUDGET" \
-          --allow-api-key --out "$OUT"
+          --allow-api-key --no-links --out "$OUT"
         code=$?
         echo "code=$code" >> "$GITHUB_OUTPUT"
         result=$(find "$OUT" -name result.json | head -n 1)
@@ -128,6 +128,7 @@ runs:
         path: |
           ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/report.md
           ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/result.json
+          ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/report.html
         retention-days: 14
 
     - name: Fail if the scan errored
