@@ -528,3 +528,13 @@ A second, smaller lesson: my first tests of "a run id can't climb out of the run
 858 tests, no new dependencies, nothing stale, nothing live.
 
 **Blog angle:** "code doesn't change, its callers do": a line that was safe for three months became a hole the day a new command fed it a file from somewhere else. Re-ask "where can this input come from?" whenever you add a caller.
+
+## 2026-12-16: End of session, the daily-use run complete
+
+A long day, and the most productive yet: one loose end closed, three specs built (023, 024, 025), two of them merged, the third waiting in a green PR. Auditor is now something I'd actually use. I install it from GitHub, scan any folder, read the findings on a page that links into VS Code, share it without leaking my folder path, open the findings in a standard format that other tools read, and look back at any earlier scan without paying for a new one.
+
+The cost of all that: one live model run, $0.0049 estimated. Everything else ran on tests, fakes and saved results.
+
+The pattern of the day was safety tests that lied. Three times a test meant to prove something hostile was kept out passed before the fix existed. The hostile input had been thrown away earlier, or pointed at nothing, or the code had simply never been fed that input before. Each time the fix was the same habit: first prove the hostile input actually reaches the code, then prove it comes out clean, then break the safeguard on purpose and watch a test fail. And twice an outside reference beat my own reading: Microsoft's SARIF validator, and my own click on a link I'd only tested by format.
+
+**Blog angle:** "green for the wrong reason": a series on the safety tests that passed before the fix, and the three-step habit that catches them (prove the input arrives, prove it's clean, break it on purpose).
