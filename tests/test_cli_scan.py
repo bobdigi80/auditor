@@ -90,7 +90,29 @@ def test_the_summary_marks_the_cost_as_an_estimate(
     assert "no charge on a subscription" in lines[1]
     assert lines[2] == "findings: 1 kept, 1 dropped"
     assert lines[-1].startswith("report: ")
-    assert lines[-1].endswith("/report.md")
+    assert lines[-1].endswith("/report.html")  # spec 023
+
+
+def test_no_links_leaves_the_path_out_of_the_page(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    result = scan(monkeypatch, completed(), tmp_path, "--no-links")
+
+    assert result.exit_code == 0, result.output
+    html = (only_run_folder(tmp_path) / "report.html").read_text(encoding="utf-8")
+    assert "vscode://" not in html
+    assert LOANS.repo.resolve().as_posix().lstrip("/") not in html
+    assert '<pre class="code">' in html
+
+
+def test_the_page_links_to_vs_code_without_no_links(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    result = scan(monkeypatch, completed(), tmp_path)
+
+    assert result.exit_code == 0, result.output
+    html = (only_run_folder(tmp_path) / "report.html").read_text(encoding="utf-8")
+    assert "vscode://file/" in html
 
 
 def test_progress_goes_to_stderr(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

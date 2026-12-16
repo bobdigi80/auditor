@@ -478,3 +478,17 @@ One live run all day: $0.0050 estimated, the first time the installed tool ran f
 The handoff itself was the last lesson. I merged three PRs while Claude was writing it, so its first draft described open PRs, and its push bounced. The orchestrator's README reference had been written before 021, so it already said `scan` had no options of its own. The fix is a small README PR (#26). Two tools documenting one moving target need the same rule as two people: look at `main` before you write about it.
 
 **Blog angle:** "the user was me": twenty specs in, the first time I asked whether I'd actually use it, the answer reshaped the next two.
+
+## 2026-12-16: Report polish (spec 023)
+
+The day started by finishing yesterday's loose ends. I installed Auditor for real with `uv tool install` (uv's tool folder wasn't on my PATH yet, a one-line fix). Then I ran the live demo 022 had been waiting for: one Haiku scan of a copy of the loans sample, 17 seconds and $0.0049 estimated, 8 findings kept and none dropped. `--open` put the page in front of me, while the terminal still pointed at `report.md`.
+
+So spec 023 tidied four things: the terminal points at `report.html`; `--no-links` makes a page I can share without my folder path in every link; the GitHub Action uploads the page too (and leaves the links out, since links into a CI runner's checkout are useless); and `report.md` can't send escape codes to my terminal when I `cat` it, or let a run of backticks in the quoted code break out of its block.
+
+The interesting moment was a test that passed too early. Writing tests first, I gave a hostile finding a title with a line break and a terminal escape code in it, and asserted the escape never reached the report. Before I'd written a line of the fix, that test passed. The findings schema already refuses a multi-line title, so the checker had thrown the whole finding out as invalid, and the hostile text never got near the report. The test was proving nothing. Now the tests assert the finding is *kept* first, and then that it's clean. Four deliberate breaks afterwards (turning each safeguard off in turn) each failed at least one test.
+
+There was also a small design catch while drafting: reusing the PR comment's fence helpers from the report code would have made two modules import each other, so they moved into their own small module instead.
+
+801 tests pass and 10 skip, with no new dependencies, nothing stale, and one live run all day ($0.0049).
+
+**Blog angle:** "a test that passes before the fix is a test of something else": the safety test was green because an earlier, unrelated rule had already thrown the input away. Check that the hostile input actually reaches the code you think you're testing.

@@ -13,9 +13,10 @@ Then, from any folder:
 ```
 auditor scan                  # audit the current folder
 auditor scan PATH --open      # audit PATH, then open report.html in your browser
+auditor scan --no-links       # a report.html to share: no links, so no full path
 auditor scan --model sonnet   # see "Which model?" below
 ```
-Before it starts, it prints the model and the caps on turns and estimated cost. When it finishes, it lists each verified finding, highest severity first, then the report's path. Each run also writes `report.html`: the findings as cards you can filter by severity and category, each with the code around it and a link that opens the file at that line in VS Code, and the findings the checker dropped, with the reason. The links hold the scanned folder's full path, so check before sharing a page. Everything goes into `.auditor/runs/` in the scanned folder:
+Before it starts, it prints the model and the caps on turns and estimated cost. When it finishes, it lists each verified finding, highest severity first, then the path of `report.html`, a page with the findings as cards you can filter by severity and category, each with the code around it and a link that opens the file at that line in VS Code, and the findings the checker dropped, with the reason. The links hold the scanned folder's full path, so scan with `--no-links` for a page you'll share: it keeps the code but shows each `file:line` as plain text. Everything goes into `.auditor/runs/` in the scanned folder:
 - that folder carries its own `.gitignore`, so git ignores it without any change to your repo;
 - the agent's tools never see it, so one scan can't read an earlier scan's findings;
 - `--out PATH` writes somewhere else instead.
@@ -95,9 +96,9 @@ uv run auditor scan PATH --model sonnet --effort high --max-turns 40 --max-budge
 uv run auditor scan PATH --model sonnet --max-budget 1.50
 uv run auditor scan PATH --no-checker-feedback
 ```
-Defaults: the current folder, `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (USD, on the SDK's cost estimate), checker feedback on. Progress goes to stderr, starting with the model and the caps. The summary shows turns, tokens, the estimated cost and whether checker feedback was used, then one line per kept finding (severity, `file:line`, category, title), how many the checker dropped, and the report's path. `--open` opens `report.html`. When output goes to a file or a pipe, the finding lines aren't cut to a width. Model text is printed with control characters replaced, so a finding can't send codes to your terminal.
+Defaults: the current folder, `--model haiku`, `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (USD, on the SDK's cost estimate), checker feedback on. Progress goes to stderr, starting with the model and the caps. The summary shows turns, tokens, the estimated cost and whether checker feedback was used, then one line per kept finding (severity, `file:line`, category, title), how many the checker dropped, and the path of `report.html`. `--open` opens it, and `--no-links` leaves its VS Code links (and so the folder's full path) out. When output goes to a file or a pipe, the finding lines aren't cut to a width. Model text is printed with control characters replaced, so a finding can't send codes to your terminal.
 
-Each run writes `<UTC yyyymmdd-HHMM>-<folder>/` under `.auditor/runs/` in the scanned folder, or under `--out`. From a clone, a scan of a sample writes into that sample's `.auditor/` (ignored by git and by the tools); add `--out runs` to keep runs at the top of the clone instead. A run folder holds `result.json`, `report.md` (kept findings by severity, dropped ones with reasons), `report.html` (the same as a self-contained page, with the code around each finding; it loads nothing, and its Content-Security-Policy runs only its own script) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
+Each run writes `<UTC yyyymmdd-HHMM>-<folder>/` under `.auditor/runs/` in the scanned folder, or under `--out`. From a clone, a scan of a sample writes into that sample's `.auditor/` (ignored by git and by the tools); add `--out runs` to keep runs at the top of the clone instead. A run folder holds `result.json`, `report.md` (kept findings by severity, dropped ones with reasons; control and bidi characters are removed from model text and the quoted code, and each quote is fenced so it can't break out, so it's safe to `cat`), `report.html` (the same as a self-contained page, with the code around each finding; it loads nothing, and its Content-Security-Policy runs only its own script) and `messages.jsonl` (the whole conversation). Exit codes: 0 completed; 2 stopped by a cap, a refusal, or without a report (files still written); 1 for a bad path, an SDK error or a set API key.
 
 **Which model?** Haiku, the default, did best where the bugs are textbook or the rules are written down. Sonnet did best where the rules are only implied by the code (see [Results so far](#results-so-far)). Sonnet relies on checker feedback, so keep it on: it often cites a method's first line rather than the line it quotes, and feedback lets it correct those instead of having them dropped.
 
@@ -107,7 +108,7 @@ The scan runs on the Claude Agent SDK, which authenticates however your local Cl
 ## Use it on pull requests
 Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated. Only Auditor's own comment is ever edited: one written by `comment-author` (default `github-actions[bot]`; set it if you pass a different token) that starts with Auditor's hidden marker. Other workflows' comments are left alone.
 
-**Scanning more than one folder:** call the action once for each folder, in one job or a matrix. Each folder gets its own comment (its heading names the folder), updated in place, and its own `auditor-report-<key>` artefact:
+**Scanning more than one folder:** call the action once for each folder, in one job or a matrix. Each folder gets its own comment (its heading names the folder), updated in place, and its own `auditor-report-<key>` artefact (`report.html`, `report.md` and `result.json`; the Action scans with `--no-links`, since links into the runner's checkout would be no use):
 ```yaml
       - uses: bobdigi80/auditor@<sha>
         with: { path: services/api, anthropic-api-key: "${{ secrets.ANTHROPIC_API_KEY }}", github-token: "${{ github.token }}", pr-number: "${{ github.event.pull_request.number }}" }
@@ -236,6 +237,7 @@ Beside each C# sample, outside what the agent can see, `proofs/` holds one test 
 
 - `PATH`: the repository to audit. Default: the current folder.
 - `--open`: open `report.html` when the run finishes.
+- `--no-links`: leave the VS Code links, which hold the folder's full path, out of `report.html`.
 
 ### `auditor verify`
 `auditor verify REPO FINDINGS`

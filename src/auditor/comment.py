@@ -4,8 +4,9 @@ Pure: a `ScanResult` in, Markdown out. No network and no model; the workflow pos
 
 Everything the model wrote is hostile. A scanned repo can talk the model into writing mentions,
 links, images, HTML, headings or a code fence that breaks out of its block, and on a public PR
-any of those would act on GitHub. `escape_text` makes model text inert, `code_block` keeps a
-quote inside its fence, and only findings the checker kept are shown (ADR-005).
+any of those would act on GitHub. `escape_text` makes model text inert, `code_block` (from
+`auditor.markdown`) keeps a quote inside its fence, and only findings the checker kept are
+shown (ADR-005).
 """
 
 import hashlib
@@ -17,6 +18,7 @@ from pathlib import PurePosixPath
 from typing import cast
 
 from auditor.findings import ScanResult, ScanStatus, Severity, VerifiedFinding
+from auditor.markdown import code_block, code_span
 from auditor.reporting import feedback_label
 
 MARKER = "<!-- auditor:pr-comment -->"
@@ -102,24 +104,6 @@ def _escape_line(line: str) -> str:
     escaped = "".join(out)
     escaped = escaped.replace("://", ":" + WORD_JOINER + "//")
     return re.sub(r"(?i)\bw(ww\\\.)", "w" + WORD_JOINER + r"\1", escaped)
-
-
-def code_span(text: str) -> str:
-    """Inline code that can't be closed early by a backtick inside it."""
-    text = " ".join(text.split())
-    fence = "`" * (_longest_backtick_run(text) + 1)
-    padded = f" {text} " if "`" in text else text
-    return f"{fence}{padded}{fence}"
-
-
-def code_block(text: str, language: str = "") -> str:
-    """A fenced block whose fence is longer than any run of backticks inside it."""
-    fence = "`" * max(3, _longest_backtick_run(text) + 1)
-    return f"{fence}{language}\n{text}\n{fence}"
-
-
-def _longest_backtick_run(text: str) -> int:
-    return max((len(run) for run in re.findall(r"`+", text)), default=0)
 
 
 # The comment -----------------------------------------------------------------------------------

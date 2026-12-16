@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import unicodedata
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,7 @@ from auditor.evals.runner import EvalResult
 from auditor.evals.score import Outcome, Spread
 from auditor.findings import ScanResult, Severity, by_severity
 from auditor.html_report import render_html
+from auditor.markdown import code_block, code_span
 from auditor.tools import RepoRoot
 
 ESTIMATE_NOTE = "estimate; no charge on a subscription"
@@ -123,14 +125,19 @@ def write_run(
     result: ScanResult,
     messages: Sequence[Message],
     root: RepoRoot | None = None,
+    *,
+    links: bool = True,
 ) -> None:
     """The run folder: result.json, report.md, report.html (spec 022: the code around each
-    finding is read from `root`) and messages.jsonl."""
+    finding is read from `root`; spec 023: `links=False` leaves out the VS Code links, which
+    hold the folder's absolute path) and messages.jsonl."""
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     (folder / "report.md").write_text(render_report(result), encoding="utf-8")
     (folder / "report.html").write_text(
-        render_html(result, root, summary_lines(result)), encoding="utf-8", newline="\n"
+        render_html(result, root, summary_lines(result), links=links),
+        encoding="utf-8",
+        newline="\n",
     )
     with (folder / "messages.jsonl").open("w", encoding="utf-8") as out:
         for message in messages:
@@ -166,6 +173,20 @@ def summary_lines(result: ScanResult, report: Path | None = None) -> list[str]:
     return lines
 
 
+def _md_text(text: str, *, one_line: bool = False) -> str:
+    """Model or repo text for report.md (spec 023): no control, bidi or format characters, so
+    `cat report.md` can't send codes to a terminal. Newlines and tabs stay unless `one_line`.
+
+    Markdown in the text still renders as Markdown (Q1): report.md is read on my own machine.
+    Code goes in `code_block` and `code_span`, which the text can't close early."""
+    kept = "".join(char for char in text if char in "\n\t" or not _unprintable(char))
+    return " ".join(kept.split()) if one_line else kept
+
+
+def _unprintable(char: str) -> bool:
+    return bool(_UNSAFE.match(char)) or unicodedata.category(char) == "Cf"
+
+
 def render_report(result: ScanResult) -> str:
     lines = ["# Audit report", ""]
     lines += [f"- {line}" for line in summary_lines(result)]
@@ -179,16 +200,15 @@ def render_report(result: ScanResult) -> str:
         lines += [f"### {severity.value.capitalize()}", ""]
         for item in kept:
             finding = item.finding
+            place = code_span(_md_text(f"{item.file}:{item.matched_line}", one_line=True))
             lines += [
-                f"**{finding.title}** ({finding.category}), `{item.file}:{item.matched_line}`",
+                f"**{_md_text(finding.title, one_line=True)}** ({finding.category}), {place}",
                 "",
-                "```",
-                finding.evidence.strip("\n"),
-                "```",
+                code_block(_md_text(finding.evidence).strip("\n")),
                 "",
-                finding.explanation,
+                _md_text(finding.explanation),
                 "",
-                f"Fix: {finding.suggested_fix}",
+                f"Fix: {_md_text(finding.suggested_fix)}",
                 "",
             ]
     lines += ["## Dropped by the checker", ""]
@@ -196,7 +216,10 @@ def render_report(result: ScanResult) -> str:
         lines.append("None.")
     for dropped in result.check.dropped:
         title = dropped.finding.title if dropped.finding else "(invalid finding)"
-        lines.append(f"- #{dropped.index} {title}: {dropped.reason}. {dropped.detail}")
+        lines.append(
+            f"- #{dropped.index} {_md_text(title, one_line=True)}: {dropped.reason}. "
+            f"{_md_text(dropped.detail, one_line=True)}"
+        )
     lines += [
         "",
         "## Run",

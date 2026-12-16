@@ -170,6 +170,27 @@ def test_the_link_opens_vs_code_at_the_line(tmp_path: Path) -> None:
     assert href == "vscode://file/" + absolute.replace(" ", "%20").replace("ï", "%C3%AF") + ":1"
 
 
+def test_without_links_the_code_stays_and_the_path_goes() -> None:
+    """Spec 023: a page to share holds no absolute path, but still shows the code."""
+    result = scan_result(LOANS_ROOT, FINDINGS)
+    html = render_html(result, LOANS_ROOT, summary_lines(result), links=False)
+
+    assert len(cards(html)) == 3
+    assert not any((a.get("href") or "").startswith("vscode:") for a in parse(html).all("a"))
+    absolute = LOANS_ROOT.path
+    for spelling in {absolute.as_posix(), str(absolute), absolute.as_posix().lstrip("/")}:
+        assert spelling not in html
+    assert len(re.findall(r'<pre class="code">', html)) == 3
+    assert re.findall(r'<mark><span class="ln">(\d+)</span>', html)  # the quotes are marked
+    assert "<code>loans/catalogue.py:27</code>" in html
+
+
+def test_links_are_on_by_default() -> None:
+    html = page(scan_result(LOANS_ROOT, FINDINGS), LOANS_ROOT)
+    links = [a["href"] for a in parse(html).all("a") if (a.get("href") or "").startswith("vs")]
+    assert len(links) == 3
+
+
 def test_no_findings_kept_says_so() -> None:
     html = page(scan_result(LOANS_ROOT, []), LOANS_ROOT)
     assert cards(html) == []
