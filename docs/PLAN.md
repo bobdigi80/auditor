@@ -62,6 +62,7 @@ Every package beyond these is approved per spec, with its licence.
 | 020 | One Auditor comment per scanned folder | a marker, a scratch folder and an artefact per scanned folder, keyed by a slug plus a short hash; the whole repo unchanged (from spec 019, Q3) **Built 2026-12-14;** no hand demo (Q4). |
 | 021 | A command line for daily use | installed with `uv tool install`, scans the current folder by default, writes to a self-ignoring `.auditor/runs/` the tools never see, lists the findings in the terminal with model text made safe, `--open` (from my question "is it hard to use?", 2026-12-15) **Built 2026-12-15.** |
 | 022 | An HTML report for each scan | `report.html` beside `report.md`: cards by severity with filters, the code around each finding, VS Code links, the dropped findings; self-contained, escaped, and locked down by a hashed CSP; `--open` opens it (backlog, from 021) **Built 2026-12-15.** |
+| 023 | Report polish | the terminal's `report:` line names `report.html`; `scan --no-links`; the Action uploads `report.html` and passes `--no-links`; `report.md` loses control, bidi and format characters, and its fences can't be broken (from the 021 build and the 022 report) **Built 2026-12-16.** |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
@@ -99,8 +100,8 @@ Setup only: the repo, the living docs and spec 001 as the pilot. No code until 0
 - **A per-repo config file** for scan defaults (model, caps), if I find myself typing the same options. (Out of scope in spec 021.)
 - **`auditor runs` / `auditor show`** to list past runs of a repo and re-print one's findings. (Out of scope in spec 021.)
 - **A friendlier API-key rule for other users.** `scan` refuses to run with `ANTHROPIC_API_KEY` set unless given `--allow-api-key`, which protects me but trips up anyone using a key, as the README tells them to. (Spec 021, Q3: kept as it is while I'm the audience.)
-- **`report.md` holds model text unescaped.** The terminal output is made safe (021), but the Markdown file isn't, so printing it with `cat` in a terminal could pass control codes through. (From the spec 021 build.)
-- **Add `report.html` to the Action's artefact.** One line in `action.yml`'s upload list. (Out of scope in spec 022.)
+- **`report.md` holds model text unescaped.** The terminal output is made safe (021), but the Markdown file isn't, so printing it with `cat` in a terminal could pass control codes through. (From the spec 021 build.) **Done in 023:** control, bidi and format characters removed, fences and code spans unbreakable; Markdown itself isn't escaped (Q1).
+- **Add `report.html` to the Action's artefact.** One line in `action.yml`'s upload list. (Out of scope in spec 022.) **Done in 023,** with `--no-links` in the Action.
 - **Rebuild `report.html` for an older run** from its `result.json` and the repo. (Out of scope in spec 022.)
 - **An HTML version of `eval.md`.** (Out of scope in spec 022.)
-- **`--no-links`** for a `report.html` that's going to be shared, since its VS Code links hold the absolute path. (Spec 022, Q2.)
+- **`--no-links`** for a `report.html` that's going to be shared, since its VS Code links hold the absolute path. (Spec 022, Q2.) **Done in 023.**
