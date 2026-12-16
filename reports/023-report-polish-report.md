@@ -66,6 +66,12 @@ There are no new dependencies, no ADR (Q4), no recording went stale, the `report
 - **Live eval run folders keep their links.** They're on my machine, as the spec says.
 
 ## Decisions needing approval
+**Answered 2026-12-16:** CI passed on PR #27, merged as `458a2f6`.
+1. Deviations 1–3 are accepted.
+2. Spec 024: not chosen yet.
+
+After the merge, `uv tool upgrade auditor` rebuilt the installed tool from `458a2f6`, and its `scan --help` lists `--no-links`. That proves the upgrade path the 021 handoff left open.
+
 1. **Accept deviations 1–3?** **Recommend yes.** 1 was in the approved spec already, 2 makes the tests honest, and 3 keeps every commit runnable.
 2. **Next: spec 024?** Candidates from the backlog: (a) SARIF output; (b) `auditor runs` / `show`, possibly with rebuilding `report.html` for old runs; (c) the rooms capacity hole or the Sonnet effort sweep (both live, so costed first). **Recommend (a)** if you want Auditor's findings in VS Code's Problems panel and GitHub code scanning, or (b) if you'd rather keep going on daily use.
 

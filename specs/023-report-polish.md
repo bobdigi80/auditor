@@ -1,5 +1,5 @@
 # 023: Report polish
-Status: Built (2026-12-16). Approved (2026-12-16). Q1–Q4: recommendations accepted (control, bidi and format characters dropped, with unbreakable fences and code spans; the Action passes `--no-links`; the `report:` line names `report.html` only; no new ADR).
+Status: Built (2026-12-16); deviations 1–3 accepted (see the report). Approved (2026-12-16). Q1–Q4: recommendations accepted (control, bidi and format characters dropped, with unbreakable fences and code spans; the Action passes `--no-links`; the `report:` line names `report.html` only; no new ADR).
 
 ## Goal
 Four small follow-ups to 021 and 022 that make the scan's reports easier to find, safer to share and safer to print. The terminal points at `report.html`. `--no-links` leaves the absolute path out of a page that's going to be shared. The Action's artefact carries `report.html`. `report.md` can't send control codes to a terminal or break its own Markdown.
