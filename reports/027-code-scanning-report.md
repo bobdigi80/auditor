@@ -84,6 +84,11 @@ The Action can now upload its verified findings to GitHub code scanning, as aler
 - **An upload failure fails the job** after the comment has posted. That's visible, and nothing is lost.
 
 ## Decisions needing approval
+**Answered 2026-12-17 (PR #31 open):**
+1. Deviations 1–2 are accepted.
+2. The demo: (b), the hand demo of the GitHub side.
+3. Then a pause.
+
 1. **Accept deviations 1–2?** **Recommend yes.** 1 matches `comment`. 2 is a fact about the repo, not a choice.
 2. **How to try the upload live**, since the repo has no API key:
    - (a) **Set up the Action's key as the README describes.** That means a Claude Console account, a minimum of $5 in prepaid credits, the `ANTHROPIC_API_KEY` secret and the `audit` label. Then label a test pull request (about $0.01 a run). This is the only option that tests the real workflow. Secrets are yours to handle, and the credits are a new spend.
