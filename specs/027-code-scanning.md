@@ -1,5 +1,5 @@
 # 027: Upload findings to GitHub code scanning
-Status: Draft
+Status: Approved (2026-12-17). Q1–Q4: recommendations accepted (opt-in `code-scanning` input; the default merge ref; `security-severity` and the `security` tag for security only; the live demo after merge, about $0.005–0.01).
 
 ## Goal
 When the Action audits a pull request, it can also upload the verified findings to GitHub code scanning. Each finding then shows as an alert on the lines it cites, in the pull request's checks and "Files changed" view, beside CodeQL's alerts, and an alert closes itself once a later scan stops finding it. `report.sarif` joins the Action's artefact.
