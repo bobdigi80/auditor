@@ -326,3 +326,15 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - One rule per category, with descriptions we wrote. Model text and evidence go through `clean_text` (no control or format characters).
   - The file is built from plain dicts in `sarif.py`, pinned by a snapshot, and was checked once by hand with Sarif.Multitool (MIT), which isn't a project dependency and isn't in CI.
 - Consequences: A viewer needs the repo open as the workspace to jump to files. Uploading to GitHub code scanning, the Action's artefact, `contextRegion` and rule help links are later steps. A change to the format is caught by the snapshot, not by a schema check in CI.
+
+## ADR-026: The Action can upload findings to GitHub code scanning, opt-in, from repo-root paths
+- Date: 2026-12-17
+- Status: Accepted
+- Context: Spec 027. Code scanning shows SARIF results as alerts on a pull request's lines and closes them when a later scan stops finding them. It reads paths from the repository root, while `report.sarif` (ADR-025) keeps them relative to the scanned folder for the VS Code viewer. An upload needs `security-events: write`, which other users of the Action may not grant.
+- Options considered: on by default or opt-in; prefixing paths in `scan` (a flag), in the Action's shell, or in a separate command; uploading against the merge ref (the default) or the head we scanned; GitHub's `security-severity` on security findings or `level` only.
+- Decision:
+  - Opt-in: a `code-scanning` input, `"false"` by default. This repo's `audit-pr` workflow turns it on and grants `security-events: write`. Fork pull requests are still never audited.
+  - A separate, model-free command, `auditor sarif`, writes the upload copy from `result.json` with `--path-prefix` (refused if absolute, a drive or `..`). `report.sarif` is unchanged in its paths.
+  - `github/codeql-action/upload-sarif` (MIT), pinned by SHA, with category `auditor/<folder key>` (ADR-022) and `checkout_path` at the target. No `ref` or `sha`: results go to the pull request's merge ref, as GitHub's own pull-request alerts do.
+  - Rules carry `help.text` and `help.markdown` (our text). `security` results carry `security-severity` 8.0, 5.5 or 2.0, our own mapping into GitHub's bands, not a CVSS score; the `security` rule is tagged `security`.
+- Consequences: Alerts live on pull requests. The Security tab's main list follows the default branch, which the workflow never scans; that would need a scan on push or on a schedule, billed per run. Alerts on a public repo are public, like the comment. The upload can only be tried live after merge, since the workflow takes the Action from the default branch.

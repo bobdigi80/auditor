@@ -563,3 +563,17 @@ So I'm pausing here. The backlog still has bigger items (findings in GitHub's Se
 **Blog angle:** "know when to stop": after a run of small, shipped specs, a pause with a clean `main` and no open PRs is a fine place to stand.
 
 **Later:** the last loose end is tied. In VS Code's SARIF Viewer, the demo scan's 8 findings showed up and each one opened its file at the line: Auditor's findings, read by Microsoft's tool, with nothing of ours in between. That's what a standard format buys.
+
+## 2026-12-17: Findings in GitHub code scanning (spec 027)
+
+The pause lasted about half an hour. I asked what was left in the backlog and picked the SARIF upload: the Action can now send its findings to GitHub code scanning, where each one becomes an alert on the lines it cites and closes itself once a later scan stops finding it.
+
+The surprise came before any code: I'd expected a repository-settings change, and there wasn't one. A read-only API call on this public repo answered "no analysis found", not "not enabled", so code scanning was already there waiting. The only new permission is one line in the workflow.
+
+The real design problem was paths. Our `report.sarif` gives paths relative to the scanned folder, which is what VS Code's viewer wants. GitHub reads them from the repository root, and the Action scans a subfolder. So there's a new command, `auditor sarif`, that writes a second copy with the folder prefixed, and refuses any prefix that could climb out of the repo.
+
+Then a deflating discovery while writing the docs: the repo has no API key secret and no `audit` label, so the workflow I'd planned to demo after merging can't run at all. The README has said "not yet run live" since spec 010. I should have checked before writing "label a test PR" into the spec. The report offers a hand demo instead.
+
+902 tests, one new pinned action (MIT), nothing stale, nothing live.
+
+**Blog angle:** "check the ground before you plan the demo": I wrote a live-demo plan into an approved spec without checking that the repo could run it. One `gh secret list` would have caught it.
