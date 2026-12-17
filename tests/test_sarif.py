@@ -12,7 +12,7 @@ import pytest
 
 from auditor import __version__
 from auditor.findings import CONTEXT_LINES, Category, ScanResult, ScanStatus, quote_lines
-from auditor.sarif import sarif_json
+from auditor.sarif import repo_prefix, sarif_json
 from auditor.tools import RepoRoot
 
 from .agent.fakes import loans_finding
@@ -126,7 +126,11 @@ def test_each_result_carries_its_rule_level_and_message() -> None:
     assert rules[result["ruleIndex"]]["id"] == "security"
     assert result["level"] == "error"
     assert result["message"] == {"text": "Unsalted MD5\n\nFast to crack.\n\nFix: Use scrypt."}
-    assert result["properties"] == {"severity": "high", "category": "security"}
+    assert result["properties"] == {
+        "severity": "high",
+        "category": "security",
+        "security-severity": "8.0",  # spec 027
+    }
 
 
 @pytest.mark.parametrize(
@@ -336,3 +340,95 @@ def test_matches_the_snapshot() -> None:
         SNAPSHOT.write_text(text, encoding="utf-8", newline="\n")
         pytest.skip("snapshot updated")
     assert text == SNAPSHOT.read_text(encoding="utf-8")
+
+
+# Rule help (spec 027) ---------------------------------------------------------------------------
+
+
+def rules_of(log: Any) -> list[Any]:
+    return log["runs"][0]["tool"]["driver"]["rules"]
+
+
+def test_every_rule_has_help_text_and_markdown_naming_its_link() -> None:
+    """GitHub's docs: help.text is required, and help.markdown is shown when present."""
+    for rule in rules_of(sarif(FINDINGS)):
+        help_ = rule["help"]
+        assert help_["text"].startswith(rule["fullDescription"]["text"])
+        assert rule["helpUri"] in help_["text"]
+        assert f"]({rule['helpUri']})" in help_["markdown"]
+        assert rule["fullDescription"]["text"] in help_["markdown"]
+
+
+# security-severity (spec 027, Q3) ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("severity", "score"), [("high", "8.0"), ("medium", "5.5"), ("low", "2.0")]
+)
+def test_security_results_carry_a_security_severity(severity: str, score: str) -> None:
+    finding = loans_finding(3, severity=severity)  # B04: members.py, security
+    assert finding["category"] == "security"
+    [result] = results(sarif([finding]))
+    assert result["properties"]["security-severity"] == score
+
+
+def test_other_results_carry_no_security_severity() -> None:
+    log = sarif(FINDINGS)
+    categories = {found["ruleId"] for found in results(log)}
+    assert "security" in categories and len(categories) > 1  # both kinds really reach the file
+    for found in results(log):
+        assert ("security-severity" in found["properties"]) == (found["ruleId"] == "security")
+
+
+def test_only_the_security_rule_is_tagged_security() -> None:
+    for rule in rules_of(sarif(FINDINGS)):
+        tags = rule.get("properties", {}).get("tags")
+        assert tags == (["security"] if rule["id"] == "security" else None), rule["id"]
+
+
+# Paths from the repository root (spec 027) ------------------------------------------------------
+
+
+def uris(log: Any) -> list[str]:
+    return [physical(found)["artifactLocation"]["uri"] for found in results(log)]
+
+
+def test_a_path_prefix_makes_paths_relative_to_the_repo_root() -> None:
+    result = scan_result(LOANS_ROOT, FINDINGS)
+    plain = uris(log_of(result))
+    prefixed = uris(json.loads(sarif_json(result, path_prefix="samples/loans/repo")))
+    assert prefixed == [f"samples/loans/repo/{uri}" for uri in plain]
+
+
+def test_the_prefix_is_normalised_and_percent_encoded() -> None:
+    result = scan_result(LOANS_ROOT, FINDINGS)
+    plain = uris(log_of(result))
+    for spelling in ("./my app/", "my app\\", " my app "):
+        log = json.loads(sarif_json(result, path_prefix=spelling))
+        assert uris(log) == [f"my%20app/{uri}" for uri in plain], spelling
+
+
+@pytest.mark.parametrize("prefix", ["", ".", "./", " "])
+def test_an_empty_prefix_changes_nothing(prefix: str) -> None:
+    result = scan_result(LOANS_ROOT, FINDINGS)
+    assert sarif_json(result, path_prefix=prefix) == sarif_json(result)
+
+
+@pytest.mark.parametrize(
+    "prefix", ["/etc", "\\share", "../up", "a/../../b", "a/..", "C:/x", "C:x", "c:\\x"]
+)
+def test_an_absolute_or_climbing_prefix_is_refused(prefix: str) -> None:
+    with pytest.raises(ValueError, match="relative folder"):
+        repo_prefix(prefix)
+    with pytest.raises(ValueError, match="relative folder"):
+        sarif_json(scan_result(LOANS_ROOT, FINDINGS), path_prefix=prefix)
+
+
+def test_no_absolute_path_with_a_prefix_and_a_root() -> None:
+    text = sarif_json(
+        scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]), LOANS_ROOT, path_prefix="samples/x"
+    )
+    absolute = LOANS_ROOT.path
+    for spelling in {absolute.as_posix(), str(absolute), json.dumps(str(absolute))[1:-1]}:
+        assert spelling not in text
+    assert "contextRegion" in text  # the root was really used

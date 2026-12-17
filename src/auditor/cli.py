@@ -57,6 +57,7 @@ from auditor.runs import (
     run_records,
     runs_folder,
 )
+from auditor.sarif import sarif_json
 from auditor.tools import RepoRoot, ToolError
 
 scan_query: QueryFn = sdk_query_fn
@@ -490,12 +491,7 @@ def comment(
     ] = None,
 ) -> None:
     """Turn a scan's result.json into a pull-request comment. Calls no model and no network."""
-    try:
-        result = ScanResult.model_validate_json(result_json.read_text(encoding="utf-8"))
-    except OSError as err:
-        _fail(f"Can't read {result_json}: {err.strerror}")
-    except ValidationError:
-        _fail(f"{result_json} isn't a scan result.")
+    result = _read_result(result_json)
     in_pr = None
     if changed is not None:
         try:
@@ -512,6 +508,44 @@ def comment(
         # Sent with `gh api --input`, byte for byte: `-F body=@file` would apply gh's
         # placeholder and type magic to the text.
         json_out.write_text(json.dumps({"body": text}, ensure_ascii=False), encoding="utf-8")
+
+
+def _read_result(result_json: Path) -> ScanResult:
+    """A scan's saved result.json, validated, or a clean failure (`comment`, `sarif`)."""
+    try:
+        return ScanResult.model_validate_json(result_json.read_text(encoding="utf-8"))
+    except OSError as err:
+        _fail(f"Can't read {result_json}: {err.strerror}")
+    except ValidationError:
+        _fail(f"{result_json} isn't a scan result.")
+
+
+@app.command("sarif")
+def sarif_command(
+    result_json: Annotated[Path, typer.Argument(help="A scan's result.json.")],
+    out: Annotated[Path, typer.Option(help="Where to write the SARIF file.")],
+    path_prefix: Annotated[
+        str, typer.Option(help="The scanned folder, relative to the repository root.")
+    ] = "",
+    root: Annotated[
+        Path | None,
+        typer.Option(help="The scanned folder on disk, for the code around each finding."),
+    ] = None,
+) -> None:
+    """Write a scan's findings as SARIF with paths from the repository root, for GitHub code
+    scanning (spec 027). Calls no model and no network."""
+    result = _read_result(result_json)
+    repo: RepoRoot | None = None
+    if root is not None:
+        try:
+            repo = RepoRoot(root)
+        except ToolError as err:
+            _fail(f"{err} ({root})")
+    try:
+        text = sarif_json(result, repo, path_prefix=path_prefix)
+    except ValueError as err:
+        _fail(str(err))
+    out.write_text(text, encoding="utf-8", newline="\n")
 
 
 @app.command("find-comment")

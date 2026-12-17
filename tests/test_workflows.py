@@ -89,7 +89,8 @@ def test_permissions_are_minimal() -> None:
     block = re.search(r"^permissions:\n((?:  .+\n)+)", text, re.MULTILINE)
     assert block is not None
     granted = sorted(line.strip() for line in block.group(1).splitlines())
-    assert granted == ["contents: read", "pull-requests: write"]
+    # security-events: write lets the job upload to code scanning (spec 027).
+    assert granted == ["contents: read", "pull-requests: write", "security-events: write"]
     assert "write-all" not in text
 
 
@@ -168,11 +169,16 @@ def test_each_scan_uploads_its_own_artefact() -> None:
     assert paths and all(p.startswith(KEYED_OUT + "/") for p in paths)
 
 
-def test_the_artefact_carries_all_three_reports() -> None:
-    """Spec 023: report.html joins report.md and result.json."""
+def test_the_artefact_carries_all_four_reports() -> None:
+    """Spec 023: report.html joins report.md and result.json; spec 027: report.sarif too."""
     (upload,) = [s for s in _steps(_text(ACTION)) if "actions/upload-artifact@" in s]
     paths = re.findall(r"^\s+(\$\{\{ runner\.temp \}\}.+?)\s*$", upload, re.MULTILINE)
-    assert sorted(p.rsplit("/", 1)[1] for p in paths) == ["report.html", "report.md", "result.json"]
+    assert sorted(p.rsplit("/", 1)[1] for p in paths) == [
+        "report.html",
+        "report.md",
+        "report.sarif",
+        "result.json",
+    ]
     assert all(p.startswith(KEYED_OUT + "/*/") for p in paths)
 
 
@@ -198,6 +204,64 @@ def test_the_marker_lives_in_python_only() -> None:
 
     assert MARKER not in _text(ACTION)
     assert "<!--" not in _text(ACTION)
+
+
+# Code scanning (spec 027) -----------------------------------------------------------------------
+
+UPLOAD_SARIF = "github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"
+GATE = "if: inputs.code-scanning == 'true'"
+
+
+def _named(name: str) -> str:
+    (step,) = [s for s in _steps(_text(ACTION)) if f"name: {name}" in s]
+    return step
+
+
+def test_code_scanning_is_off_by_default() -> None:
+    text = _text(ACTION)
+    assert re.search(r'  code-scanning:\n(?:    .+\n)*?    default: "false"\n', text)
+
+
+def test_the_sarif_for_code_scanning_is_written_from_the_repo_root() -> None:
+    step = _named("Write the SARIF for code scanning")
+    assert GATE in step
+    assert "PATH_PREFIX: ${{ inputs.path }}" in step
+    assert "RESULT: ${{ steps.scan.outputs.result }}" in step
+    assert "SCAN_PATH: ${{ github.workspace }}/${{ inputs.target-dir }}/${{ inputs.path }}" in step
+    flat = " ".join(step.replace("\\\n", " ").split())
+    assert 'auditor sarif "$RESULT" --path-prefix "$PATH_PREFIX" --root "$SCAN_PATH"' in flat
+    assert '--out "$OUT/code-scanning.sarif"' in flat
+
+
+def test_the_upload_is_gated_pinned_and_keyed_by_folder() -> None:
+    steps = [s for s in _steps(_text(ACTION)) if "codeql-action/upload-sarif@" in s]
+    assert len(steps) == 1
+    (upload,) = steps
+    assert f"uses: {UPLOAD_SARIF}" in upload
+    assert GATE in upload
+    assert f"sarif_file: {KEYED_OUT}/code-scanning.sarif" in upload
+    assert "category: auditor/${{ steps.key.outputs.key }}" in upload
+    assert "checkout_path: ${{ github.workspace }}/${{ inputs.target-dir }}" in upload
+    # Q2: the default merge ref and commit; and the job's own token, not the github-token input.
+    for key in ("ref:", "sha:", "token:"):
+        assert key not in upload, key
+
+
+def test_the_upload_comes_after_the_comment_and_before_the_failure_check() -> None:
+    steps = _steps(_text(ACTION))
+    names = [s.strip().splitlines()[0] for s in steps if s.strip()]
+    order = [
+        "- name: Write the comment",
+        "- name: Write the SARIF for code scanning",
+        "- name: Upload to code scanning",
+        "- name: Fail if the scan errored",
+    ]
+    assert [names.index(name) for name in order] == sorted(names.index(name) for name in order)
+
+
+def test_this_repo_turns_code_scanning_on() -> None:
+    text = _text(AUDIT_PR)
+    assert re.search(r'^\s+code-scanning: "true"\s*$', text, re.MULTILINE)
 
 
 def test_the_job_has_a_time_limit() -> None:
