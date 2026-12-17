@@ -1,46 +1,58 @@
 # Handoff
-Updated: 2026-12-17 16:40 (end of session: 025 closed; 026 and 027 merged; the code scanning upload demoed by hand; pausing)
+Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's upload demoed by hand on PR #32; 028 built and in PR #33)
 
 ## Just completed
 - **025 closed out:** deviations 1–4 accepted.
-- **Installed tool upgraded** (Ian, to `fc6b05b`, which has 026), and `.local\bin` is on PATH. `auditor runs` and `auditor show` work from the installed exe.
-- **The 024 SARIF Viewer check passed:** the viewer showed the demo scan's 8 results, and their links opened the files. 026's code context hasn't been looked at in the viewer.
-- **Spec 026, tidy-ups** (PR #30, merged; deviations 1–2 accepted):
-  - SARIF `contextRegion`s, and rule `helpUri`s to a README "Finding categories" section;
-  - a test banner on the `report.html` snapshot;
-  - a scan-level test that `write_run` passes the root.
-- **Spec 027, upload to GitHub code scanning** (PR #31, merged as `658a5bc`; ADR-026; deviations 1–2 accepted):
-  - `auditor sarif RESULT --out F [--path-prefix P] [--root D]`: repo-root paths, with absolute, drive and `..` prefixes refused;
-  - rule `help`, and `security-severity` (8.0, 5.5, 2.0) on security results;
-  - the Action's opt-in `code-scanning` input (`upload-sarif` v4.39.7, pinned), and `report.sarif` in the artefact;
-  - `audit-pr.yml` grants `security-events: write` and turns it on;
-  - 902 passed, 10 skipped.
-- **The 027 hand demo worked** (report 027, decisions). Draft **PR #32** (`demo/027-code-scanning`, a planted bug in `examples/pr-demo`) was scanned locally ($0.0030 est.) and uploaded with `gh api .../code-scanning/sarifs` to `refs/pull/32/merge`. Code scanning alerts #1 (`bug`, error, `basket.py:41`) and #2 (`test_gap`, warning, `test_basket.py:16`) are open. The PR shows an "Auditor" check with 2 annotations, which fails because one alert is at error level.
-- One live run this session: $0.0030 estimated, on Ian's subscription.
+- **Installed tool upgraded** (Ian, to `fc6b05b`, which has 026), and `.local\bin` is on PATH. **The 024 SARIF Viewer check passed** (8 results, links open).
+- **Spec 026, tidy-ups** (PR #30, merged): SARIF `contextRegion`s and rule `helpUri`s, a test banner on the `report.html` snapshot, and a scan-level test that `write_run` passes the root.
+- **Spec 027, upload to GitHub code scanning** (PR #31, merged as `658a5bc`; ADR-026; deviations accepted):
+  - `auditor sarif` writes repo-root paths;
+  - rule `help`, and `security-severity` on security results;
+  - the Action's opt-in `code-scanning` input;
+  - `audit-pr.yml` turns it on.
+- **The 027 hand demo worked:** draft **PR #32** shows an "Auditor" check with 2 annotations on its changed lines. **Ian decided to leave PR #32 and its alerts up as a live example.** Don't close it, dismiss the alerts or delete `demo/027-code-scanning` without asking.
+- **Spec 028, a Sonnet effort sweep** (**PR #33, open; CI to check**):
+  - 3 live Sonnet `high` + feedback runs of invoicing, recorded;
+  - **recall 1.00 in every run** (0.77 at `medium`): B07 and B10 went from 0 of 3 to 3 of 3;
+  - $0.6260 estimated;
+  - `config_label` now always shows the effort;
+  - `docs/results/028-sonnet-effort.md`;
+  - 906 passed, 10 skipped.
+- Live runs this session: $0.0030 (027 demo) + $0.6260 (028) = **$0.629 estimated**, all on Ian's subscription.
 
 ## Current state
-- `main` is green. **One open PR: #32, a draft demo, not for merging. Ian decided (2026-12-17) to leave it and its two alerts up as a live example for the case study.** Don't close it, dismiss the alerts or delete `demo/027-code-scanning` without asking.
-- 26 ADRs. 902 passed, 10 skipped.
-- The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 (`auditor sarif`).
-- **The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end, and neither has the Action's upload step.
+- `main` (`50efd89` before this handoff) is green.
+- **Open PRs:**
+  - #33 (028), awaiting review: check `gh pr checks 33` first;
+  - #32 (demo, leave open).
+- 26 ADRs. 906 tests on the 028 branch (902 on `main`).
+- The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 and 028 after #33 merges.
+- **The repo has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end.
 
 ## Next step
-**Ian asked for a pause.** When work resumes:
-1. Optional: `uv tool upgrade auditor`.
-2. Candidates from PLAN's backlog, none started:
-   - set up the Action's API key (Ian; at least $5 in prepaid credits) and run the real workflow once, including `upload-sarif`;
-   - scanning `main` on push or on a schedule, so the Security tab fills (billed per run);
-   - a Pascal-case `name` per SARIF rule;
+1. **Ian reviews and merges #33.** Then record 028's decisions on `main` (report and spec status, as before). Check `gh pr view 33 --json state` first, and don't push to a merged branch. The decisions:
+   - accept the deviation: the spec's "16k output tokens a run" was a 3-run total (recommend yes);
+   - defaults: keep Haiku at `medium`, and add README advice to use `--model sonnet --effort high` where the rules are written down (recommended);
+   - next: Haiku at `high` on invoicing (3 runs, about $0.05–0.10 estimated; recommended), Sonnet at `high` on rooms (about $0.65), or a pause.
+2. Optional: `uv tool upgrade auditor` after the merge.
+3. Other backlog candidates:
+   - the Action's API key (Ian; at least $5 in credits) and a real workflow run;
+   - scanning `main` for the Security tab;
+   - SARIF rule names;
    - a per-repo config file;
    - an HTML `eval.md`;
-   - rebuilding reports for older runs;
+   - rebuilding older reports;
    - OWASP/CWE tags;
-   - the rooms capacity hole or the Sonnet effort sweep (live; costed first).
+   - the rooms capacity hole.
 
 ## Open questions / awaiting approval
-- None.
+- 028's three decisions (in PR #33 and its report).
 
 ## Gotchas discovered
+- **The comparison table's "Tokens in / out" column is a total over the cell's runs,** not per run, like the cost column. Spec 028 quoted 5.4k output tokens a run as "16k a run". Divide by Runs.
+- **Sonnet at `high` effort is quick here:** about 1 minute and $0.21 estimated a run on invoicing (19–20 turns). A 3-run batch took about 3 minutes, not the 15–20 minutes estimated from 008's 9-run batch.
+- **Replaying a cell is a free baseline check.** `auditor eval <sample> --model sonnet --effort medium --out <scratch>` reproduced 018's numbers exactly, which proves the comparison's baseline before it's used.
+- **Run every deliberate break the report claims before committing the report.** 028's first draft stated a break result that hadn't been run yet. It was run and matched (5 fail), but write the report after the break, not before.
 - **Check the repo can run a demo before planning one.** Spec 027 planned a labelled-PR demo, but the repo has no `ANTHROPIC_API_KEY` secret and no `audit` label (`gh secret list`, `gh label list`). Check secrets, labels and settings before writing a live step into a spec.
 - **`gh auth refresh` can't run through `!`.** It waits for Enter and a browser one-time code. Ian ran it in a separate terminal. Even then, `gh auth status` still listed no `security_events` scope. It wasn't needed anyway: for a public repo, a classic token's `repo` scope is enough to POST `/code-scanning/sarifs`.
 - **A hand upload to code scanning:** gzip the SARIF, base64 it, and POST `{commit_sha, ref, sarif, tool_name}` with `gh api --input` (`sarif_body.py` in the session scratchpad; re-create it if needed). For a PR, use `refs/pull/N/merge` and the PR's `merge_commit_sha`. Then poll `/code-scanning/sarifs/<id>` until `processing_status` is `complete`, and list `/code-scanning/alerts?ref=...`.
