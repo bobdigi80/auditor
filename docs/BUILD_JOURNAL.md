@@ -579,3 +579,15 @@ Then a deflating discovery while writing the docs: the repo has no API key secre
 **Blog angle:** "check the ground before you plan the demo": I wrote a live-demo plan into an approved spec without checking that the repo could run it. One `gh secret list` would have caught it.
 
 **Later:** the hand demo worked. I opened a draft pull request with the old three-for-two bug, scanned it locally (Haiku, 15 seconds, $0.003 estimated), wrote the SARIF with the new command, and posted it to GitHub's code scanning API. A minute later the pull request had an "Auditor" check with two annotations, sitting exactly on the two lines the PR changed: the bug, and the test that pinned the wrong answer. Two things surprised me. The extra token permission I'd struggled to grant turned out not to be needed for a public repo. And the check went red, because GitHub fails a pull request's check on any error-level alert. So an Auditor "high" finding can now block a merge, which is either exactly what you want or a reason to think twice before switching it on.
+
+## 2026-12-17: Effort, not the model (spec 028)
+
+The question had sat in the backlog since spec 008: Sonnet, the bigger model, missed two of invoicing's subtle bugs in every run, while the cheaper Haiku found them. One was `Math.Round` using banker's rounding when the README says halves round away from zero; the other was a test that can't fail because it computes its expected value with the code under test. Was that the model, or the effort setting? In 008 I'd run Sonnet at `medium` to match Haiku, but its default is `high`.
+
+One label fix later (the comparison table couldn't tell the two efforts apart), I ran Sonnet at `high`, three times. It found all ten planted bugs in every run. Both written-rule misses went from 0 of 3 to 3 of 3, precision didn't move, and nothing it kept was invented. The batch took about three minutes and an estimated $0.63, against $0.43 at `medium`.
+
+So the answer is effort, at least on this sample. It also takes some shine off the headline I'd been quoting, "the smaller model won two samples out of three": that was at equal, deliberately reduced effort. Haiku at `medium` still gets 0.93 for $0.04, but the fair next question is what Haiku does at `high`.
+
+906 tests, 3 new recordings, $0.63 estimated (on my subscription, not charged).
+
+**Blog angle:** "check the knob before blaming the model": a fair comparison held the effort equal, and in doing so hid what the bigger model could do at its own default.
