@@ -28,7 +28,7 @@ A scan runs on your Claude Code login or an API key: see [Authentication](#authe
 To update, run `uv tool upgrade auditor`. If that says "Nothing to upgrade" after a change has landed, `uv tool install --reinstall git+https://github.com/bobdigi80/auditor` fetches it. To try a branch of a local clone, use `uv tool install --editable PATH-TO-CLONE`; it then runs whatever is checked out there.
 
 ### Findings in VS Code
-Install Microsoft's [SARIF Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer) extension, open the scanned repo in VS Code, then open a run's `report.sarif`. The viewer lists the findings by file and by rule (one rule per category), and each one opens at its line. Paths in the file are relative to the repo, so it holds no local path and can be shared as it is. Only findings the checker kept are in it; the dropped count is in its run details.
+Install Microsoft's [SARIF Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer) extension, open the scanned repo in VS Code, then open a run's `report.sarif`. The viewer lists the findings by file and by rule (one rule per category), and each one opens at its line. Each finding also carries the code around it, and each rule links to its [category](#finding-categories) here. Paths in the file are relative to the repo, so it holds no local path and can be shared as it is (though it holds a few lines of your code per finding). Only findings the checker kept are in it; the dropped count is in its run details.
 
 ## How it works
 ```
@@ -51,6 +51,27 @@ repository ──► agent (Claude + 4 read-only tools)
 - **The checker** keeps a finding only if its evidence quote is in the file within 3 lines of the cited line. Invented findings and misquotes are dropped with a reason, never repaired.
 - **Checker feedback** (on by default): the checker tells the agent once which findings it would drop and why, and the agent may resubmit. The final list is still checked, so feedback can't let an unverified finding through.
 - **The eval** runs the agent against three sample repos and scores the kept findings against each repo's answer key: recall, precision, decoys flagged, known extras found, invented findings dropped, cost. The key sits outside the folder the agent can read. Live runs are recorded, so CI replays every one for free and pins its scores.
+
+## Finding categories
+Every finding has one of six categories. In `report.sarif` each is a rule, and its help link points here. The examples are from a scan of the loans sample.
+
+### `bug`
+Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers. Example: `renew_all` counts failed renewals as successes.
+
+### `security`
+Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input. Example: a search query built by string interpolation (SQL injection), or passwords hashed with unsalted MD5.
+
+### `error_handling`
+Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen. Example: a bare `except` that hides an export failure and reports success.
+
+### `resource_leak`
+A file, connection or other resource that isn't released on every path, including when an error is raised. Example: a CSV file that isn't closed when writing it fails.
+
+### `dead_code`
+Code that can never run or whose result is never used. Example: a limit check placed after a `return`, so it never runs.
+
+### `test_gap`
+A test that can't fail, asserts too little, or leaves important behaviour untested. Example: a test with no assertion, or one that only checks a result isn't `None`.
 
 ## Results so far
 From spec 008's runs (December 2026): Claude Haiku 5.5 and Sonnet 5.5 at medium effort, 3 runs per cell, with checker feedback. Recall is the share of planted bugs found. Precision is the share of kept findings that were planted bugs; since spec 015, findings at **known extras** (real defects nobody planted, each proven by a test) count neither way.

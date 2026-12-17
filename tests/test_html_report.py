@@ -321,9 +321,46 @@ def test_the_policy_hashes_match_the_inline_script_and_style() -> None:
 # Snapshot --------------------------------------------------------------------------------------
 
 
+BANNER = (
+    "<p><strong>Test snapshot.</strong> The links hold a &lt;root&gt; placeholder and won't "
+    "open. A real report is in a scanned repo's <code>.auditor/runs/</code>.</p>"
+)
+TITLE_MARK = "TEST SNAPSHOT: "
+
+
+def as_snapshot(html: str) -> str:
+    """The pinned copy of a page (spec 026): `<root>` for the local path, and a banner and a
+    marked title so nobody mistakes it for a real report. Each place it rewrites must occur
+    exactly once, so a change to the page's skeleton fails here rather than losing the banner."""
+    for marker in ("<body>\n", "<title>"):
+        assert html.count(marker) == 1, marker
+    html = html.replace(LOANS_ROOT.path.as_posix().lstrip("/"), "<root>")
+    html = html.replace("<body>\n", f"<body>\n{BANNER}\n")
+    return html.replace("<title>", f"<title>{TITLE_MARK}")
+
+
+def test_the_snapshot_rewrite_needs_its_markers() -> None:
+    with pytest.raises(AssertionError, match="<body>"):
+        as_snapshot("<title>x</title><body>no newline</body>")
+    with pytest.raises(AssertionError, match="<title>"):
+        as_snapshot("<title>a</title><title>b</title><body>\n</body>")
+
+
+def test_a_real_page_has_no_banner() -> None:
+    html = page(scan_result(LOANS_ROOT, FINDINGS), LOANS_ROOT)
+    assert "Test snapshot" not in html
+    assert TITLE_MARK not in html
+
+
+def test_the_snapshot_says_it_is_a_test_page() -> None:
+    text = SNAPSHOT.read_text(encoding="utf-8")
+    assert f"<body>\n{BANNER}\n" in text
+    assert f"<title>{TITLE_MARK}Auditor: repo</title>" in text
+
+
 def test_matches_the_snapshot() -> None:
     result = scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED])
-    html = page(result, LOANS_ROOT).replace(LOANS_ROOT.path.as_posix().lstrip("/"), "<root>")
+    html = as_snapshot(page(result, LOANS_ROOT))
     if os.environ.get("UPDATE_SNAPSHOTS"):
         SNAPSHOT.write_text(html, encoding="utf-8", newline="\n")
         pytest.skip("snapshot updated")

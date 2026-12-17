@@ -116,6 +116,22 @@ def test_the_page_links_to_vs_code_without_no_links(
     assert "vscode://file/" in html
 
 
+def test_the_sarif_has_the_code_around_each_finding_and_no_local_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Spec 026: `scan` hands the root to the SARIF writer, so the context comes from the
+    scanned repo, and the file still holds no absolute path."""
+    result = scan(monkeypatch, completed(), tmp_path)
+
+    assert result.exit_code == 0, result.output
+    text = (only_run_folder(tmp_path) / "report.sarif").read_text(encoding="utf-8")
+    [found] = json.loads(text)["runs"][0]["results"]
+    [location] = found["locations"]
+    context = location["physicalLocation"]["contextRegion"]
+    assert context["startLine"] <= GOOD["line"] <= context["endLine"]
+    assert LOANS.repo.resolve().as_posix().lstrip("/") not in text
+
+
 def test_progress_goes_to_stderr(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     result = scan(monkeypatch, completed(), tmp_path)
 

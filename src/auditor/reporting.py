@@ -149,7 +149,7 @@ def write_run(
         encoding="utf-8",
         newline="\n",
     )
-    (folder / "report.sarif").write_text(sarif_json(result), encoding="utf-8", newline="\n")
+    (folder / "report.sarif").write_text(sarif_json(result, root), encoding="utf-8", newline="\n")
     with (folder / "messages.jsonl").open("w", encoding="utf-8") as out:
         for message in messages:
             record = {"type": type(message).__name__, **dataclasses.asdict(message)}
