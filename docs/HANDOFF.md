@@ -19,16 +19,15 @@ Updated: 2026-12-17 16:40 (end of session: 025 closed; 026 and 027 merged; the c
 - One live run this session: $0.0030 estimated, on Ian's subscription.
 
 ## Current state
-- `main` is green. **One open PR: #32, a draft demo, not for merging.** Its alerts are open in the repo's code scanning list.
+- `main` is green. **One open PR: #32, a draft demo, not for merging. Ian decided (2026-12-17) to leave it and its two alerts up as a live example for the case study.** Don't close it, dismiss the alerts or delete `demo/027-code-scanning` without asking.
 - 26 ADRs. 902 passed, 10 skipped.
 - The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 (`auditor sarif`).
 - **The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end, and neither has the Action's upload step.
 
 ## Next step
 **Ian asked for a pause.** When work resumes:
-1. **PR #32 and its two alerts:** close the PR, and dismiss the alerts or leave them? Ian's call: both are public, and closing or dismissing is outward-facing. Don't delete the branch without asking.
-2. Optional: `uv tool upgrade auditor`.
-3. Candidates from PLAN's backlog, none started:
+1. Optional: `uv tool upgrade auditor`.
+2. Candidates from PLAN's backlog, none started:
    - set up the Action's API key (Ian; at least $5 in prepaid credits) and run the real workflow once, including `upload-sarif`;
    - scanning `main` on push or on a schedule, so the Security tab fills (billed per run);
    - a Pascal-case `name` per SARIF rule;
@@ -39,7 +38,7 @@ Updated: 2026-12-17 16:40 (end of session: 025 closed; 026 and 027 merged; the c
    - the rooms capacity hole or the Sonnet effort sweep (live; costed first).
 
 ## Open questions / awaiting approval
-- What to do with PR #32 and its alerts (above).
+- None.
 
 ## Gotchas discovered
 - **Check the repo can run a demo before planning one.** Spec 027 planned a labelled-PR demo, but the repo has no `ANTHROPIC_API_KEY` secret and no `audit` label (`gh secret list`, `gh label list`). Check secrets, labels and settings before writing a live step into a spec.
