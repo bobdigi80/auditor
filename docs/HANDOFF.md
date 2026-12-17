@@ -1,52 +1,47 @@
 # Handoff
-Updated: 2026-12-16 22:20 (end of session: 022 closed, Auditor installed, 023 and 024 merged, 025 built and in PR #29)
+Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pausing)
 
 ## Just completed
-- **022 closed out:** deviations accepted. The live demo ran (Haiku on a copy of loans, 17 s, **$0.0049 estimated**, 8 kept), and **the first real VS Code click works**. Ian's first try was on the test snapshot by mistake, whose `<root>` links can't open.
-- **Auditor installed for real** with `uv tool install git+https://github.com/bobdigi80/auditor`, and **`uv tool upgrade auditor` is proven** (after #27 it rebuilt from the merge). The exe is in the user's `.local\bin`, which **isn't on PATH yet**.
-- **Spec 023, report polish** (PR #27, merged; deviations 1–3 accepted):
-  - `report:` names `report.html`;
-  - `scan --no-links`;
-  - the Action uploads `report.html` and passes `--no-links`;
-  - `report.md` is safe to `cat`.
-- **Spec 024, SARIF output** (PR #28, merged; ADR-025; deviations 1–4 accepted):
-  - `report.sarif` for every scan: one rule per category, kept findings only, repo-relative paths, the run's facts in the invocation;
-  - `clean_text` moved to `markdown.py`, `quote_lines` to `findings.py`;
-  - **validated by hand with Microsoft's Sarif.Multitool 5.10.0 (MIT): 0 errors, 0 warnings**, after fixing its one warning (a rule `name` equal to its `id`).
-- **Spec 025, `auditor runs` and `auditor show`** (**PR #29, open, CI green**):
-  - read-only commands to list a repo's scans and reprint one exactly as `scan` did (a shared `cli.print_result`);
-  - every planted `result.json` validated, size-capped, links refused, ids can't climb out, output made safe;
-  - found and fixed: `summary_lines` didn't make the model name, effort or status detail safe (deviation 1);
-  - 858 passed, 10 skipped.
-- Recorded decisions are on `main` for 022, 023 and 024. **025's are in the PR, not yet answered.**
-- One live run all session: $0.0049.
+- **025 closed out:** deviations 1–4 accepted and recorded on `main`.
+- **Installed tool upgraded** to the 025 merge (`f5e0d78`); `auditor runs` and `auditor show` work from the installed exe on the demo copy of loans (1 run, 8 kept, $0.0049). `show` takes no `--no-links` (that's a `scan` option).
+- **SARIF Viewer installed** (`MS-SarifVSCode.sarif-viewer` v3.4.5, on Ian's word). VS Code was opened on the demo copy with its `report.sarif`; **Ian hasn't reported what he saw yet.**
+- **Spec 026, tidy-ups** (PR #30, merged as `9b8c999`; deviations 1–2 accepted):
+  - each SARIF result has a `contextRegion` (3 lines each side, clamped, checked read, `clean_text`); none without a root or a readable file;
+  - each SARIF rule has a `helpUri` to a new README "Finding categories" section; a test checks every anchor exists;
+  - `CONTEXT_LINES` moved to `findings.py`, shared by both reports;
+  - the `report.html` snapshot has a "Test snapshot" banner and a `TEST SNAPSHOT: ` title, added by the test only;
+  - a deliberate break found no test covered `write_run` passing the root to the SARIF writer; a scan-level test now does;
+  - Sarif.Multitool: 0 errors, 0 warnings. SARIF2011 gone; SARIF2012's help-link note gone, its friendly-name note remains (deviation 1; rule names are a new backlog item).
+- No live runs this session. Nothing cost money.
 
 ## Current state
-- `main` (`5b76287` before this handoff) is green. **One open PR: #29** (025), CI green, ready to merge.
-- 25 ADRs. 858 tests on the 025 branch (821 on `main`).
-- The installed tool is at 024's merge or earlier. After merging #29, `uv tool upgrade auditor` picks up `runs` and `show`.
+- `main` (`e6f224c` before this handoff) is green. **No open PRs.**
+- 25 ADRs (026 needed none). 870 passed, 10 skipped.
+- The installed tool is at 025's merge; `uv tool upgrade auditor` picks up 026.
+- `auditor.exe` is still not on PATH: Ian will run `! uv tool update-shell` himself.
 
 ## Next step
-1. **Ian merges #29**, then record 025's decisions on `main` (report and spec status, as for 024): deviations 1–4 (recommend yes). Check `gh pr view 29 --json state` first; don't push to a merged branch.
-2. **`uv tool upgrade auditor`**, then `auditor runs` in any scanned repo.
-3. **The 024 SARIF Viewer check (still open):** install `MS-SarifVSCode.sarif-viewer` (Ian's call, or on his word), open the demo copy of loans (session scratchpad `demo/loans`, which a reboot may clear) and its `.auditor/runs/20261216-1949-loans/report.sarif`. Expect 8 results under 6 rules. If the scratchpad is gone, open `samples/loans/repo` as the workspace and `tests/snapshots/report.sarif`, whose paths are relative to it.
-4. **PATH:** `! uv tool update-shell`, then a new terminal.
-5. **Then spec 026,** or a pause: the daily-use run (021–025) is complete. Candidates from PLAN's backlog:
-   - small tidy-ups: a banner on the `report.html` snapshot, and a `contextRegion` plus rule `helpUri` in the SARIF;
+**Ian asked for a pause.** The daily-use run (021–025) and its tidy-ups (026) are complete. When work resumes:
+1. **The SARIF Viewer check (still open):** VS Code with the demo copy of loans as the workspace (a previous session's scratchpad, `demo/loans`, which a reboot may clear) and its `.auditor/runs/20261216-1949-loans/report.sarif`. Expect 8 results under 6 rules, each opening at its line. After `uv tool upgrade auditor`, a new scan's `report.sarif` also shows the code context. If the scratchpad is gone, open `samples/loans/repo` as the workspace and `tests/snapshots/report.sarif`.
+2. **`uv tool upgrade auditor`** to pick up 026.
+3. Candidates from PLAN's backlog, none started:
    - uploading SARIF to GitHub code scanning (needs `security-events: write` and repo settings: ask first);
+   - a Pascal-case `name` per SARIF rule (advisory; new from 026);
    - a per-repo config file;
    - an HTML `eval.md`;
-   - rebuilding reports for older runs (left out of 025, Q1);
+   - rebuilding reports for older runs;
    - OWASP/CWE tags (schema change, re-record);
    - the rooms capacity hole or the Sonnet effort sweep (live; costed first).
 
-   I recommended the tidy-ups or a pause.
-
 ## Open questions / awaiting approval
-- 025: deviations 1–4 (in PR #29).
-- The 024 SARIF Viewer check.
+- The SARIF Viewer check (Ian's to do and report).
 
 ## Gotchas discovered
+- **Sarif.Multitool exits 1 when `--level` includes `Note` and `--kind Fail`,** even with 0 errors and 0 warnings: the advisory notes count. Validate with `--level "Error;Warning"` for a pass/fail exit code, and run it again with `Note` to read the notes. It's still installed in a previous session's scratchpad (`sarif-tool/sarif.exe`), which a reboot may clear.
+- **One Multitool rule id can carry several different notes.** SARIF2012 was both `ProvideHelpUri` and `ProvideFriendlyName`; report 024 summarised it as help links only. Read the message ids in the validator's output file (`results[].message.id`), not a summary of them.
+- **Test the wiring, not just the writer.** All of 026's SARIF tests called `sarif_json` directly, so dropping the root in `reporting.write_run` broke nothing until a scan-level test (`test_cli_scan.py`) read the written file. When a new argument is threaded through, break the call site on purpose.
+- **The checker drops very short quotes** (`x = 1` is `evidence_too_short`). A hostile or edge-case test needs a quote long enough to be kept, and should assert `len(result.check.kept) == 1` first.
+- **The last line of a sample file has no context after it** (`members.py:41`). Don't assert "context on both sides" for every loans finding.
 - **Sarif.Multitool usage.** Install it outside the repo with `dotnet tool install Sarif.Multitool --tool-path <scratch>`; no global install needed. Validate with `<scratch>/sarif validate <file> --output <scratch>/out.sarif --log ForceOverwrite --level "Error;Warning;Note" --kind "Fail"`.
   - There's no `--force`. A bad option prints only the help, which looks like output.
   - A relative `--output` lands in the working folder: a stray `x` ended up in the repo root this session (moved out, never committed).

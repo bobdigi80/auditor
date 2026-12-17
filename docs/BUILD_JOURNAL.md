@@ -553,3 +553,11 @@ Second, I'd misread the validator's notes yesterday. Report 024 said Sarif.Multi
 870 tests, no new dependencies, nothing stale, nothing live.
 
 **Blog angle:** "test the wiring, not just the parts": a feature can be fully tested and still never switched on, if no test goes through the path a user actually takes.
+
+## 2026-12-17: End of session, and a pause
+
+A short session: 025's decisions recorded, my installed copy upgraded, and 026 drafted, approved, built and merged in one sitting. No live runs and nothing spent. That makes six specs in three days (021 to 026) that turned Auditor from an eval harness into a tool I'd use on my own code: install it, scan a folder, read the findings on a page or in VS Code's SARIF viewer, and look back at old scans.
+
+So I'm pausing here. The backlog still has bigger items (findings in GitHub's Security tab, a config file, more eval work), but nothing I'm reaching for yet. The one loose end is mine: looking at the findings in the SARIF viewer and saying what I saw.
+
+**Blog angle:** "know when to stop": after a run of small, shipped specs, a pause with a clean `main` and no open PRs is a fine place to stand.
