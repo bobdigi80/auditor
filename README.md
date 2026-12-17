@@ -84,6 +84,7 @@ From spec 008's runs (December 2026): Claude Haiku 5.5 and Sonnet 5.5 at medium 
 
 - **The smaller model won two samples out of three,** at about a twelfth of Sonnet's estimated cost per bug found.
 - **Sonnet earned its price where the rules are only implied,** which describes most legacy code. It found the inconsistencies between files that Haiku missed, and on rooms every other finding it kept was a real defect too.
+- **Effort matters for Sonnet on written rules** (spec 028). At `high` effort, its default, Sonnet found all 10 invoicing bugs in all 3 runs (recall 1.00, up from 0.77 at `medium`). That includes banker's rounding against the README's rule and the test that can't fail, which it missed in every `medium` run. It cost $0.63 estimated for the 3 runs, against $0.43 at `medium` and $0.04 for Haiku's 0.93. Haiku at `high` hasn't been measured. See [`docs/results/028-sonnet-effort.md`](docs/results/028-sonnet-effort.md).
 - **Checker feedback** turned all 12 of Sonnet's dropped-but-real findings (right quote, line cited a few lines off) into hits, without loosening the check.
 - **Most of the "false positives" were real.** 38 of the 67 findings that matched nothing in the keys were 7 real defects nobody planted. Each is now a known extra with a proof. Recall is unchanged. Most of the 29 left say "no test covers this", where the samples' test gaps are deliberate.
 
