@@ -80,6 +80,11 @@ Sarif.Multitool still reports 0 errors and 0 warnings, and its context and help-
 - **The context is read when the file is written, not when the finding was checked.** A file edited between the check and the write would show newer lines. That's the same as `report.html`, and the window is milliseconds.
 
 ## Decisions needing approval
+**Answered 2026-12-17:** CI passed on PR #30, merged as `9b8c999`.
+1. Deviations 1–2 are accepted.
+2. The SARIF Viewer check wasn't reported before the merge, so it's still open.
+3. Next: a pause.
+
 1. **Accept deviations 1–2?** **Recommend yes.** 1 corrects a misreading in report 024 and leaves a separate, advisory item. 2 is a test the spec's own break plan called for.
 2. **The SARIF Viewer check.** VS Code has the demo copy of loans open, with its 024 `report.sarif` and the new `report-026.sarif` from the session scratchpad. Do the 8 results show, does one open at its line, and is the code context visible in a result's details? Your answer goes in the handoff.
 3. **Next.** Candidates from the backlog:

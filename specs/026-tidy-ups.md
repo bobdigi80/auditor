@@ -1,5 +1,5 @@
 # 026: Tidy-ups: a snapshot banner, SARIF context regions and rule help links
-Status: Built (2026-12-17). Approved (2026-12-17). Q1–Q3: recommendations accepted (helpUri only, no `help` text; a README section per category; the banner in the snapshot only).
+Status: Built (2026-12-17); deviations 1–2 accepted (see the report). Approved (2026-12-17). Q1–Q3: recommendations accepted (helpUri only, no `help` text; a README section per category; the banner in the snapshot only).
 
 ## Goal
 Three small items from the backlog. The pinned `report.html` snapshot should say it's a test page, so nobody tries to click its placeholder links again. `report.sarif` should give each result the code around it (`contextRegion`) and each rule a help link (`helpUri`), the two advisory notes Sarif.Multitool left in spec 024 (SARIF2011, SARIF2012).
