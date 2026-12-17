@@ -18,7 +18,7 @@ Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pau
 - `main` (`e6f224c` before this handoff) is green. **No open PRs.**
 - 25 ADRs (026 needed none). 870 passed, 10 skipped.
 - The installed tool is at 025's merge; `uv tool upgrade auditor` picks up 026.
-- `auditor.exe` is still not on PATH: Ian will run `! uv tool update-shell` himself.
+- The user's `.local\bin` is on PATH now (`uv tool update-shell`, 2026-12-17). Shells opened before that still need the full path, or a restart.
 
 ## Next step
 **Ian asked for a pause.** The daily-use run (021–025) and its tidy-ups (026) are complete. When work resumes:
