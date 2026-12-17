@@ -54,8 +54,18 @@ SONNET_FB = an_eval("claude-sonnet-5-5", feedback=True, hits=[[10, 30], [10, 30]
 
 
 def test_config_labels() -> None:
-    assert config_label(HAIKU) == "haiku-5-5"
-    assert config_label(SONNET_FB) == "sonnet-5-5 + feedback"
+    """Spec 028, Q1: the effort is always shown, the default included."""
+    assert config_label(HAIKU) == "haiku-5-5 medium"
+    assert config_label(SONNET_FB) == "sonnet-5-5 medium + feedback"
+
+
+def test_results_differing_only_in_effort_get_different_labels() -> None:
+    high = SONNET_FB.model_copy(update={"effort": "high"})
+    assert config_label(high) == "sonnet-5-5 high + feedback"
+    assert config_label(high) != config_label(SONNET_FB)
+    table = compare_markdown([SONNET_FB, high])
+    assert "| sonnet-5-5 medium + feedback |" in table
+    assert "| sonnet-5-5 high + feedback |" in table
 
 
 def test_the_summary_table_has_a_row_per_configuration_and_sample() -> None:
@@ -65,15 +75,15 @@ def test_the_summary_table_has_a_row_per_configuration_and_sample() -> None:
     header = next(line for line in lines if line.startswith("| Configuration |"))
     assert "| Recall |" in header and "| Subtle |" in header and "| Est. cost |" in header
     rows = [line for line in lines if line.startswith("| haiku") or line.startswith("| sonnet")]
-    assert rows[0].startswith("| haiku-5-5 | demo | 2 | 0.50 (0.33-0.67) |")
-    assert rows[1].startswith("| sonnet-5-5 + feedback | demo | 2 | 0.67 (0.67-0.67) |")
+    assert rows[0].startswith("| haiku-5-5 medium | demo | 2 | 0.50 (0.33-0.67) |")
+    assert rows[1].startswith("| sonnet-5-5 medium + feedback | demo | 2 | 0.67 (0.67-0.67) |")
 
 
 def test_the_bug_grid_shows_k_of_n_per_configuration() -> None:
     text = compare_markdown([HAIKU, SONNET_FB])
 
     assert "### demo: planted bugs found in k of N runs" in text
-    assert "| Bug | Difficulty | haiku-5-5 | sonnet-5-5 + feedback |" in text
+    assert "| Bug | Difficulty | haiku-5-5 medium | sonnet-5-5 medium + feedback |" in text
     assert "| B01 | subtle | 2 of 2 | 2 of 2 |" in text
     assert "| B02 | textbook | 1 of 2 | 2 of 2 |" in text
     assert "| B03 | textbook | 0 of 2 | 0 of 2 |" in text
@@ -137,7 +147,7 @@ def test_the_command_prints_and_writes_the_table(tmp_path: Path) -> None:
 
     assert result.exit_code == 0, result.output
     assert out.read_text(encoding="utf-8") == result.stdout
-    assert "sonnet-5-5 + feedback" in result.stdout
+    assert "sonnet-5-5 medium + feedback" in result.stdout
 
 
 def test_the_command_fails_cleanly_on_a_bad_input(tmp_path: Path) -> None:

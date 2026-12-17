@@ -31,9 +31,10 @@ def load_eval(path: Path) -> EvalResult:
 
 
 def config_label(result: EvalResult) -> str:
-    """`sonnet-5-5 + feedback`: the model without its `claude-` prefix, and the feedback mode."""
+    """`sonnet-5-5 high + feedback`: the model without its `claude-` prefix, the effort (always,
+    the default included, spec 028), and the feedback mode."""
     model = result.model.removeprefix("claude-")
-    return model + (" + feedback" if result.checker_feedback else "")
+    return f"{model} {result.effort}" + (" + feedback" if result.checker_feedback else "")
 
 
 def compare_markdown(results: Sequence[EvalResult]) -> str:
