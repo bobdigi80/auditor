@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from urllib.parse import quote
 
 from auditor.findings import (
+    CONTEXT_LINES,
     DroppedFinding,
     ScanResult,
     VerifiedFinding,
@@ -23,9 +24,6 @@ from auditor.findings import (
 )
 from auditor.tools import RepoRoot, ToolError
 from auditor.tools.files import load_text_lines
-
-CONTEXT_LINES = 3
-"""Lines of code shown before the matched line and after the quote's last line."""
 
 STYLE = """
 :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #5f6368; --bg: #ffffff;

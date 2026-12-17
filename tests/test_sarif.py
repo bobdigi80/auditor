@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from auditor import __version__
-from auditor.findings import Category, ScanResult, ScanStatus, quote_lines
+from auditor.findings import CONTEXT_LINES, Category, ScanResult, ScanStatus, quote_lines
 from auditor.sarif import sarif_json
 from auditor.tools import RepoRoot
 
@@ -24,12 +24,13 @@ ESC, BEL, CSI, RLO, WJ = chr(0x1B), chr(0x07), chr(0x9B), chr(0x202E), chr(0x206
 HOSTILE = [ESC, BEL, CSI, RLO, WJ]
 
 
-def log_of(result: ScanResult) -> Any:
-    return json.loads(sarif_json(result))
+def log_of(result: ScanResult, root: RepoRoot | None = None) -> Any:
+    return json.loads(sarif_json(result, root))
 
 
 def sarif(findings: list[dict[str, object]], root: RepoRoot = LOANS_ROOT) -> Any:
-    return log_of(scan_result(root, findings))
+    """The log of a scan of `root`, written with the root, as `scan` writes it."""
+    return log_of(scan_result(root, findings), root)
 
 
 def results(log: Any) -> list[Any]:
@@ -70,6 +71,30 @@ def test_the_driver_names_auditor_and_has_one_rule_per_category() -> None:
     for rule in driver["rules"]:
         assert rule["shortDescription"]["text"]
         assert rule["fullDescription"]["text"]
+
+
+def github_anchor(heading: str) -> str:
+    """GitHub's anchor for a Markdown heading: lower case, punctuation other than `-` and `_`
+    removed (backticks included), spaces to `-`."""
+    kept = "".join(c for c in heading.strip().lower() if c.isalnum() or c in " -_")
+    return kept.replace(" ", "-")
+
+
+def test_github_anchor_matches_githubs_rule() -> None:
+    assert github_anchor("`error_handling`") == "error_handling"
+    assert github_anchor("Findings in VS Code") == "findings-in-vs-code"
+    assert github_anchor("`auditor runs`") == "auditor-runs"
+
+
+def test_every_rule_links_to_its_readme_heading() -> None:
+    """Spec 026: `helpUri` is the README section for the category. If a heading is renamed,
+    this fails here rather than as a dead link on GitHub."""
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    anchors = {github_anchor(line[4:]) for line in readme.splitlines() if line.startswith("### ")}
+    rules = sarif(FINDINGS)["runs"][0]["tool"]["driver"]["rules"]
+    for rule in rules:
+        assert rule["helpUri"] == f"https://github.com/bobdigi80/auditor#{rule['id']}"
+        assert rule["id"] in anchors, rule["id"]
 
 
 # Results ----------------------------------------------------------------------------------------
@@ -149,7 +174,7 @@ def test_a_path_with_a_space_and_non_ascii_is_percent_encoded(tmp_path: Path) ->
 
 
 def test_no_absolute_path_and_no_original_uri_base_ids() -> None:
-    text = sarif_json(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]))
+    text = sarif_json(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]), LOANS_ROOT)
     absolute = LOANS_ROOT.path
     for spelling in {absolute.as_posix(), str(absolute), json.dumps(str(absolute))[1:-1]}:
         assert spelling not in text
@@ -181,6 +206,86 @@ def test_hostile_text_is_gone_raw_and_escaped(tmp_path: Path) -> None:
         "Bad ]0;pwned title here\n\nLine one [2J\nLine two 31m\n\nFix: Do [1mthis"
     )
     assert physical(found)["region"]["snippet"]["text"] == "x = 1  # [31mred evil0m"
+
+
+# The code around each result (spec 026) ---------------------------------------------------------
+
+
+def file_lines(root: RepoRoot, file: str) -> list[str]:
+    return (root.path / file).read_text(encoding="utf-8").splitlines()
+
+
+def test_each_result_has_the_code_around_it() -> None:
+    extra: list[int] = []
+    for found in results(sarif(FINDINGS)):
+        location = physical(found)
+        region, context = location["region"], location["contextRegion"]
+        lines = file_lines(LOANS_ROOT, location["artifactLocation"]["uri"])
+        assert context["startLine"] == max(1, region["startLine"] - CONTEXT_LINES)
+        assert context["endLine"] == min(len(lines), region["endLine"] + CONTEXT_LINES)
+        expected = lines[context["startLine"] - 1 : context["endLine"]]
+        assert context["snippet"]["text"] == "\n".join(expected)
+        extra.append(len(expected) - (region["endLine"] - region["startLine"] + 1))
+    # members.py:41 is that file's last line, so not every result has context after it, but
+    # one mid-file result must have the full context on both sides.
+    assert 2 * CONTEXT_LINES in extra
+
+
+def test_the_context_is_clamped_to_the_file(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text("first = 1\nsecond = 2\nthird = 3\n", encoding="utf-8")
+    root = RepoRoot(tmp_path)
+    top = loans_finding(0, file="app.py", line=1, evidence="first = 1")
+    bottom = loans_finding(0, file="app.py", line=3, evidence="third = 3")
+    contexts = [physical(found)["contextRegion"] for found in results(sarif([top, bottom], root))]
+    whole = {"startLine": 1, "endLine": 3, "snippet": {"text": "first = 1\nsecond = 2\nthird = 3"}}
+    assert contexts == [whole, whole]
+
+
+def test_no_context_without_a_root() -> None:
+    log = log_of(scan_result(LOANS_ROOT, FINDINGS))
+    assert all("contextRegion" not in physical(found) for found in results(log))
+    with_root = sarif(FINDINGS)
+    for found in results(with_root):
+        del physical(found)["contextRegion"]
+    assert log == with_root  # nothing else depends on the root
+
+
+def test_no_context_when_the_file_cannot_be_read_now(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text("password = 'hunter2' + suffix\n", encoding="utf-8")
+    root = RepoRoot(tmp_path)
+    finding = loans_finding(0, file="app.py", line=1, evidence="password = 'hunter2' + suffix")
+    result = scan_result(root, [finding])
+    assert len(result.check.kept) == 1
+    (tmp_path / "app.py").unlink()
+    [found] = results(log_of(result, root))
+    assert "contextRegion" not in physical(found)
+    assert physical(found)["region"]["snippet"]["text"] == "password = 'hunter2' + suffix"
+
+
+def test_hostile_file_text_around_the_quote_is_gone(tmp_path: Path) -> None:
+    hostile = f"# {ESC}[31mred{BEL} {RLO}evil{CSI}0m{WJ}"
+    (tmp_path / "app.py").write_text(f"total = compute(1)\n{hostile}\n", encoding="utf-8")
+    root = RepoRoot(tmp_path)
+    finding = loans_finding(0, file="app.py", line=1, evidence="total = compute(1)")
+    result = scan_result(root, [finding])
+    assert len(result.check.kept) == 1
+    text = sarif_json(result, root)
+    [found] = results(json.loads(text))
+    context = physical(found)["contextRegion"]
+    assert context["endLine"] == 2  # the hostile line is inside the context
+    for char in HOSTILE:
+        assert char not in text
+        assert json.dumps(char)[1:-1] not in text
+    assert context["snippet"]["text"] == "total = compute(1)\n# [31mred evil0m"
+
+
+def test_both_reports_use_one_context_size() -> None:
+    from auditor import findings, html_report
+    from auditor import sarif as sarif_module
+
+    assert html_report.CONTEXT_LINES is findings.CONTEXT_LINES
+    assert sarif_module.CONTEXT_LINES is findings.CONTEXT_LINES
+    assert "CONTEXT_LINES =" not in Path(html_report.__file__).read_text(encoding="utf-8")
 
 
 # The invocation ---------------------------------------------------------------------------------
@@ -226,7 +331,7 @@ def test_the_file_is_json_ending_in_one_newline() -> None:
 
 
 def test_matches_the_snapshot() -> None:
-    text = sarif_json(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]))
+    text = sarif_json(scan_result(LOANS_ROOT, [*FINDINGS, *DROPPED]), LOANS_ROOT)
     if os.environ.get("UPDATE_SNAPSHOTS"):
         SNAPSHOT.write_text(text, encoding="utf-8", newline="\n")
         pytest.skip("snapshot updated")

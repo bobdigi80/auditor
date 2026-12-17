@@ -188,6 +188,11 @@ def by_severity(kept: Iterable[VerifiedFinding]) -> list[VerifiedFinding]:
     return sorted(kept, key=lambda k: (_SEVERITY_RANK[k.finding.severity], k.file, k.matched_line))
 
 
+CONTEXT_LINES = 3
+"""Lines of code shown before the matched line and after the quote's last line, in
+`report.html` and in `report.sarif`'s context regions (specs 022, 026)."""
+
+
 def quote_lines(evidence: str) -> list[str]:
     """The lines a quote spans, with blank lines at either end trimmed (specs 022, 024): its
     first line is the matched line, so the quote ends at matched_line + len(...) - 1."""

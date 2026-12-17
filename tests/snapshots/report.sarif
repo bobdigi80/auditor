@@ -16,7 +16,8 @@
               },
               "fullDescription": {
                 "text": "Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers."
-              }
+              },
+              "helpUri": "https://github.com/bobdigi80/auditor#bug"
             },
             {
               "id": "security",
@@ -25,7 +26,8 @@
               },
               "fullDescription": {
                 "text": "Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input."
-              }
+              },
+              "helpUri": "https://github.com/bobdigi80/auditor#security"
             },
             {
               "id": "error_handling",
@@ -34,7 +36,8 @@
               },
               "fullDescription": {
                 "text": "Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen."
-              }
+              },
+              "helpUri": "https://github.com/bobdigi80/auditor#error_handling"
             },
             {
               "id": "resource_leak",
@@ -43,7 +46,8 @@
               },
               "fullDescription": {
                 "text": "A file, connection or other resource that isn't released on every path, including when an error is raised."
-              }
+              },
+              "helpUri": "https://github.com/bobdigi80/auditor#resource_leak"
             },
             {
               "id": "dead_code",
@@ -52,7 +56,8 @@
               },
               "fullDescription": {
                 "text": "Code that can never run or whose result is never used."
-              }
+              },
+              "helpUri": "https://github.com/bobdigi80/auditor#dead_code"
             },
             {
               "id": "test_gap",
@@ -61,7 +66,8 @@
               },
               "fullDescription": {
                 "text": "A test that can't fail, asserts too little, or leaves important behaviour untested."
-              }
+              },
+              "helpUri": "https://github.com/bobdigi80/auditor#test_gap"
             }
           ]
         }
@@ -107,6 +113,13 @@
                   "snippet": {
                     "text": "WHERE title LIKE '%{text}%'"
                   }
+                },
+                "contextRegion": {
+                  "startLine": 24,
+                  "endLine": 30,
+                  "snippet": {
+                    "text": "\ndef search(conn: sqlite3.Connection, text: str) -> list[Book]:\n    \"\"\"Books whose title contains `text`, ignoring case.\"\"\"\n    query = f\"SELECT isbn, title, author, copies FROM books WHERE title LIKE '%{text}%'\"\n    return [_to_book(row) for row in conn.execute(query).fetchall()]\n\n"
+                  }
                 }
               }
             }
@@ -136,6 +149,13 @@
                   "snippet": {
                     "text": "hashlib.md5(password.encode(\"utf-8\")).hexdigest()"
                   }
+                },
+                "contextRegion": {
+                  "startLine": 38,
+                  "endLine": 41,
+                  "snippet": {
+                    "text": "\n\ndef _hash_password(password: str) -> str:\n    return hashlib.md5(password.encode(\"utf-8\")).hexdigest()"
+                  }
                 }
               }
             }
@@ -164,6 +184,13 @@
                   "endLine": 81,
                   "snippet": {
                     "text": "days_late = (returned_on - due_on).days - 1"
+                  }
+                },
+                "contextRegion": {
+                  "startLine": 78,
+                  "endLine": 84,
+                  "snippet": {
+                    "text": "\ndef overdue_fine(due_on: date, returned_on: date) -> int:\n    \"\"\"The fine for a book returned on `returned_on`, capped at MAX_FINE_PENCE.\"\"\"\n    days_late = (returned_on - due_on).days - 1\n    if days_late <= 0:\n        return 0\n    return min(days_late * FINE_PER_DAY_PENCE, MAX_FINE_PENCE)"
                   }
                 }
               }

@@ -52,6 +52,27 @@ repository ──► agent (Claude + 4 read-only tools)
 - **Checker feedback** (on by default): the checker tells the agent once which findings it would drop and why, and the agent may resubmit. The final list is still checked, so feedback can't let an unverified finding through.
 - **The eval** runs the agent against three sample repos and scores the kept findings against each repo's answer key: recall, precision, decoys flagged, known extras found, invented findings dropped, cost. The key sits outside the folder the agent can read. Live runs are recorded, so CI replays every one for free and pins its scores.
 
+## Finding categories
+Every finding has one of six categories. In `report.sarif` each is a rule, and its help link points here. The examples are from a scan of the loans sample.
+
+### `bug`
+Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers. Example: `renew_all` counts failed renewals as successes.
+
+### `security`
+Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input. Example: a search query built by string interpolation (SQL injection), or passwords hashed with unsalted MD5.
+
+### `error_handling`
+Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen. Example: a bare `except` that hides an export failure and reports success.
+
+### `resource_leak`
+A file, connection or other resource that isn't released on every path, including when an error is raised. Example: a CSV file that isn't closed when writing it fails.
+
+### `dead_code`
+Code that can never run or whose result is never used. Example: a limit check placed after a `return`, so it never runs.
+
+### `test_gap`
+A test that can't fail, asserts too little, or leaves important behaviour untested. Example: a test with no assertion, or one that only checks a result isn't `None`.
+
 ## Results so far
 From spec 008's runs (December 2026): Claude Haiku 5.5 and Sonnet 5.5 at medium effort, 3 runs per cell, with checker feedback. Recall is the share of planted bugs found. Precision is the share of kept findings that were planted bugs; since spec 015, findings at **known extras** (real defects nobody planted, each proven by a test) count neither way.
 
