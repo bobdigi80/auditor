@@ -65,6 +65,11 @@ There are no new dependencies, no ADR (Q3), no recording stale, all snapshots un
 - **`show` never reads the repo's code.** It reads `result.json` alone, so it shows the run as it was, and the page `--open` launches is the one written at the time.
 
 ## Decisions needing approval
+**Answered 2026-12-17:** CI passed on PR #29, merged as `f5e0d78`.
+1. Deviations 1–4 are accepted.
+2. The SARIF Viewer check: extension v3.4.5 installed on Ian's word, 2026-12-17; the result is recorded in the handoff.
+3. Next: (a), the small tidy-ups, as spec 026.
+
 1. **Accept deviations 1–4?** **Recommend yes.** 1 closes a real gap at its source, 2 is wording, 3 fits what `show` is for, and 4 keeps commits runnable.
 2. **The SARIF Viewer check from 024 is still open.** It needs no merge.
 3. **Next.** Candidates:
