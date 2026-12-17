@@ -143,7 +143,7 @@ Add the `audit` label to a pull request and a GitHub Actions workflow audits it 
 ```
 Each scan is billed separately.
 
-> **Not yet run live.** The workflow needs a billed API key, and this repo has none, so it has never run end to end. Its comment has been seen live, though: [this one](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956) was made by hand from a local scan, with `auditor comment` and `gh pr comment`. The marker lookup (spec 019) has been run by hand too: [this comment](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502) was created, then found and updated in place, by the same commands the workflow runs.
+> **Not yet run live.** The workflow needs a billed API key, and this repo has none, so it has never run end to end. Its comment has been seen live, though: [this one](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7691777956) was made by hand from a local scan, with `auditor comment` and `gh pr comment`. The marker lookup (spec 019) has been run by hand too: [this comment](https://github.com/bobdigi80/auditor/pull/16#issuecomment-7698037502) was created, then found and updated in place, by the same commands the workflow runs. The code scanning upload (spec 027) has been tried by hand too: on [this pull request](https://github.com/bobdigi80/auditor/pull/32), a local scan's findings, written with `auditor sarif`, show as an "Auditor" check with annotations on the changed lines.
 
 ```yaml
 # .github/workflows/audit-pr.yml (this repo's own is a working example)

@@ -50,7 +50,7 @@ The Action can now upload its verified findings to GitHub code scanning, as aler
 | `audit-pr.yml` grants `security-events: write` and turns it on; forks still skipped | `test_permissions_are_minimal`, `test_this_repo_turns_code_scanning_on`, `test_forks_never_reach_the_audit_job` |
 | Sarif.Multitool: 0 errors, 0 warnings | By hand (below) |
 | ruff, format, pyright strict, full pytest; no recording stale | 902 passed, 10 skipped; clean |
-| The live demo after merge | **Not met yet** (deviation 2, decision 2) |
+| The live demo after merge | **Met by hand on GitHub's side** (2026-12-17, below); the workflow itself still needs an API key |
 
 ## Review findings (REVIEW_CHECKLIST.md)
 - **Deliberate breaks** (`breaks027.py`, original bytes restored each time):
@@ -84,10 +84,27 @@ The Action can now upload its verified findings to GitHub code scanning, as aler
 - **An upload failure fails the job** after the comment has posted. That's visible, and nothing is lost.
 
 ## Decisions needing approval
-**Answered 2026-12-17 (PR #31 open):**
+**Answered 2026-12-17 (PR #31, merged as `658a5bc`):**
 1. Deviations 1–2 are accepted.
 2. The demo: (b), the hand demo of the GitHub side.
 3. Then a pause.
+
+**The hand demo (2026-12-17):**
+- Draft PR #32 (`demo/027-code-scanning`) repeats PR #16's planted bug in `examples/pr-demo`: the three-for-two offer divides by 2.
+- One live Haiku scan of that folder on Ian's Claude Code login: 7 turns, 15 s, **$0.0030 estimated** (no charge on a subscription), 2 kept, 0 dropped:
+  - `basket.py:41`, high, bug: "divides by two instead of three";
+  - `test_basket.py:16`, medium, test gap: the test asserts the buggy amount.
+- `auditor sarif --path-prefix examples/pr-demo --root <the folder>`: URIs `examples/pr-demo/basket.py` and `examples/pr-demo/test_basket.py`, regions exactly on the PR's two changed lines, and no local path in the file.
+- Uploaded with `gh api POST .../code-scanning/sarifs` (gzipped, base64) to `refs/pull/32/merge` at its merge commit. The `security_events` scope wasn't needed after all: for a public repo, the classic token's `repo` scope was enough.
+- Processing: `complete`, no errors; analysis "Auditor", 2 results, 6 rules, no warning.
+- **Alerts:**
+  - #1 `bug` (error) at `examples/pr-demo/basket.py:41`;
+  - #2 `test_gap` (warning) at `examples/pr-demo/test_basket.py:16`;
+  - both open, and each rule's description and help came through.
+- **On the PR:** an "Auditor" check run with 2 annotations, concluding "failure" because an alert is at error level. That's code scanning's own rule, so an `error` finding will fail a PR's checks.
+- Not exercised:
+  - `security-severity`, since there was no security finding;
+  - the workflow's steps: `upload-sarif`'s own fingerprints, category and `checkout_path`.
 
 1. **Accept deviations 1–2?** **Recommend yes.** 1 matches `comment`. 2 is a fact about the repo, not a choice.
 2. **How to try the upload live**, since the repo has no API key:

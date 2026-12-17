@@ -1,41 +1,53 @@
 # Handoff
-Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pausing)
+Updated: 2026-12-17 16:40 (end of session: 025 closed; 026 and 027 merged; the code scanning upload demoed by hand; pausing)
 
 ## Just completed
-- **025 closed out:** deviations 1–4 accepted and recorded on `main`.
-- **Installed tool upgraded** to the 025 merge (`f5e0d78`); `auditor runs` and `auditor show` work from the installed exe on the demo copy of loans (1 run, 8 kept, $0.0049). `show` takes no `--no-links` (that's a `scan` option).
-- **SARIF Viewer installed** (`MS-SarifVSCode.sarif-viewer` v3.4.5, on Ian's word). **The 024 check passed (2026-12-17):** on the demo copy of loans, the viewer showed the 8 results and their links opened the files. Whether the viewer shows 026's code context hasn't been checked by eye.
-- **Spec 026, tidy-ups** (PR #30, merged as `9b8c999`; deviations 1–2 accepted):
-  - each SARIF result has a `contextRegion` (3 lines each side, clamped, checked read, `clean_text`); none without a root or a readable file;
-  - each SARIF rule has a `helpUri` to a new README "Finding categories" section; a test checks every anchor exists;
-  - `CONTEXT_LINES` moved to `findings.py`, shared by both reports;
-  - the `report.html` snapshot has a "Test snapshot" banner and a `TEST SNAPSHOT: ` title, added by the test only;
-  - a deliberate break found no test covered `write_run` passing the root to the SARIF writer; a scan-level test now does;
-  - Sarif.Multitool: 0 errors, 0 warnings. SARIF2011 gone; SARIF2012's help-link note gone, its friendly-name note remains (deviation 1; rule names are a new backlog item).
-- No live runs this session. Nothing cost money.
+- **025 closed out:** deviations 1–4 accepted.
+- **Installed tool upgraded** (Ian, to `fc6b05b`, which has 026), and `.local\bin` is on PATH. `auditor runs` and `auditor show` work from the installed exe.
+- **The 024 SARIF Viewer check passed:** the viewer showed the demo scan's 8 results, and their links opened the files. 026's code context hasn't been looked at in the viewer.
+- **Spec 026, tidy-ups** (PR #30, merged; deviations 1–2 accepted):
+  - SARIF `contextRegion`s, and rule `helpUri`s to a README "Finding categories" section;
+  - a test banner on the `report.html` snapshot;
+  - a scan-level test that `write_run` passes the root.
+- **Spec 027, upload to GitHub code scanning** (PR #31, merged as `658a5bc`; ADR-026; deviations 1–2 accepted):
+  - `auditor sarif RESULT --out F [--path-prefix P] [--root D]`: repo-root paths, with absolute, drive and `..` prefixes refused;
+  - rule `help`, and `security-severity` (8.0, 5.5, 2.0) on security results;
+  - the Action's opt-in `code-scanning` input (`upload-sarif` v4.39.7, pinned), and `report.sarif` in the artefact;
+  - `audit-pr.yml` grants `security-events: write` and turns it on;
+  - 902 passed, 10 skipped.
+- **The 027 hand demo worked** (report 027, decisions). Draft **PR #32** (`demo/027-code-scanning`, a planted bug in `examples/pr-demo`) was scanned locally ($0.0030 est.) and uploaded with `gh api .../code-scanning/sarifs` to `refs/pull/32/merge`. Code scanning alerts #1 (`bug`, error, `basket.py:41`) and #2 (`test_gap`, warning, `test_basket.py:16`) are open. The PR shows an "Auditor" check with 2 annotations, which fails because one alert is at error level.
+- One live run this session: $0.0030 estimated, on Ian's subscription.
 
 ## Current state
-- `main` (`e6f224c` before this handoff) is green. **No open PRs.**
-- 25 ADRs (026 needed none). 870 passed, 10 skipped.
-- The installed tool is at `fc6b05b` (026 included; upgraded by Ian, 2026-12-17).
-- The user's `.local\bin` is on PATH now (`uv tool update-shell`, 2026-12-17). Shells opened before that still need the full path, or a restart.
+- `main` is green. **One open PR: #32, a draft demo, not for merging.** Its alerts are open in the repo's code scanning list.
+- 26 ADRs. 902 passed, 10 skipped.
+- The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 (`auditor sarif`).
+- **The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end, and neither has the Action's upload step.
 
 ## Next step
-**Ian asked for a pause.** The daily-use run (021–025) and its tidy-ups (026) are complete. When work resumes:
-1. Optional: the next real scan's `report.sarif` in the viewer, to see 026's code context in a result's details.
-2. Candidates from PLAN's backlog, none started:
-   - uploading SARIF to GitHub code scanning (needs `security-events: write` and repo settings: ask first);
-   - a Pascal-case `name` per SARIF rule (advisory; new from 026);
+**Ian asked for a pause.** When work resumes:
+1. **PR #32 and its two alerts:** close the PR, and dismiss the alerts or leave them? Ian's call: both are public, and closing or dismissing is outward-facing. Don't delete the branch without asking.
+2. Optional: `uv tool upgrade auditor`.
+3. Candidates from PLAN's backlog, none started:
+   - set up the Action's API key (Ian; at least $5 in prepaid credits) and run the real workflow once, including `upload-sarif`;
+   - scanning `main` on push or on a schedule, so the Security tab fills (billed per run);
+   - a Pascal-case `name` per SARIF rule;
    - a per-repo config file;
    - an HTML `eval.md`;
    - rebuilding reports for older runs;
-   - OWASP/CWE tags (schema change, re-record);
+   - OWASP/CWE tags;
    - the rooms capacity hole or the Sonnet effort sweep (live; costed first).
 
 ## Open questions / awaiting approval
-- None.
+- What to do with PR #32 and its alerts (above).
 
 ## Gotchas discovered
+- **Check the repo can run a demo before planning one.** Spec 027 planned a labelled-PR demo, but the repo has no `ANTHROPIC_API_KEY` secret and no `audit` label (`gh secret list`, `gh label list`). Check secrets, labels and settings before writing a live step into a spec.
+- **`gh auth refresh` can't run through `!`.** It waits for Enter and a browser one-time code. Ian ran it in a separate terminal. Even then, `gh auth status` still listed no `security_events` scope. It wasn't needed anyway: for a public repo, a classic token's `repo` scope is enough to POST `/code-scanning/sarifs`.
+- **A hand upload to code scanning:** gzip the SARIF, base64 it, and POST `{commit_sha, ref, sarif, tool_name}` with `gh api --input` (`sarif_body.py` in the session scratchpad; re-create it if needed). For a PR, use `refs/pull/N/merge` and the PR's `merge_commit_sha`. Then poll `/code-scanning/sarifs/<id>` until `processing_status` is `complete`, and list `/code-scanning/alerts?ref=...`.
+- **An `error`-level alert fails the PR's code scanning check.** Auditor's high findings are `error`, so a labelled audit with code scanning on can turn a PR red. That's GitHub's behaviour, not ours.
+- **`rtk` condensed `gh secret list` and `gh label list` to nothing (exit 1).** Use `rtk bypass gh ...` for empty-looking `gh` lists.
+- **A merge can land while you're adding to the PR.** #31 was merged between the decisions commit and the demo write-up. Check `gh pr view <n> --json state` before each push to a PR branch, as before.
 - **Sarif.Multitool exits 1 when `--level` includes `Note` and `--kind Fail`,** even with 0 errors and 0 warnings: the advisory notes count. Validate with `--level "Error;Warning"` for a pass/fail exit code, and run it again with `Note` to read the notes. It's still installed in a previous session's scratchpad (`sarif-tool/sarif.exe`), which a reboot may clear.
 - **One Multitool rule id can carry several different notes.** SARIF2012 was both `ProvideHelpUri` and `ProvideFriendlyName`; report 024 summarised it as help links only. Read the message ids in the validator's output file (`results[].message.id`), not a summary of them.
 - **Test the wiring, not just the writer.** All of 026's SARIF tests called `sarif_json` directly, so dropping the root in `reporting.write_run` broke nothing until a scan-level test (`test_cli_scan.py`) read the written file. When a new argument is threaded through, break the call site on purpose.
