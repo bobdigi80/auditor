@@ -28,7 +28,7 @@ A scan runs on your Claude Code login or an API key: see [Authentication](#authe
 To update, run `uv tool upgrade auditor`. If that says "Nothing to upgrade" after a change has landed, `uv tool install --reinstall git+https://github.com/bobdigi80/auditor` fetches it. To try a branch of a local clone, use `uv tool install --editable PATH-TO-CLONE`; it then runs whatever is checked out there.
 
 ### Findings in VS Code
-Install Microsoft's [SARIF Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer) extension, open the scanned repo in VS Code, then open a run's `report.sarif`. The viewer lists the findings by file and by rule (one rule per category), and each one opens at its line. Paths in the file are relative to the repo, so it holds no local path and can be shared as it is. Only findings the checker kept are in it; the dropped count is in its run details.
+Install Microsoft's [SARIF Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer) extension, open the scanned repo in VS Code, then open a run's `report.sarif`. The viewer lists the findings by file and by rule (one rule per category), and each one opens at its line. Each finding also carries the code around it, and each rule links to its [category](#finding-categories) here. Paths in the file are relative to the repo, so it holds no local path and can be shared as it is (though it holds a few lines of your code per finding). Only findings the checker kept are in it; the dropped count is in its run details.
 
 ## How it works
 ```

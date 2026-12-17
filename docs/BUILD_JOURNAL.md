@@ -538,3 +538,18 @@ The cost of all that: one live model run, $0.0049 estimated. Everything else ran
 The pattern of the day was safety tests that lied. Three times a test meant to prove something hostile was kept out passed before the fix existed. The hostile input had been thrown away earlier, or pointed at nothing, or the code had simply never been fed that input before. Each time the fix was the same habit: first prove the hostile input actually reaches the code, then prove it comes out clean, then break the safeguard on purpose and watch a test fail. And twice an outside reference beat my own reading: Microsoft's SARIF validator, and my own click on a link I'd only tested by format.
 
 **Blog angle:** "green for the wrong reason": a series on the safety tests that passed before the fix, and the three-step habit that catches them (prove the input arrives, prove it's clean, break it on purpose).
+
+## 2026-12-17: Tidy-ups (spec 026)
+
+A short morning. First I recorded yesterday's 025 decisions, upgraded my installed copy, and saw `auditor runs` and `auditor show` working outside the repo for the first time: one past scan of loans, 8 findings, $0.0049, printed again exactly as it was. Then three small items from the backlog, with no model run and no cost:
+- the test snapshot of `report.html` now says it's a test page, so nobody else clicks its dead links the way I did;
+- each finding in `report.sarif` carries the code around it;
+- each SARIF rule links to a new README section for its category.
+
+Two small lessons. First, my break-it-on-purpose pass found a gap again. Every SARIF test called the writer directly, so if `scan` had stopped handing it the repo, every scan would quietly have lost its code context and every test would still have passed. One test at the level of a real scan closes it.
+
+Second, I'd misread the validator's notes yesterday. Report 024 said Sarif.Multitool's SARIF2012 was about help links. It's really two notes under one number: help links and a "friendly name" for each rule. Today's help links cleared the first, and the second is a separate backlog item. Reading the validator's raw output, not my summary of it, showed the difference.
+
+870 tests, no new dependencies, nothing stale, nothing live.
+
+**Blog angle:** "test the wiring, not just the parts": a feature can be fully tested and still never switched on, if no test goes through the path a user actually takes.
