@@ -17,14 +17,13 @@ Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pau
 ## Current state
 - `main` (`e6f224c` before this handoff) is green. **No open PRs.**
 - 25 ADRs (026 needed none). 870 passed, 10 skipped.
-- The installed tool is at 025's merge; `uv tool upgrade auditor` picks up 026.
+- The installed tool is at `fc6b05b` (026 included; upgraded by Ian, 2026-12-17).
 - The user's `.local\bin` is on PATH now (`uv tool update-shell`, 2026-12-17). Shells opened before that still need the full path, or a restart.
 
 ## Next step
 **Ian asked for a pause.** The daily-use run (021–025) and its tidy-ups (026) are complete. When work resumes:
-1. **The SARIF Viewer check (still open):** VS Code with the demo copy of loans as the workspace (a previous session's scratchpad, `demo/loans`, which a reboot may clear) and its `.auditor/runs/20261216-1949-loans/report.sarif`. Expect 8 results under 6 rules, each opening at its line. After `uv tool upgrade auditor`, a new scan's `report.sarif` also shows the code context. If the scratchpad is gone, open `samples/loans/repo` as the workspace and `tests/snapshots/report.sarif`.
-2. **`uv tool upgrade auditor`** to pick up 026.
-3. Candidates from PLAN's backlog, none started:
+1. **The SARIF Viewer check (still open):** VS Code with the demo copy of loans as the workspace (a previous session's scratchpad, `demo/loans`, which a reboot may clear) and its `.auditor/runs/20261216-1949-loans/report.sarif`. Expect 8 results under 6 rules, each opening at its line. A new scan's `report.sarif` also shows the code context. If the scratchpad is gone, open `samples/loans/repo` as the workspace and `tests/snapshots/report.sarif`.
+2. Candidates from PLAN's backlog, none started:
    - uploading SARIF to GitHub code scanning (needs `security-events: write` and repo settings: ask first);
    - a Pascal-case `name` per SARIF rule (advisory; new from 026);
    - a per-repo config file;
