@@ -71,8 +71,9 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
      - scans `target/<path>` with `--allow-api-key`, the key only in that step's `env`;
      - lists the changed files with `gh pr diff --name-only`;
      - runs `auditor comment` (with `--json-out`);
+     - with `code-scanning: "true"` (027, ADR-026; off by default): `auditor sarif --path-prefix <path> --root target/<path>` writes `code-scanning.sarif` with paths from the repo root, and `github/codeql-action/upload-sarif` (pinned) uploads it with category `auditor/<key>` and `checkout_path` at `target/`, on the job's own token. No `ref` or `sha`, so a pull request's results go to its merge ref;
      - finds Auditor's own comment (019, ADR-021): `gh api --paginate` lists the PR's comments, and `auditor find-comment --author <comment-author>` prints the id of the newest one by that author whose first line is the scanned folder's marker (`--path-prefix <path>`). If there is one, it's updated with `gh api --method PATCH --input comment.json`; otherwise `gh pr comment --body-file` creates one;
-     - uploads `report.md`, `result.json` and `report.html` (14 days; the scan passes `--no-links`, 023), as `auditor-report` for the whole repo or `auditor-report-<key>` for a folder;
+     - uploads `report.md`, `result.json`, `report.html` and `report.sarif` (14 days; the scan passes `--no-links`, 023), as `auditor-report` for the whole repo or `auditor-report-<key>` for a folder;
      - fails if the scan errored.
   3. Fork PRs get a notice job instead.
 - **`auditor comment RESULT_JSON [--changed FILE] [--path-prefix P] [--run-url URL] [--out FILE] [--json-out FILE]`:**
@@ -90,10 +91,11 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
   - every `uses:` pinned to a SHA or a local path;
   - no `pull_request_target` or `workflow_run`;
   - no `${{` inside `run:`;
-  - the label and fork conditions, minimal permissions and the two checkouts;
+  - the label and fork conditions, minimal permissions (`security-events: write` since 027) and the two checkouts;
   - the key only in the scan step;
   - the post step uses `find-comment` and the PATCH, never `--edit-last`, and the marker string lives only in Python (019);
-  - a "Name this scan" step comes before the scan, every `OUT` sits under its key, `find-comment` gets `--path-prefix`, and the artefact's name depends on the key (020).
+  - a "Name this scan" step comes before the scan, every `OUT` sits under its key, `find-comment` gets `--path-prefix`, and the artefact's name depends on the key (020);
+  - code scanning is off by default, both its steps are gated on the input, the upload is pinned, keyed by folder and comes after the comment, and this repo turns it on (027).
 - **`auditor find-comment COMMENTS_JSON --author LOGIN [--path-prefix P]`** (019, 020): `comment.parse_comment_pages` reads back-to-back JSON arrays with `JSONDecoder.raw_decode`, and `find_own_comment` picks the id. It compares the whole first line (one trailing `\r` allowed) with the folder's marker, so one folder's comment can't be taken for another's.
 - **`auditor folder-key PATH_PREFIX`** (020): prints `folder_key`, or `repo` for the whole repo. It prints the id or nothing and exits 0, or 2 on input that isn't pages of objects.
 
@@ -183,7 +185,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - **Untrusted text (ADR-024):** every inserted value goes through `_e` (`html.escape(..., quote=True)`); the script only toggles `hidden` and sets `textContent`; the one `<style>` and one `<script>` are module constants, allowed by their SHA-256 hashes in a `Content-Security-Policy` `<meta>` that starts `default-src 'none'`. In headless Edge, an injected inline script was refused while the page's own ran (report 022).
 - **Terminal (022):** `cli.terminal_width()` is the terminal's width when stdout is a terminal, else `None`, and `finding_lines` cuts nothing for `None`.
 
-## SARIF (built, 024; context and help links, 026)
+## SARIF (built, 024; context and help links, 026; code scanning, 027)
 - **`sarif.render_sarif(result, root=None)`** returns the SARIF 2.1.0 log as plain dicts; `sarif_json(result, root=None)` makes it the file's text (indented, UTF-8, one trailing newline), and `reporting.write_run` writes it as `report.sarif`, with its `RepoRoot`, for `scan` and each live eval run.
 - **One run.** The driver is `Auditor` with the package version and six rules, one per `Category`, in enum order. Rule texts are ours (`RULES`), never the model's. Rules carry no `name`: Sarif.Multitool's SARIF1001 wants a name that differs from the id, and "Bug" matched "bug". Each rule's `helpUri` (026) is `https://github.com/bobdigi80/auditor#<category>`, the README's "Finding categories" heading for it; a test checks every fragment is a README heading's anchor.
 - **Results:** one per kept finding, in `findings.by_severity` order. `ruleId` is the category, `level` is `error`, `warning` or `note` for high, medium or low, `message.text` is the title, explanation and "Fix: ..." as paragraphs, and there's one location: the percent-encoded repo-relative path with `uriBaseId: "SRCROOT"`, and a region from the matched line to the quote's last line (`findings.quote_lines`, shared with `report.html`) with the evidence as its snippet. Dropped findings are never results; their count is in the invocation (spec 024, Q3).
@@ -191,6 +193,11 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 - **The invocation:** `executionSuccessful` is true only for a completed scan; `properties` carry the status, model, effort, turns, duration, tokens, estimated cost, checker feedback and the kept and dropped counts.
 - **No absolute paths:** there's no `originalUriBaseIds`, so `SRCROOT` has no value in the file, and a viewer resolves paths against the open workspace (Q2). Model text and evidence go through `markdown.clean_text`.
 - **Checked:** structural tests and a snapshot (`tests/snapshots/report.sarif`); and once by hand, Microsoft's Sarif.Multitool 5.10.0 (`sarif validate`) passed the snapshot, a hostile sample, a capped run and an empty one with 0 errors and 0 warnings. Its remaining notes are advisory (see report 024). After 026 it passed again, with SARIF2011 (context) and SARIF2012's help-link note gone (report 026).
+- **For GitHub code scanning (027, ADR-026):**
+  - `render_sarif(..., path_prefix="")` and `sarif_json(..., path_prefix="")` prefix each `uri` with the scanned folder; `repo_prefix` normalises it (`./a/b/`, `a\b` → `a/b`; `""` and `.` are the whole repo) and raises `ValueError` for an absolute path, a drive or a `..` part. `scan`'s `report.sarif` keeps the empty prefix (paths relative to the scanned folder, which the VS Code viewer needs).
+  - `auditor sarif RESULT_JSON --out FILE [--path-prefix P] [--root DIR]` writes it from a saved `result.json` (shared `cli._read_result` with `comment`; failures exit 1).
+  - Every rule has `help.text` (the description and the README URL) and `help.markdown` (the description and a link); GitHub requires `help.text`.
+  - `security` results carry `properties["security-severity"]`: `8.0`, `5.5` or `2.0` for high, medium or low (`SECURITY_SEVERITY`), and the `security` rule has `properties.tags: ["security"]`. Other categories show by `level`.
 - **Snapshot banner (026):** `tests/snapshots/report.html` carries a "Test snapshot" banner and a `TEST SNAPSHOT: ` title, added by the snapshot test (`as_snapshot`). Real pages never have them.
 
 ## Eval (built, 006)

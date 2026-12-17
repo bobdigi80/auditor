@@ -31,6 +31,11 @@ inputs:
       The login that github-token comments as. Only a comment by this login that starts with
       Auditor's hidden marker is ever updated (spec 019). Change it if you pass another token.
     default: github-actions[bot]
+  code-scanning:
+    description: >-
+      "true" to also upload the verified findings to GitHub code scanning (spec 027), as alerts
+      on the lines they cite. The calling job needs `security-events: write`. Off by default.
+    default: "false"
 
 runs:
   using: composite
@@ -100,6 +105,32 @@ runs:
           --out "$OUT/comment.md" --json-out "$OUT/comment.json"
         cat "$OUT/comment.md" >> "$GITHUB_STEP_SUMMARY"
 
+    # Code scanning reads paths from the repository root, so this copy of the SARIF prefixes
+    # the scanned folder (spec 027); report.sarif keeps them relative to the folder.
+    - name: Write the SARIF for code scanning
+      if: inputs.code-scanning == 'true'
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        RESULT: ${{ steps.scan.outputs.result }}
+        PATH_PREFIX: ${{ inputs.path }}
+        SCAN_PATH: ${{ github.workspace }}/${{ inputs.target-dir }}/${{ inputs.path }}
+        OUT: ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}
+      run: |
+        uv run --no-dev auditor sarif "$RESULT" --path-prefix "$PATH_PREFIX" --root "$SCAN_PATH" \
+          --out "$OUT/code-scanning.sarif"
+
+    # One category per scanned folder, so two folders don't overwrite each other's alerts.
+    # No ref or sha: on pull_request it uses the merge ref, as GitHub's own PR alerts do (Q2).
+    # It uses the job's own token, which needs security-events: write.
+    - name: Upload to code scanning
+      if: inputs.code-scanning == 'true'
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        sarif_file: ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/code-scanning.sarif
+        category: auditor/${{ steps.key.outputs.key }}
+        checkout_path: ${{ github.workspace }}/${{ inputs.target-dir }}
+
     # Updates only Auditor's own comment: one by comment-author that starts with the marker
     # (spec 019). Editing "the last comment" would hit whatever the bot wrote last, from any workflow.
     - name: Post or update the comment
@@ -129,6 +160,7 @@ runs:
           ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/report.md
           ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/result.json
           ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/report.html
+          ${{ runner.temp }}/auditor/${{ steps.key.outputs.key }}/*/report.sarif
         retention-days: 14
 
     - name: Fail if the scan errored

@@ -134,7 +134,7 @@ The scan runs on the Claude Agent SDK, which authenticates however your local Cl
 ## Use it on pull requests
 Add the `audit` label to a pull request and a GitHub Actions workflow audits it once, then posts the verified findings as one comment, with the PR's own files first. Remove the label and add it back to run it again; the same comment is updated. Only Auditor's own comment is ever edited: one written by `comment-author` (default `github-actions[bot]`; set it if you pass a different token) that starts with Auditor's hidden marker. Other workflows' comments are left alone.
 
-**Scanning more than one folder:** call the action once for each folder, in one job or a matrix. Each folder gets its own comment (its heading names the folder), updated in place, and its own `auditor-report-<key>` artefact (`report.html`, `report.md` and `result.json`; the Action scans with `--no-links`, since links into the runner's checkout would be no use):
+**Scanning more than one folder:** call the action once for each folder, in one job or a matrix. Each folder gets its own comment (its heading names the folder), updated in place, and its own `auditor-report-<key>` artefact (`report.html`, `report.md`, `report.sarif` and `result.json`; the Action scans with `--no-links`, since links into the runner's checkout would be no use):
 ```yaml
       - uses: bobdigi80/auditor@<sha>
         with: { path: services/api, anthropic-api-key: "${{ secrets.ANTHROPIC_API_KEY }}", github-token: "${{ github.token }}", pr-number: "${{ github.event.pull_request.number }}" }
@@ -153,6 +153,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  security-events: write                   # only with code-scanning: "true"
 jobs:
   audit:
     if: github.event.label.name == 'audit' && github.event.pull_request.head.repo.full_name == github.repository
@@ -167,7 +168,9 @@ jobs:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           github-token: ${{ github.token }}
           pr-number: ${{ github.event.pull_request.number }}
+          code-scanning: "true"              # optional: alerts in code scanning too
 ```
+- **Code scanning (optional):** with `code-scanning: "true"` and `security-events: write`, the Action also uploads the verified findings to GitHub code scanning. Each one shows as an alert on the lines it cites, in the pull request's checks and "Files changed" view, and closes itself once a later scan stops finding it. Paths are made relative to the repository root, and each scanned folder gets its own category, so two folders don't overwrite each other. Security findings carry a `security-severity` (8.0, 5.5 or 2.0 for high, medium or low), which is Auditor's own mapping, not a CVSS score. Alerts follow the pull request. The Security tab's main list follows the default branch, which this workflow never scans. On a public repo code scanning needs no setup; on a private one it needs GitHub Code Security.
 - **Each run is billed to the API key.** It runs only when someone adds the label, and `max-budget` (default 0.50) caps the SDK's estimate of each scan.
 - **The comment can't be turned against you.** A scanned repo can steer what the model writes, so every piece of model text is escaped before it's posted. No mentions, issue links, URLs, images, HTML or headings get through, and quoted code can't break out of its block. Only findings whose quotes the checker found in the code are shown.
 - **Pull requests from forks are skipped.** GitHub gives them no secrets. Never switch this to `pull_request_target`. And since a branch in your own repo can change the workflow file, only label PRs from people you'd trust with the key.
@@ -302,6 +305,13 @@ It prints what `scan` printed when the run finished. A `result.json` inside a re
 - `--run-url`: a link to the workflow run, GitHub run URLs only; default: not used unless given.
 - `--out`: write the comment to this file instead of printing it; default: not used unless given, so the comment is printed.
 - `--json-out`: also write it as an API request body, `{"body": ...}`; default: not used unless given.
+
+### `auditor sarif`
+`auditor sarif RESULT_JSON --out FILE`: a scan's findings as SARIF for GitHub code scanning, with paths from the repository root. It calls no model and no network.
+- `RESULT_JSON`: a scan's `result.json`.
+- `--out`: where to write the SARIF file; required.
+- `--path-prefix`: the scanned folder, relative to the repository root; default empty, the whole repo. An absolute path, a drive or `..` is refused.
+- `--root`: the scanned folder on disk, so each finding carries the code around it; default: not used unless given.
 
 ### `auditor find-comment`
 `auditor find-comment COMMENTS_JSON`

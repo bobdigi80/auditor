@@ -17,7 +17,11 @@
               "fullDescription": {
                 "text": "Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers."
               },
-              "helpUri": "https://github.com/bobdigi80/auditor#bug"
+              "helpUri": "https://github.com/bobdigi80/auditor#bug",
+              "help": {
+                "text": "Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers.\n\nMore: https://github.com/bobdigi80/auditor#bug",
+                "markdown": "Code that does the wrong thing: a logic error, a wrong condition or calculation, or a broken contract with its callers.\n\n[More about `bug` findings](https://github.com/bobdigi80/auditor#bug)"
+              }
             },
             {
               "id": "security",
@@ -27,7 +31,16 @@
               "fullDescription": {
                 "text": "Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input."
               },
-              "helpUri": "https://github.com/bobdigi80/auditor#security"
+              "helpUri": "https://github.com/bobdigi80/auditor#security",
+              "help": {
+                "text": "Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input.\n\nMore: https://github.com/bobdigi80/auditor#security",
+                "markdown": "Code an attacker could exploit, such as injection, weak hashing, secrets in code or missing checks on untrusted input.\n\n[More about `security` findings](https://github.com/bobdigi80/auditor#security)"
+              },
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              }
             },
             {
               "id": "error_handling",
@@ -37,7 +50,11 @@
               "fullDescription": {
                 "text": "Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen."
               },
-              "helpUri": "https://github.com/bobdigi80/auditor#error_handling"
+              "helpUri": "https://github.com/bobdigi80/auditor#error_handling",
+              "help": {
+                "text": "Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen.\n\nMore: https://github.com/bobdigi80/auditor#error_handling",
+                "markdown": "Errors that are swallowed, reported as success, caught too broadly, or not handled where they can happen.\n\n[More about `error_handling` findings](https://github.com/bobdigi80/auditor#error_handling)"
+              }
             },
             {
               "id": "resource_leak",
@@ -47,7 +64,11 @@
               "fullDescription": {
                 "text": "A file, connection or other resource that isn't released on every path, including when an error is raised."
               },
-              "helpUri": "https://github.com/bobdigi80/auditor#resource_leak"
+              "helpUri": "https://github.com/bobdigi80/auditor#resource_leak",
+              "help": {
+                "text": "A file, connection or other resource that isn't released on every path, including when an error is raised.\n\nMore: https://github.com/bobdigi80/auditor#resource_leak",
+                "markdown": "A file, connection or other resource that isn't released on every path, including when an error is raised.\n\n[More about `resource_leak` findings](https://github.com/bobdigi80/auditor#resource_leak)"
+              }
             },
             {
               "id": "dead_code",
@@ -57,7 +78,11 @@
               "fullDescription": {
                 "text": "Code that can never run or whose result is never used."
               },
-              "helpUri": "https://github.com/bobdigi80/auditor#dead_code"
+              "helpUri": "https://github.com/bobdigi80/auditor#dead_code",
+              "help": {
+                "text": "Code that can never run or whose result is never used.\n\nMore: https://github.com/bobdigi80/auditor#dead_code",
+                "markdown": "Code that can never run or whose result is never used.\n\n[More about `dead_code` findings](https://github.com/bobdigi80/auditor#dead_code)"
+              }
             },
             {
               "id": "test_gap",
@@ -67,7 +92,11 @@
               "fullDescription": {
                 "text": "A test that can't fail, asserts too little, or leaves important behaviour untested."
               },
-              "helpUri": "https://github.com/bobdigi80/auditor#test_gap"
+              "helpUri": "https://github.com/bobdigi80/auditor#test_gap",
+              "help": {
+                "text": "A test that can't fail, asserts too little, or leaves important behaviour untested.\n\nMore: https://github.com/bobdigi80/auditor#test_gap",
+                "markdown": "A test that can't fail, asserts too little, or leaves important behaviour untested.\n\n[More about `test_gap` findings](https://github.com/bobdigi80/auditor#test_gap)"
+              }
             }
           ]
         }
@@ -126,7 +155,8 @@
           ],
           "properties": {
             "severity": "high",
-            "category": "security"
+            "category": "security",
+            "security-severity": "8.0"
           }
         },
         {
@@ -162,7 +192,8 @@
           ],
           "properties": {
             "severity": "high",
-            "category": "security"
+            "category": "security",
+            "security-severity": "8.0"
           }
         },
         {
