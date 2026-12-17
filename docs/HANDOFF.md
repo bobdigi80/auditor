@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's upload demoed by hand on PR #32; 028 built and in PR #33)
+Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's upload demoed by hand on PR #32; 028 merged)
 
 ## Just completed
 - **025 closed out:** deviations 1–4 accepted.
@@ -11,7 +11,7 @@ Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's
   - the Action's opt-in `code-scanning` input;
   - `audit-pr.yml` turns it on.
 - **The 027 hand demo worked:** draft **PR #32** shows an "Auditor" check with 2 annotations on its changed lines. **Ian decided to leave PR #32 and its alerts up as a live example.** Don't close it, dismiss the alerts or delete `demo/027-code-scanning` without asking.
-- **Spec 028, a Sonnet effort sweep** (**PR #33, open; CI to check**):
+- **Spec 028, a Sonnet effort sweep** (PR #33, CI green, merged as `1d3cc3b`; **decisions not yet answered**):
   - 3 live Sonnet `high` + feedback runs of invoicing, recorded;
   - **recall 1.00 in every run** (0.77 at `medium`): B07 and B10 went from 0 of 3 to 3 of 3;
   - $0.6260 estimated;
@@ -21,20 +21,17 @@ Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's
 - Live runs this session: $0.0030 (027 demo) + $0.6260 (028) = **$0.629 estimated**, all on Ian's subscription.
 
 ## Current state
-- `main` (`50efd89` before this handoff) is green.
-- **Open PRs:**
-  - #33 (028), awaiting review: check `gh pr checks 33` first;
-  - #32 (demo, leave open).
-- 26 ADRs. 906 tests on the 028 branch (902 on `main`).
-- The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 and 028 after #33 merges.
+- `main` is green, with 028 merged. **One open PR: #32** (the demo; leave it open).
+- 26 ADRs. 906 passed, 10 skipped.
+- The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 and 028.
 - **The repo has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end.
 
 ## Next step
-1. **Ian reviews and merges #33.** Then record 028's decisions on `main` (report and spec status, as before). Check `gh pr view 33 --json state` first, and don't push to a merged branch. The decisions:
+1. **Record 028's decisions on `main`** (report and spec status, as before) once Ian answers them:
    - accept the deviation: the spec's "16k output tokens a run" was a 3-run total (recommend yes);
    - defaults: keep Haiku at `medium`, and add README advice to use `--model sonnet --effort high` where the rules are written down (recommended);
    - next: Haiku at `high` on invoicing (3 runs, about $0.05–0.10 estimated; recommended), Sonnet at `high` on rooms (about $0.65), or a pause.
-2. Optional: `uv tool upgrade auditor` after the merge.
+2. Optional: `uv tool upgrade auditor`.
 3. Other backlog candidates:
    - the Action's API key (Ian; at least $5 in credits) and a real workflow run;
    - scanning `main` for the Security tab;
@@ -46,9 +43,10 @@ Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's
    - the rooms capacity hole.
 
 ## Open questions / awaiting approval
-- 028's three decisions (in PR #33 and its report).
+- 028's three decisions (in its report, `reports/028-sonnet-effort-report.md`).
 
 ## Gotchas discovered
+- **A state check that only prints doesn't stop the push.** 028's end-of-session journal commit went to the PR branch after #33 had merged, because `gh pr view --json state` printed MERGED in the middle of an `&&` chain and the chain carried on. It was cherry-picked onto `main`. Test the state (`[ "$(gh pr view N --json state --jq .state)" = OPEN ] &&`) before pushing to a PR branch.
 - **The comparison table's "Tokens in / out" column is a total over the cell's runs,** not per run, like the cost column. Spec 028 quoted 5.4k output tokens a run as "16k a run". Divide by Runs.
 - **Sonnet at `high` effort is quick here:** about 1 minute and $0.21 estimated a run on invoicing (19–20 turns). A 3-run batch took about 3 minutes, not the 15–20 minutes estimated from 008's 9-run batch.
 - **Replaying a cell is a free baseline check.** `auditor eval <sample> --model sonnet --effort medium --out <scratch>` reproduced 018's numbers exactly, which proves the comparison's baseline before it's used.
