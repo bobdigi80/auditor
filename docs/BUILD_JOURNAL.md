@@ -561,3 +561,5 @@ A short session: 025's decisions recorded, my installed copy upgraded, and 026 d
 So I'm pausing here. The backlog still has bigger items (findings in GitHub's Security tab, a config file, more eval work), but nothing I'm reaching for yet. The one loose end is mine: looking at the findings in the SARIF viewer and saying what I saw.
 
 **Blog angle:** "know when to stop": after a run of small, shipped specs, a pause with a clean `main` and no open PRs is a fine place to stand.
+
+**Later:** the last loose end is tied. In VS Code's SARIF Viewer, the demo scan's 8 findings showed up and each one opened its file at the line: Auditor's findings, read by Microsoft's tool, with nothing of ours in between. That's what a standard format buys.

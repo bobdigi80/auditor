@@ -71,7 +71,7 @@ There's a new ADR (ADR-025), no new project dependency, no recording stale, the 
 ## Decisions needing approval
 **Answered 2026-12-16:** CI passed on PR #28, merged as `bdbe0d0`.
 1. Deviations 1–4 are accepted.
-2. The VS Code check (Q4) wasn't reported before the merge, so it's still open.
+2. The VS Code check (Q4) wasn't reported before the merge, so it's still open. **Passed 2026-12-17:** SARIF Viewer v3.4.5 on the demo copy of loans showed the 8 results, and their links opened the files.
 3. Next: `auditor runs` / `show` (spec 025), as recommended.
 
 1. **Accept deviations 1–4?** **Recommend yes.** 1 follows the reference validator, 2 is the version that exists, 3 keeps every commit runnable, and 4 is your check to do.

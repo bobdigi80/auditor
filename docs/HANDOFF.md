@@ -4,7 +4,7 @@ Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pau
 ## Just completed
 - **025 closed out:** deviations 1–4 accepted and recorded on `main`.
 - **Installed tool upgraded** to the 025 merge (`f5e0d78`); `auditor runs` and `auditor show` work from the installed exe on the demo copy of loans (1 run, 8 kept, $0.0049). `show` takes no `--no-links` (that's a `scan` option).
-- **SARIF Viewer installed** (`MS-SarifVSCode.sarif-viewer` v3.4.5, on Ian's word). VS Code was opened on the demo copy with its `report.sarif`; **Ian hasn't reported what he saw yet.**
+- **SARIF Viewer installed** (`MS-SarifVSCode.sarif-viewer` v3.4.5, on Ian's word). **The 024 check passed (2026-12-17):** on the demo copy of loans, the viewer showed the 8 results and their links opened the files. Whether the viewer shows 026's code context hasn't been checked by eye.
 - **Spec 026, tidy-ups** (PR #30, merged as `9b8c999`; deviations 1–2 accepted):
   - each SARIF result has a `contextRegion` (3 lines each side, clamped, checked read, `clean_text`); none without a root or a readable file;
   - each SARIF rule has a `helpUri` to a new README "Finding categories" section; a test checks every anchor exists;
@@ -22,7 +22,7 @@ Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pau
 
 ## Next step
 **Ian asked for a pause.** The daily-use run (021–025) and its tidy-ups (026) are complete. When work resumes:
-1. **The SARIF Viewer check (still open):** VS Code with the demo copy of loans as the workspace (a previous session's scratchpad, `demo/loans`, which a reboot may clear) and its `.auditor/runs/20261216-1949-loans/report.sarif`. Expect 8 results under 6 rules, each opening at its line. A new scan's `report.sarif` also shows the code context. If the scratchpad is gone, open `samples/loans/repo` as the workspace and `tests/snapshots/report.sarif`.
+1. Optional: the next real scan's `report.sarif` in the viewer, to see 026's code context in a result's details.
 2. Candidates from PLAN's backlog, none started:
    - uploading SARIF to GitHub code scanning (needs `security-events: write` and repo settings: ask first);
    - a Pascal-case `name` per SARIF rule (advisory; new from 026);
@@ -33,7 +33,7 @@ Updated: 2026-12-17 15:30 (end of session: 025 closed, 026 built and merged; pau
    - the rooms capacity hole or the Sonnet effort sweep (live; costed first).
 
 ## Open questions / awaiting approval
-- The SARIF Viewer check (Ian's to do and report).
+- None.
 
 ## Gotchas discovered
 - **Sarif.Multitool exits 1 when `--level` includes `Note` and `--kind Fail`,** even with 0 errors and 0 warnings: the advisory notes count. Validate with `--level "Error;Warning"` for a pass/fail exit code, and run it again with `Note` to read the notes. It's still installed in a previous session's scratchpad (`sarif-tool/sarif.exe`), which a reboot may clear.
