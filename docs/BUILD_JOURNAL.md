@@ -591,3 +591,11 @@ So the answer is effort, at least on this sample. It also takes some shine off t
 906 tests, 3 new recordings, $0.63 estimated (on my subscription, not charged).
 
 **Blog angle:** "check the knob before blaming the model": a fair comparison held the effort equal, and in doing so hid what the bigger model could do at its own default.
+
+## 2026-12-17: End of session
+
+A day that was meant to be a pause and turned into three specs. 026 tidied the SARIF output. 027 put Auditor's findings into GitHub code scanning, and a hand demo left a pull request with an "Auditor" check marking the planted bug, which I'm keeping up as a live example. 028 answered a question that had sat in the backlog for a week: Sonnet's misses on invoicing were the effort setting, not the model. Total live spend: about $0.63 estimated, all on my subscription.
+
+The thread through all three was checking before claiming. A validator note I'd summarised wrongly, a demo planned for a repo that couldn't run it, a token count I'd read per run when it was per cell, a break result written up before it was run. Each was caught before it reached `main`, but each time by a second look rather than the first.
+
+**Blog angle:** "the second look": four small wrong claims in one day, all caught, none by the first draft. The habit that matters isn't being right first time; it's re-reading what you're about to commit against its source.
