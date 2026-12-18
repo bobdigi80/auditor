@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-18 11:30 (end of session: 028–032 decided and merged; 033 in PR #38, CI green, its decisions recorded)
+Updated: 2026-12-18 11:40 (end of session: 028–033 decided and merged)
 
 ## Just completed
 Six specs, all on effort and the answer keys. Live spend this session: **about $0.70 estimated**, all on Ian's subscription: $0.0439 (029) + $0.6358 (030) + $0.0198 (032).
@@ -11,17 +11,17 @@ Six specs, all on effort and the answer keys. Live spend this session: **about $
   - precision fell (0.61 and 0.73), mostly true test gaps and untriaged real defects.
 - **Spec 031, rooms triage** (PR #36, merged): extras E05 (waitlist promotion skips `Book`'s checks), E06 (one failed reminder aborts the rest) and E07 (`Book` ignores closures), each with a C# proof. Rooms `high` precision is now 0.70 (Haiku) and 0.76 (Sonnet). `Closures.Covering` (true dead code, scored as a hit on decoy D01) was left as is (Q1). Category-aware decoys are in the backlog.
 - **Spec 032, high effort by default** (PR #37, merged; **ADR-027**): `ScanSettings.effort = "high"` for `scan`, `eval` and the Action. Loans got 3 Haiku `high` recordings (0.90), so a plain `auditor eval` replays all three samples. No-feedback recordings exist at `medium` only: replay them with `--no-checker-feedback --effort medium`.
-- **Spec 033, two `also` places** (**PR #38, open, CI green**; deviation 1 accepted, recorded on the branch): loans B01 at `lending.py:90` (one Haiku run 0.90 → 1.00 recall) and rooms E05 at `Waitlist.cs:39` (one Sonnet run 0.89 → 1.00 precision). Exactly the two predicted recordings moved.
+- **Spec 033, two `also` places** (PR #38, merged; deviation 1 accepted): loans B01 at `lending.py:90` (one Haiku run 0.90 → 1.00 recall) and rooms E05 at `Waitlist.cs:39` (one Sonnet run 0.89 → 1.00 precision). Exactly the two predicted recordings moved.
 
 ## Current state
-- `main` is green, with 032 merged. **Open PRs: #38** (033, ready to merge) and **#32** (the 027 code-scanning demo; leave it open).
-- 27 ADRs. 929 passed, 10 skipped on `main`; 933 on #38.
-- **The installed tool is behind:** it's at `fc6b05b`, so it still defaults to `medium`. Run `uv tool upgrade auditor` after merging #38.
+- `main` is green, with 033 merged. **One open PR: #32** (the 027 code-scanning demo; leave it open).
+- 27 ADRs. 933 passed, 10 skipped.
+- **The installed tool is behind:** it's at `fc6b05b`, so it still defaults to `medium`. Run `uv tool upgrade auditor`.
 - **The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end.
 - Two empty, untracked `TestResults/` folders sit in `samples/rooms/repo/` and `samples/rooms/proofs/`, left over from 2026-12-09. They're harmless. Deleting them is Ian's call.
 
 ## Next step
-1. **Merge #38** (Ian), then `uv tool upgrade auditor`.
+1. `uv tool upgrade auditor` (optional).
 2. Backlog candidates (PLAN "Later / maybe"):
    - Sonnet at `high` on loans, the last effort cell (about $0.35, live);
    - category-aware decoy matching (a scorer change with an ADR; touches every sample's scores);
@@ -34,9 +34,10 @@ Six specs, all on effort and the answer keys. Live spend this session: **about $
    - OWASP/CWE tags.
 
 ## Open questions / awaiting approval
-- None beyond merging #38. Every decision from 028–033 is answered and recorded.
+- None. Every decision from 028–033 is answered and recorded.
 
 ## Gotchas discovered
+- **Never start a shell command with a bare `cat > /dev/null`** (or anything else that reads stdin): it waits forever and the tool times out. A stray one hung the handoff edit; stop it with TaskStop.
 - **`auditor compare` needs the run folders, not the `--out` folder.** `eval --out X` writes `X/<stamp>-eval/`; pass `X/<stamp>-eval` (or `X/*/`) to `compare`, or it writes nothing.
 - **The C# proofs must be run from their own folder.** `dotnet test samples/rooms/proofs` from the repo root fails with "Testing with VSTest target is no longer supported". The proofs' `global.json` selects Microsoft Testing Platform only when `dotnet test` runs in that folder (as `tests/dotnet.py` does with `cwd=`).
 - **Decoys and extras match by location only.** A correct finding of another kind inside a decoy's lines counts as a decoy hit (rooms D01 and `Covering`, 031), and a wrong finding inside an extra's or `also`'s lines counts as neutral. Keep key ranges tight, and replay every configuration to see what a new range absorbs before committing it.
