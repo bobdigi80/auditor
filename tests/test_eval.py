@@ -130,7 +130,7 @@ def test_the_summary_and_report(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     )
 
     lines = result.stdout.splitlines()
-    assert lines[0] == "loans  2 runs (live, claude-haiku-5-5, medium, no checker feedback)"
+    assert lines[0] == "loans  2 runs (live, claude-haiku-5-5, high, no checker feedback)"
     assert lines[1] == "  recall     0.10  (0.10-0.10)    precision  0.50  (0.50-0.50)"
     assert lines[2] == "    textbook 0.10  (0.10-0.10)    10 bugs"  # spec 007
     assert lines[3] == "  decoys hit 2     invented dropped 2    category agreement 1.00"
@@ -240,7 +240,7 @@ def test_checker_feedback_reaches_the_agent_and_the_report(
 
     assert result.exit_code == 0, result.output
     assert result.stdout.splitlines()[0] == (
-        "loans  1 runs (live, claude-haiku-5-5, medium, checker feedback)"
+        "loans  1 runs (live, claude-haiku-5-5, high, checker feedback)"
     )
     report = (eval_folder(tmp_path) / "eval.md").read_text(encoding="utf-8")
     assert "| Fed back |" in report
@@ -251,7 +251,7 @@ def test_checker_feedback_reaches_the_agent_and_the_report(
     # A replay without feedback doesn't use feedback recordings; a plain one (spec 013) does.
     off = evaluate(monkeypatch, tmp_path, "loans", "--no-checker-feedback", out="off")
     assert (
-        "No recordings of loans with claude-haiku-5-5 at effort medium without checker feedback in"
+        "No recordings of loans with claude-haiku-5-5 at effort high without checker feedback in"
         in off.stdout
     )
     plain = evaluate(monkeypatch, tmp_path, "loans", out="plain")

@@ -381,7 +381,7 @@ def test_the_start_line_shows_the_caps(monkeypatch: pytest.MonkeyPatch, repo: Pa
     result = runner.invoke(app, ["scan", str(repo), "--max-turns", "9"])
 
     assert result.stderr.splitlines()[0] == (
-        "Scanning loans with claude-haiku-5-5 (effort medium; caps: 9 turns, $0.50 est.)..."
+        "Scanning loans with claude-haiku-5-5 (effort high; caps: 9 turns, $0.50 est.)..."
     )
 
 

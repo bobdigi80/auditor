@@ -49,7 +49,8 @@ def test_our_tools_are_the_only_mcp_server(repo: RepoRoot) -> None:
 def test_default_settings() -> None:
     settings = ScanSettings()
 
-    assert (settings.model, settings.effort) == ("claude-haiku-5-5", "medium")
+    # High effort by default since spec 032 (ADR-027).
+    assert (settings.model, settings.effort) == ("claude-haiku-5-5", "high")
     assert (settings.max_turns, settings.max_budget_usd) == (40, 0.50)
     assert settings.checker_feedback is True  # spec 013
     assert DEFAULT_MODEL == "claude-haiku-5-5"
