@@ -599,3 +599,17 @@ A day that was meant to be a pause and turned into three specs. 026 tidied the S
 The thread through all three was checking before claiming. A validator note I'd summarised wrongly, a demo planned for a repo that couldn't run it, a token count I'd read per run when it was per cell, a break result written up before it was run. Each was caught before it reached `main`, but each time by a second look rather than the first.
 
 **Blog angle:** "the second look": four small wrong claims in one day, all caught, none by the first draft. The habit that matters isn't being right first time; it's re-reading what you're about to commit against its source.
+
+## 2026-12-18: The fair counterpart (spec 029)
+
+Yesterday's result left an obvious hole. Sonnet only looked weaker on invoicing because I'd run it at `medium`, below its default. So what does Haiku do at `high`? If it jumped too, "the cheap model is the better buy" would survive; if Sonnet's gain was unique, the advice would change.
+
+Three Haiku runs at `high`, about three minutes and an estimated $0.044. Recall went from 0.93 to 0.97. The only planted bug that moved was the test that can't fail, from 1 run in 3 to 2 in 3, which is the smallest change three runs can show. Haiku was already near its ceiling here; there wasn't much left to find. The one curiosity: at `high` it found the lost update on concurrent payments in two runs, a real defect that neither Haiku at `medium` nor Sonnet at `high` found at all.
+
+So the per-bug arithmetic barely moves: Haiku at `high` costs about $0.0015 a bug found, Sonnet at `high` $0.021, roughly 14 times as much. Sonnet's extra buys reliability on the single hardest bug, and nothing else on this sample. The default stays Haiku at `medium`.
+
+Both replayed baselines matched their committed numbers to the cent before I used them, which is now a habit rather than a check I remember to do.
+
+909 tests, 3 new recordings, $0.044 estimated (on my subscription, not charged).
+
+**Blog angle:** "effort isn't a free lunch for every model": the same knob that took Sonnet from 0.77 to 1.00 moved Haiku from 0.93 to 0.97, because Haiku had less headroom left. Turning effort up helps where the model was falling short of the task, not everywhere.
