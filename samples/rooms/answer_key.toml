@@ -184,7 +184,11 @@ severity = "medium"
 anchor = "var booking = new Booking(0, next.RoomId, next.Requester, next.StartUtc, next.EndUtc, next.Attendees);"
 description = "PromoteInto books the waiting entry directly, skipping every check Book makes, and Join checks nothing either, so a 30-person request is promoted into an 8-seat room, and a non-UTC or back-to-front entry is booked as it is."
 found_in = "spec 015 report (noted, not reported); spec 030 runs: Sonnet high 2 unlisted at PromoteInto, Haiku high 1 at Join"
-also = [{ lines = [6, 10], anchor = "public WaitlistEntry Join(long roomId, string requester, DateTime startUtc, DateTime endUtc, int attendees)" }]
+also = [
+    { lines = [6, 10], anchor = "public WaitlistEntry Join(long roomId, string requester, DateTime startUtc, DateTime endUtc, int attendees)" },
+    # Spec 033: WaitingFor picks the entry to promote by time alone.
+    { lines = [39, 39], anchor = "repo.ListWaitlist(roomId).Where(entry => entry.StartUtc >= startUtc && entry.EndUtc <= endUtc);" },
+]
 
 [[extra]]
 id = "E06"
