@@ -665,3 +665,13 @@ One break surprised me. I'd planned to prove the loader refuses an `also` that o
 933 tests, no live runs.
 
 **Blog angle:** "a break that passes for the wrong reason isn't a test": the overlap check refused my bad key, but not for the reason I was testing. Reading the error message, not just the exit code, is what told them apart.
+
+## 2026-12-18: End of session
+
+Six specs in a morning, all pulling on one thread: how hard should the model think? Yesterday showed that effort, not the model, explained Sonnet's misses on written rules. Today filled in the rest of the grid. Each model gains most from `high` where it was weakest at `medium`: Sonnet on invoicing's written rules, Haiku on rooms' implied ones. On textbook bugs, neither had much left to find. So Auditor now runs Haiku at `high` by default, for under a cent more a scan.
+
+The bigger lesson was about the answer key. Every time recall went up, precision went down, and every time I read the "false positives" one by one, most were true: test gaps the sample has on purpose, three real defects nobody had planted, a correct dead-code finding sitting on a decoy's lines, and two findings that described a known bug from its far end. Three of today's six specs were fixes to the key rather than to the tool. Each was predicted before it was applied, and each prediction held exactly.
+
+Total live spend: about $0.70 estimated, on my subscription.
+
+**Blog angle:** "the benchmark is under test too": when a model gets better, the first thing it exposes is what the answer key missed. A measured project has to budget for going back to the key, and has to do it in the open: one line, one quote, one predicted number at a time.
