@@ -81,6 +81,11 @@ Each run used Sonnet 5.5 at `high` effort with feedback on, the $1.00 cap per ru
 - **The old results files** carry labels without the effort. Readers comparing them with 028's table should know they were all `medium`; README and PLAN say so.
 
 ## Decisions needing approval
+**Answered 2026-12-18 (PR #33 merged):**
+1. The deviation is accepted.
+2. No change to the defaults; a line of advice in the README's scan section.
+3. Next: (a), Haiku at `high` on invoicing (spec 029).
+
 1. **Accept the deviation?** **Recommend yes.** It's a correction to the spec's description of the baseline, and doesn't affect the result.
 2. **Should Auditor's default change?** Today `scan` uses Haiku at `medium`. Nothing in 028 argues for Sonnet by default: Haiku is about 16× cheaper per bug found here. But the result does make `--model sonnet --effort high` the right advice for code whose rules are written down. **Recommend:** no change to the defaults, and a line of advice in the README's scan section.
 3. **Next.** (a) Haiku at `high` on invoicing (3 runs, roughly $0.05–0.10 estimated); (b) Sonnet at `high` on rooms (about $0.65); (c) a pause. **Recommend (a).** It's the cheap, fair counterpart, and it decides whether "Haiku is the better buy" survives equal effort at each model's best.

@@ -1,5 +1,5 @@
 # 028: A Sonnet effort sweep on invoicing
-Status: Built (2026-12-17). Approved (2026-12-17). Q1–Q2: recommendations accepted (the effort always in the label; 3 runs). The live batch approved: about $0.60–1.20 expected, $3.00 at most.
+Status: Built (2026-12-17); the deviation accepted (see the report). Approved (2026-12-17). Q1–Q2: recommendations accepted (the effort always in the label; 3 runs). The live batch approved: about $0.60–1.20 expected, $3.00 at most.
 
 ## Goal
 Answer an open question from the 008 report: at `high` effort (its default), does Sonnet 5.5 find invoicing's subtle, written-rule bugs that it missed at `medium`, or are those misses the model's? In 008, Sonnet with checker feedback found B07 in 0 of 3 runs and B10 in 0 of 3, both of which Haiku found far more often.
