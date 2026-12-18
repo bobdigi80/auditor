@@ -114,6 +114,11 @@ Each run used checker feedback, the 40-turn cap and its model's cost cap ($0.25 
 - **Haiku at `high` reads more:** 28 turns a run, up to 31. That's still well under the 40-turn cap.
 
 ## Decisions needing approval
+**Answered 2026-12-18 (PR #35 merged; "continue", taken as the recommendations):**
+1. Yes: triage the unlisted findings as spec 031. The key change itself waits for 031's approval.
+2. Haiku's default effort is decided after 031.
+3. Next: (a), 031.
+
 1. **Triage 030's unlisted findings into rooms' key as known extras?** This would cover the four defects above, and how to handle the `Covering` finding that lands on D01 (a known extra at those lines, or an `also` place). It's a change to a built sample's answer key, so it needs your approval and its own spec (as 015 was). No live runs: re-scoring is free. **Recommend yes,** as spec 031, before quoting rooms' precision anywhere.
 2. **Should Haiku's default effort change to `high`?** On rooms it bought 0.16 recall for about $0.006 more a run. On invoicing it bought nothing measurable. Precision fell, partly for scoring reasons. **Recommend deciding after 031**, when the precision figures are fair. If they hold up, `high` is a cheap default for legacy code.
 3. **Next.** (a) 031, the triage (recommended); (b) loans at `high` for both models (textbook bugs; about $0.40 estimated, from loans' `medium` costs of $0.0187 and $0.2005 scaled as here); (c) a non-live backlog item; (d) a pause.
