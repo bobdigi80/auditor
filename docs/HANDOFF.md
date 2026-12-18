@@ -1,51 +1,52 @@
 # Handoff
-Updated: 2026-12-17 17:10 (end of session: 025 closed; 026 and 027 merged; 027's upload demoed by hand on PR #32; 028 merged)
+Updated: 2026-12-18 11:30 (end of session: 028–032 decided and merged; 033 in PR #38, CI green, its decisions recorded)
 
 ## Just completed
-- **025 closed out:** deviations 1–4 accepted.
-- **Installed tool upgraded** (Ian, to `fc6b05b`, which has 026), and `.local\bin` is on PATH. **The 024 SARIF Viewer check passed** (8 results, links open).
-- **Spec 026, tidy-ups** (PR #30, merged): SARIF `contextRegion`s and rule `helpUri`s, a test banner on the `report.html` snapshot, and a scan-level test that `write_run` passes the root.
-- **Spec 027, upload to GitHub code scanning** (PR #31, merged as `658a5bc`; ADR-026; deviations accepted):
-  - `auditor sarif` writes repo-root paths;
-  - rule `help`, and `security-severity` on security results;
-  - the Action's opt-in `code-scanning` input;
-  - `audit-pr.yml` turns it on.
-- **The 027 hand demo worked:** draft **PR #32** shows an "Auditor" check with 2 annotations on its changed lines. **Ian decided to leave PR #32 and its alerts up as a live example.** Don't close it, dismiss the alerts or delete `demo/027-code-scanning` without asking.
-- **Spec 028, a Sonnet effort sweep** (PR #33, CI green, merged as `1d3cc3b`; **decisions not yet answered**):
-  - 3 live Sonnet `high` + feedback runs of invoicing, recorded;
-  - **recall 1.00 in every run** (0.77 at `medium`): B07 and B10 went from 0 of 3 to 3 of 3;
-  - $0.6260 estimated;
-  - `config_label` now always shows the effort;
-  - `docs/results/028-sonnet-effort.md`;
-  - 906 passed, 10 skipped.
-- Live runs this session: $0.0030 (027 demo) + $0.6260 (028) = **$0.629 estimated**, all on Ian's subscription.
+Six specs, all on effort and the answer keys. Live spend this session: **about $0.70 estimated**, all on Ian's subscription: $0.0439 (029) + $0.6358 (030) + $0.0198 (032).
+- **028's decisions recorded:** the deviation accepted; defaults kept; README advice to use `--model sonnet --effort high` where the rules are written down.
+- **Spec 029, Haiku at `high` on invoicing** (PR #34, merged): 0.93 → 0.97 recall, within noise. Still about 14× cheaper per bug than Sonnet `high`.
+- **Spec 030, both models at `high` on rooms** (PR #35, merged):
+  - Haiku 0.67 → 0.83 (B04 and B07 from 1 to 3 of 3);
+  - Sonnet 0.87 → 0.97 (B10 found for the first time, 2 of 3);
+  - precision fell (0.61 and 0.73), mostly true test gaps and untriaged real defects.
+- **Spec 031, rooms triage** (PR #36, merged): extras E05 (waitlist promotion skips `Book`'s checks), E06 (one failed reminder aborts the rest) and E07 (`Book` ignores closures), each with a C# proof. Rooms `high` precision is now 0.70 (Haiku) and 0.76 (Sonnet). `Closures.Covering` (true dead code, scored as a hit on decoy D01) was left as is (Q1). Category-aware decoys are in the backlog.
+- **Spec 032, high effort by default** (PR #37, merged; **ADR-027**): `ScanSettings.effort = "high"` for `scan`, `eval` and the Action. Loans got 3 Haiku `high` recordings (0.90), so a plain `auditor eval` replays all three samples. No-feedback recordings exist at `medium` only: replay them with `--no-checker-feedback --effort medium`.
+- **Spec 033, two `also` places** (**PR #38, open, CI green**; deviation 1 accepted, recorded on the branch): loans B01 at `lending.py:90` (one Haiku run 0.90 → 1.00 recall) and rooms E05 at `Waitlist.cs:39` (one Sonnet run 0.89 → 1.00 precision). Exactly the two predicted recordings moved.
 
 ## Current state
-- `main` is green, with 028 merged. **One open PR: #32** (the demo; leave it open).
-- 26 ADRs. 906 passed, 10 skipped.
-- The installed tool is at `fc6b05b`; `uv tool upgrade auditor` picks up 027 and 028.
-- **The repo has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end.
+- `main` is green, with 032 merged. **Open PRs: #38** (033, ready to merge) and **#32** (the 027 code-scanning demo; leave it open).
+- 27 ADRs. 929 passed, 10 skipped on `main`; 933 on #38.
+- **The installed tool is behind:** it's at `fc6b05b`, so it still defaults to `medium`. Run `uv tool upgrade auditor` after merging #38.
+- **The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end.
+- Two empty, untracked `TestResults/` folders sit in `samples/rooms/repo/` and `samples/rooms/proofs/`, left over from 2026-12-09. They're harmless. Deleting them is Ian's call.
 
 ## Next step
-1. **Record 028's decisions on `main`** (report and spec status, as before) once Ian answers them:
-   - accept the deviation: the spec's "16k output tokens a run" was a 3-run total (recommend yes);
-   - defaults: keep Haiku at `medium`, and add README advice to use `--model sonnet --effort high` where the rules are written down (recommended);
-   - next: Haiku at `high` on invoicing (3 runs, about $0.05–0.10 estimated; recommended), Sonnet at `high` on rooms (about $0.65), or a pause.
-2. Optional: `uv tool upgrade auditor`.
-3. Other backlog candidates:
-   - the Action's API key (Ian; at least $5 in credits) and a real workflow run;
+1. **Merge #38** (Ian), then `uv tool upgrade auditor`.
+2. Backlog candidates (PLAN "Later / maybe"):
+   - Sonnet at `high` on loans, the last effort cell (about $0.35, live);
+   - category-aware decoy matching (a scorer change with an ADR; touches every sample's scores);
+   - the Action's API key and a real workflow run (Ian; at least $5 in credits);
    - scanning `main` for the Security tab;
    - SARIF rule names;
    - a per-repo config file;
    - an HTML `eval.md`;
    - rebuilding older reports;
-   - OWASP/CWE tags;
-   - the rooms capacity hole.
+   - OWASP/CWE tags.
 
 ## Open questions / awaiting approval
-- 028's three decisions (in its report, `reports/028-sonnet-effort-report.md`).
+- None beyond merging #38. Every decision from 028–033 is answered and recorded.
 
 ## Gotchas discovered
+- **`auditor compare` needs the run folders, not the `--out` folder.** `eval --out X` writes `X/<stamp>-eval/`; pass `X/<stamp>-eval` (or `X/*/`) to `compare`, or it writes nothing.
+- **The C# proofs must be run from their own folder.** `dotnet test samples/rooms/proofs` from the repo root fails with "Testing with VSTest target is no longer supported". The proofs' `global.json` selects Microsoft Testing Platform only when `dotnet test` runs in that folder (as `tests/dotnet.py` does with `cwd=`).
+- **Decoys and extras match by location only.** A correct finding of another kind inside a decoy's lines counts as a decoy hit (rooms D01 and `Covering`, 031), and a wrong finding inside an extra's or `also`'s lines counts as neutral. Keep key ranges tight, and replay every configuration to see what a new range absorbs before committing it.
+- **Read a deliberate break's error message, not just its exit code.** 033's overlap break was refused by a different rule (overlap with the entry's own range) than the one under test. A narrower range showed the intended refusal.
+- **To find what depends on a default, flip it in a scratch run.** Do it in one shell command that always restores the file (copy, change, run the tests, copy back). In 032, a flip and its restore sent as separate parallel calls got "no verdict" from the auto-mode classifier, and the restore didn't run until it was resent alone.
+- **The `rtk` hook rewrites some commands** (`uv run pytest` → `uv run rtk pytest`, `git status` → `rtk git status`), and the auto-mode classifier then asks for the call to be resent exactly as rewritten. Resend it alone, as asked. `rtk` also hides a pytest failure's details behind `rtk recall <id>`; run that to read them.
+- **Don't edit `src/` while a live batch runs.** In 032, `options.py` was changed only after the loans batch finished, so the recordings came from committed code. Test files are safe to edit meanwhile.
+- **Wait for the CI run before watching it:** loop on `gh run list --branch <b> --json databaseId,headSha` until a run for `git rev-parse HEAD` appears, then `gh run watch <id> --exit-status`. A watch started straight after a push or `gh pr create` can find no run (030).
+- **Predict re-scores from the replays' "For review" lists.** Replay every configuration of the sample on the current key (free) and grep the `eval.md` files for the new lines. 031 and 033 both matched their predictions exactly this way.
+- **Check README sample counts after a key change.** 031 updated the architecture's rooms entry but missed README's "4 known extras", which 032 fixed.
 - **A state check that only prints doesn't stop the push.** 028's end-of-session journal commit went to the PR branch after #33 had merged, because `gh pr view --json state` printed MERGED in the middle of an `&&` chain and the chain carried on. It was cherry-picked onto `main`. Test the state (`[ "$(gh pr view N --json state --jq .state)" = OPEN ] &&`) before pushing to a PR branch.
 - **The comparison table's "Tokens in / out" column is a total over the cell's runs,** not per run, like the cost column. Spec 028 quoted 5.4k output tokens a run as "16k a run". Divide by Runs.
 - **Sonnet at `high` effort is quick here:** about 1 minute and $0.21 estimated a run on invoicing (19–20 turns). A 3-run batch took about 3 minutes, not the 15–20 minutes estimated from 008's 9-run batch.
