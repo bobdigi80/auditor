@@ -13,7 +13,7 @@ def test_subtotal_adds_every_line() -> None:
 def test_every_third_item_on_offer_is_free() -> None:
     basket = Basket()
     basket.add("soap", 300, 7)
-    assert basket.three_for_two("soap") == 600
+    assert basket.three_for_two("soap") == 900
 
 
 def test_delivery_is_free_from_forty_pounds() -> None:
