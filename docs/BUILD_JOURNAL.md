@@ -627,3 +627,17 @@ So the precision number is currently measuring the answer key as much as the mod
 915 tests, 6 new recordings, $0.64 estimated (on my subscription, not charged).
 
 **Blog angle:** "the answer key is the thing under test too": a model that looks harder finds things the key-writer missed, and the precision metric punishes it for that. Every jump in recall in this project has eventually meant going back to the key.
+
+## 2026-12-18: Going back to the key (spec 031)
+
+The triage I'd promised myself. Three of 030's "false positives" were real defects, so each got a C# test that shows it happening: a 30-person waitlist entry promoted into an 8-seat room; a reminder run that throws on the first organiser it can't reach and never reminds the next; a room booked on Christmas Day while the search, correctly, offers nothing. Each test asserts the wrong behaviour, so it passes today and will fail the day someone fixes the bug.
+
+Before re-scoring I wrote down which recordings should change and to what. Five, all from 030's `high` runs, and the regenerated numbers matched to the fourth decimal. Haiku's precision at `high` went from 0.61 to 0.70, Sonnet's from 0.73 to 0.76, and nobody's recall moved, which is the rule: an extra can only remove a penalty.
+
+The more interesting result is what's left. Every remaining false positive in both `high` cells is either a test that lets a planted bug through, which the sample has on purpose, or Haiku's perfectly correct "this method is never called", scored as a trap because it happens to sit on the decoy's lines. Not one kept finding is wrong about the code. Precision on rooms now mostly measures how keen a model is to point out untested code.
+
+I nearly widened one extra to catch a fourth report of the waitlist hole, cited a few lines lower in an old run. It would have been tidy, and it was also outside what I'd approved, so it went in the report as a question instead.
+
+925 tests, no live runs, $0.
+
+**Blog angle:** "write the prediction down first": predicting exactly which five recordings would move, and by how much, turned a re-score from "the numbers look better" into a check that could have failed.
