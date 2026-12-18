@@ -995,7 +995,7 @@
   "rooms/claude-haiku-5-5-fb-20261218-0947-1.json": {
     "status": "completed",
     "recall": 0.8,
-    "precision": 0.6154,
+    "precision": 0.7273,
     "bugs_hit": [
       "B01",
       "B02",
@@ -1013,22 +1013,24 @@
       "E01",
       "E02",
       "E03",
-      "E04"
+      "E04",
+      "E05",
+      "E06"
     ],
     "outcomes": {
       "hit": 8,
       "duplicate": 1,
       "decoy": 1,
       "near_miss": 0,
-      "unlisted": 4,
-      "extra": 4
+      "unlisted": 2,
+      "extra": 6
     },
     "invented_dropped": 0
   },
   "rooms/claude-haiku-5-5-fb-20261218-0948-1.json": {
     "status": "completed",
     "recall": 0.8,
-    "precision": 0.5714,
+    "precision": 0.6667,
     "bugs_hit": [
       "B01",
       "B02",
@@ -1043,22 +1045,24 @@
     "extras_hit": [
       "E01",
       "E02",
-      "E03"
+      "E03",
+      "E06",
+      "E07"
     ],
     "outcomes": {
       "hit": 8,
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 6,
-      "extra": 3
+      "unlisted": 4,
+      "extra": 5
     },
     "invented_dropped": 0
   },
   "rooms/claude-haiku-5-5-fb-20261218-0949-1.json": {
     "status": "completed",
     "recall": 0.9,
-    "precision": 0.6429,
+    "precision": 0.6923,
     "bugs_hit": [
       "B01",
       "B02",
@@ -1076,15 +1080,16 @@
     "extras_hit": [
       "E01",
       "E02",
-      "E03"
+      "E03",
+      "E06"
     ],
     "outcomes": {
       "hit": 9,
       "duplicate": 2,
       "decoy": 1,
       "near_miss": 0,
-      "unlisted": 4,
-      "extra": 3
+      "unlisted": 3,
+      "extra": 4
     },
     "invented_dropped": 0
   },
@@ -1268,7 +1273,7 @@
   "rooms/claude-sonnet-5-5-fb-20261218-0950-1.json": {
     "status": "completed",
     "recall": 1.0,
-    "precision": 0.7143,
+    "precision": 0.7692,
     "bugs_hit": [
       "B01",
       "B02",
@@ -1284,22 +1289,23 @@
     "decoys_hit": [],
     "extras_hit": [
       "E01",
-      "E02"
+      "E02",
+      "E05"
     ],
     "outcomes": {
       "hit": 10,
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4,
-      "extra": 2
+      "unlisted": 3,
+      "extra": 3
     },
     "invented_dropped": 0
   },
   "rooms/claude-sonnet-5-5-fb-20261218-0951-1.json": {
     "status": "completed",
     "recall": 1.0,
-    "precision": 0.7143,
+    "precision": 0.7692,
     "bugs_hit": [
       "B01",
       "B02",
@@ -1316,15 +1322,16 @@
     "extras_hit": [
       "E01",
       "E03",
-      "E04"
+      "E04",
+      "E05"
     ],
     "outcomes": {
       "hit": 10,
       "duplicate": 0,
       "decoy": 0,
       "near_miss": 0,
-      "unlisted": 4,
-      "extra": 3
+      "unlisted": 3,
+      "extra": 4
     },
     "invented_dropped": 0
   },

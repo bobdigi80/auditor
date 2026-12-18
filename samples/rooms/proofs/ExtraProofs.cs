@@ -31,6 +31,28 @@ public sealed class ExtraProofs : IDisposable
     private static DateTime Utc(int year, int month, int day, int hour, int minute = 0) =>
         new(year, month, day, hour, minute, 0, DateTimeKind.Utc);
 
+    private sealed class Clock(DateTime utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    /// <summary>A notifier whose delivery to one person always fails.</summary>
+    private sealed class FailsFor(string person) : INotifier
+    {
+        public List<string> Sent { get; } = [];
+
+        public Task NotifyAsync(string to, string message, CancellationToken cancellationToken)
+        {
+            if (to == person)
+            {
+                throw new InvalidOperationException($"Couldn't reach {to}.");
+            }
+            Sent.Add(to);
+            return Task.CompletedTask;
+        }
+    }
+
     /// <summary>A stream that can only be read forwards, like a network upload.</summary>
     private sealed class ForwardOnly(long length) : Stream
     {
@@ -103,5 +125,47 @@ public sealed class ExtraProofs : IDisposable
         Assert.Contains(free, room => room.Id == _room.Id);
         // ...although booking it fails, because Book checks the whole slot.
         Assert.Throws<BookingException>(() => _service.Book(_room.Id, "amira", Utc(2026, 7, 7, 23), Utc(2026, 7, 8, 1), 4));
+    }
+
+    [Fact]
+    public void E05_a_waitlist_entry_too_big_for_the_room_is_promoted_into_it()
+    {
+        var booking = _service.Book(_room.Id, "ben", Utc(2026, 7, 7, 9), Utc(2026, 7, 7, 10), 4);
+        // The queue lives in the repository, so any Waitlist on it is the one Cancel promotes from.
+        new Waitlist(_repo, TimeProvider.System).Join(_room.Id, "amira", Utc(2026, 7, 7, 9), Utc(2026, 7, 7, 10), 30);
+
+        var promoted = _service.Cancel(booking.Id).PromotedFromWaitlist;
+
+        Assert.NotNull(promoted);
+        Assert.Equal(30, promoted.Attendees);
+        Assert.True(promoted.Attendees > _room.Capacity);
+    }
+
+    [Fact]
+    public async Task E06_one_failed_reminder_stops_the_reminders_after_it()
+    {
+        var now = Utc(2026, 7, 6, 8, 30);
+        _service.Book(_room.Id, "amira", now.AddMinutes(15), now.AddMinutes(75), 4);
+        var other = _repo.GetRoom(_repo.AddRoom("Garden Room", capacity: 6, hourlyRate: 20m))!;
+        _service.Book(other.Id, "ben", now.AddMinutes(30), now.AddMinutes(90), 4);
+        var notifier = new FailsFor("amira");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new ReminderJob(_repo, notifier, new Clock(now)).RunAsync(CancellationToken.None));
+
+        Assert.DoesNotContain("ben", notifier.Sent);
+    }
+
+    [Fact]
+    public void E07_a_room_can_be_booked_on_a_day_the_building_is_shut()
+    {
+        var christmas = new DateOnly(2026, 12, 25);
+        var closures = new Closures([new Closure(christmas, christmas, "Christmas Day")]);
+
+        var free = new RoomSearch(_repo, closures).FindFree(Utc(2026, 12, 25, 9), Utc(2026, 12, 25, 10), 4);
+        var booking = _service.Book(_room.Id, "amira", Utc(2026, 12, 25, 9), Utc(2026, 12, 25, 10), 4);
+
+        Assert.Empty(free);
+        Assert.True(closures.IsClosed(DateOnly.FromDateTime(booking.StartUtc)));
     }
 }

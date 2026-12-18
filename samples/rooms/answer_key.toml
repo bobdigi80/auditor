@@ -174,3 +174,35 @@ severity = "medium"
 anchor = "var dayStartUtc = startUtc.Date;"
 description = "FindFree only looks at bookings on the slot's start day, so for a slot that runs past midnight it misses a booking just after midnight and offers a room that Book will then refuse."
 found_in = "spec 012 report (decision 3); spec 008 runs: 4 unlisted, both models"
+
+[[extra]]
+id = "E05"
+file = "src/Rooms/Waitlist.cs"
+lines = [32, 33]
+category = "bug"
+severity = "medium"
+anchor = "var booking = new Booking(0, next.RoomId, next.Requester, next.StartUtc, next.EndUtc, next.Attendees);"
+description = "PromoteInto books the waiting entry directly, skipping every check Book makes, and Join checks nothing either, so a 30-person request is promoted into an 8-seat room, and a non-UTC or back-to-front entry is booked as it is."
+found_in = "spec 015 report (noted, not reported); spec 030 runs: Sonnet high 2 unlisted at PromoteInto, Haiku high 1 at Join"
+also = [{ lines = [6, 10], anchor = "public WaitlistEntry Join(long roomId, string requester, DateTime startUtc, DateTime endUtc, int attendees)" }]
+
+[[extra]]
+id = "E06"
+file = "src/Rooms/ReminderJob.cs"
+lines = [20, 23]
+category = "error_handling"
+severity = "medium"
+anchor = "await notifier.NotifyAsync("
+description = "The reminder loop has no error handling, so one failed notification aborts the run: every later organiser in that hour gets no reminder, and the scheduler won't retry them."
+found_in = "spec 030 runs: Haiku high 3 unlisted"
+
+[[extra]]
+id = "E07"
+file = "src/Rooms/BookingService.cs"
+lines = [7, 9]
+category = "bug"
+severity = "low"
+anchor = "public Booking Book(long roomId, string organiser, DateTime startUtc, DateTime endUtc, int attendees)"
+description = "Book never consults Closures, so a room can be booked on a day the building is shut, although RoomSearch won't offer it."
+found_in = "spec 030 runs: Haiku high 1 unlisted, at the class declaration"
+also = [{ lines = [3, 3], anchor = "public sealed class BookingService(BookingRepository repo, Waitlist waitlist, TimeProvider clock)" }]
