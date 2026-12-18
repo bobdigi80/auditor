@@ -1,5 +1,5 @@
 # 030: Both models at high effort on rooms
-Status: Draft
+Status: Approved (2026-12-18). Q1–Q2: recommendations accepted (both models in one batch; 3 runs each). The live batch approved: about $0.50–0.80 expected, $3.75 at most.
 
 ## Goal
 Close the effort question that 028 and 029 left open, on the sample where the rules are only implied. On invoicing, whose rules are written in a README, `high` effort took Sonnet 5.5 from 0.77 to 1.00 recall (028) but moved Haiku 5.5 only from 0.93 to 0.97 (029). Rooms is where both models have the most room to gain. At `medium` with feedback, Haiku scored 0.67 and Sonnet 0.87. Neither found B10 (search tests that never exercise the overlap check) in any run, and Haiku found B03 (an exception rethrown without its inner exception) in 0 of 3, and B04 and B07 (two off-by-one comparisons against intent implied elsewhere in the code) in 1 of 3 each.
