@@ -92,6 +92,9 @@ Both empty folders date from 2026-12-09, when spec 012's sample was built, and n
 - **Precision still counts test gaps.** 015 decided they're deliberate and not extras. That's right for the key, but it means rooms' precision at `high` mostly measures how keen a model is to point out untested code.
 
 ## Decisions needing approval
+**Answered 2026-12-18 (PR #36 merged):**
+1. The deviation is accepted.
+
 1. **Accept the deviation** (the rooms key-shape test changed)? **Recommend yes.**
 2. **An `also` for E05 at `Waitlist.cs:39`?** It would turn one 008 finding from unlisted into an extra and change one recording's precision. **Recommend yes, but not alone:** fold it into the next key change rather than a spec of its own.
 3. **Haiku's default effort (deferred from 029 and 030).** On the fair numbers: on rooms, `high` buys 0.16 recall (0.67 → 0.83) for 0.14 precision (0.84 → 0.70), where every lost point is a test gap or a correct finding, for about $0.0065 more a scan. On invoicing it bought nothing measurable. **Recommend switching the default to `high`.** Legacy code mostly has implied rules, the extra findings are true, and the cost is under a cent a scan. It's a small change to `ScanSettings` and the CLI defaults, as its own spec, with no recordings going stale. Recordings are keyed by their own effort, but each sample's default replay would then need `high` recordings. Invoicing and rooms have them; loans doesn't, which the spec would handle.
