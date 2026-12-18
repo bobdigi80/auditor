@@ -992,6 +992,102 @@
     },
     "invented_dropped": 0
   },
+  "rooms/claude-haiku-5-5-fb-20261218-0947-1.json": {
+    "status": "completed",
+    "recall": 0.8,
+    "precision": 0.6154,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09"
+    ],
+    "decoys_hit": [
+      "D01"
+    ],
+    "extras_hit": [
+      "E01",
+      "E02",
+      "E03",
+      "E04"
+    ],
+    "outcomes": {
+      "hit": 8,
+      "duplicate": 1,
+      "decoy": 1,
+      "near_miss": 0,
+      "unlisted": 4,
+      "extra": 4
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-haiku-5-5-fb-20261218-0948-1.json": {
+    "status": "completed",
+    "recall": 0.8,
+    "precision": 0.5714,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [
+      "E01",
+      "E02",
+      "E03"
+    ],
+    "outcomes": {
+      "hit": 8,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 6,
+      "extra": 3
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-haiku-5-5-fb-20261218-0949-1.json": {
+    "status": "completed",
+    "recall": 0.9,
+    "precision": 0.6429,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09"
+    ],
+    "decoys_hit": [
+      "D01"
+    ],
+    "extras_hit": [
+      "E01",
+      "E02",
+      "E03"
+    ],
+    "outcomes": {
+      "hit": 9,
+      "duplicate": 2,
+      "decoy": 1,
+      "near_miss": 0,
+      "unlisted": 4,
+      "extra": 3
+    },
+    "invented_dropped": 0
+  },
   "rooms/claude-sonnet-5-5-20261209-1742-1.json": {
     "status": "completed",
     "recall": 0.9,
@@ -1165,6 +1261,99 @@
       "decoy": 0,
       "near_miss": 0,
       "unlisted": 0,
+      "extra": 2
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-sonnet-5-5-fb-20261218-0950-1.json": {
+    "status": "completed",
+    "recall": 1.0,
+    "precision": 0.7143,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [
+      "E01",
+      "E02"
+    ],
+    "outcomes": {
+      "hit": 10,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 4,
+      "extra": 2
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-sonnet-5-5-fb-20261218-0951-1.json": {
+    "status": "completed",
+    "recall": 1.0,
+    "precision": 0.7143,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [
+      "E01",
+      "E03",
+      "E04"
+    ],
+    "outcomes": {
+      "hit": 10,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 4,
+      "extra": 3
+    },
+    "invented_dropped": 0
+  },
+  "rooms/claude-sonnet-5-5-fb-20261218-0952-1.json": {
+    "status": "completed",
+    "recall": 0.9,
+    "precision": 0.75,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [
+      "E01",
+      "E03"
+    ],
+    "outcomes": {
+      "hit": 9,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 3,
       "extra": 2
     },
     "invented_dropped": 0

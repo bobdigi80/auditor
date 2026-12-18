@@ -613,3 +613,17 @@ Both replayed baselines matched their committed numbers to the cent before I use
 909 tests, 3 new recordings, $0.044 estimated (on my subscription, not charged).
 
 **Blog angle:** "effort isn't a free lunch for every model": the same knob that took Sonnet from 0.77 to 1.00 moved Haiku from 0.93 to 0.97, because Haiku had less headroom left. Turning effort up helps where the model was falling short of the task, not everywhere.
+
+## 2026-12-18: Where the rules are implied (spec 030)
+
+Two effort specs in, one sample left that mattered: rooms, where nothing is written down and the code's intent has to be inferred from other code. Haiku had scored 0.67 there at `medium`, Sonnet 0.87, and neither had ever found B10, a pair of search tests that run against an empty diary and so never exercise the overlap check.
+
+Six runs, about seven minutes, $0.64 estimated. This time Haiku moved: 0.67 to 0.83, with both off-by-one bugs going from one run in three to all three. Sonnet went to 0.97 and found B10 in two runs out of three, after fifteen other runs on this sample had all missed it. Put next to yesterday's results it makes a tidy rule: each model gains most where it was weakest. Sonnet's weakness was written rules; Haiku's was implied ones.
+
+The catch was precision. Haiku fell from 0.84 to 0.61, Sonnet from a perfect 1.00 to 0.73. Reading the findings one by one, most of the "false positives" were true. Eighteen were test gaps pointing at the planted bugs. Four were real defects nobody had put in the key: reminders that stop for everyone when one notification fails, bookings allowed on closed days, a waitlist that promotes a 30-person meeting into an 8-seat room (the hole I'd spotted myself in 015 and noted no run had found), and a join method that validates nothing. And Haiku's two "decoy hits" turned out to be a correct dead-code finding that happened to sit on the decoy's lines; the scorer matches decoys by location, not by what the finding says.
+
+So the precision number is currently measuring the answer key as much as the model. That's the next spec: triage the new findings into the key, as I did in 015, before quoting rooms' precision anywhere.
+
+915 tests, 6 new recordings, $0.64 estimated (on my subscription, not charged).
+
+**Blog angle:** "the answer key is the thing under test too": a model that looks harder finds things the key-writer missed, and the precision metric punishes it for that. Every jump in recall in this project has eventually meant going back to the key.
