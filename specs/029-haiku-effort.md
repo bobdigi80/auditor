@@ -1,5 +1,5 @@
 # 029: Haiku at high effort on invoicing
-Status: Draft
+Status: Approved (2026-12-18). Q1–Q2: recommendations accepted (invoicing only; 3 runs). The live batch approved: about $0.05–0.10 expected, $0.75 at most.
 
 ## Goal
 Spec 028's fair counterpart. At `high` effort, Sonnet 5.5 found all 10 invoicing bugs in every run, so the 008 comparison, held at `medium`, undersold it. Does Haiku 5.5 gain too at `high`, and is it still the better buy per bug found when both models run at `high`? At `medium` with feedback, Haiku scored 0.93 for $0.0373 for 3 runs. Its one weak spot was B10, the test that can't fail, found in 1 of 3 runs.
