@@ -94,6 +94,9 @@ Both empty folders date from 2026-12-09, when spec 012's sample was built, and n
 ## Decisions needing approval
 **Answered 2026-12-18 (PR #36 merged):**
 1. The deviation is accepted.
+2. Yes: an `also` for E05 at `Waitlist.cs:39`, in the next key change.
+3. Haiku's default effort switches to `high`, as its own spec.
+4. Next: (a), the default-effort spec (032).
 
 1. **Accept the deviation** (the rooms key-shape test changed)? **Recommend yes.**
 2. **An `also` for E05 at `Waitlist.cs:39`?** It would turn one 008 finding from unlisted into an extra and change one recording's precision. **Recommend yes, but not alone:** fold it into the next key change rather than a spec of its own.
