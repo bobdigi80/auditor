@@ -1,5 +1,5 @@
 # 031: Triage 030's unlisted rooms findings into known extras
-Status: Draft
+Status: Approved (2026-12-18). Q1–Q3: recommendations accepted (leave D01 and backlog category-aware decoys; E07 `low`; E05 one extra with `also`). The key change to rooms is approved.
 
 ## Goal
 Make rooms' precision fair again. In 030, at `high` effort, both models reported real defects that aren't in rooms' answer key. Each one counted as a false positive, so precision fell to 0.61 for Haiku and 0.73 for Sonnet. Following spec 015's rules (ADR-017), add the proven ones as known extras, then re-score every rooms recording for free and publish the corrected table.
@@ -35,7 +35,7 @@ Each meets spec 015's three tests: it's a real defect, it's proven, and it isn't
 - **E07.** Rooms' intent is implied, not written: `RoomSearch.FindFree` refuses closed days, and `Closures` is documented as "days the building is shut". Booking a shut building is the same intent, broken. It's `low` severity because the main path (search, then book) is safe. E07 doesn't overlap E02 (`BookingService.cs` 17–23) or B08 (36–43).
 
 ### Proofs (`samples/rooms/proofs/ExtraProofs.cs`)
-- **E05:** an 8-seat room. Ben books 09:00–10:00, and Amira joins the waitlist for the same slot with 30 attendees. Ben cancels. `CancellationResult.Promoted` is a booking for 30 in the 8-seat room.
+- **E05:** an 8-seat room. Ben books 09:00–10:00, and Amira joins the waitlist for the same slot with 30 attendees. Ben cancels. `CancellationResult.PromotedFromWaitlist` is a booking for 30 in the 8-seat room.
 - **E06:** a fake `TimeProvider` with a UTC local zone (so B06 doesn't get in the way), two bookings starting within the hour, and a notifier that throws for the first organiser. `RunAsync` throws, and the second organiser was never notified.
 - **E07:** `Closures` shuts 25 December. `RoomSearch.FindFree` returns nothing for that day, but `BookingService.Book` for the same slot succeeds.
 
