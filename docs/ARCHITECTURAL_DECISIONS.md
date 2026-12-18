@@ -338,3 +338,22 @@ Append-only. To reverse a decision, add a new entry that supersedes it.
   - `github/codeql-action/upload-sarif` (MIT), pinned by SHA, with category `auditor/<folder key>` (ADR-022) and `checkout_path` at the target. No `ref` or `sha`: results go to the pull request's merge ref, as GitHub's own pull-request alerts do.
   - Rules carry `help.text` and `help.markdown` (our text). `security` results carry `security-severity` 8.0, 5.5 or 2.0, our own mapping into GitHub's bands, not a CVSS score; the `security` rule is tagged `security`.
 - Consequences: Alerts live on pull requests. The Security tab's main list follows the default branch, which the workflow never scans; that would need a scan on push or on a schedule, billed per run. Alerts on a public repo are public, like the comment. The upload can only be tried live after merge, since the workflow takes the Action from the default branch.
+
+## ADR-027: Haiku at high effort is the default
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Specs 028–031 measured effort on the C# samples, with feedback, 3 runs a cell.
+  - On invoicing, whose rules are written down, `high` took Sonnet from 0.77 to 1.00 recall, but Haiku only from 0.93 to 0.97 (within noise).
+  - On rooms, whose rules are only implied, `high` took Haiku from 0.67 to 0.83 and Sonnet from 0.87 to 0.97.
+  - After 031's triage, every precision point that `high` cost on rooms was a true test gap or a correct finding.
+  - On loans (textbook bugs), Haiku went from 0.87 to 0.90 (032).
+  - Haiku at `high` cost about 1.1–1.5× its `medium` cost, under a cent more a scan, and stayed about 9–14× cheaper per bug found than Sonnet at `high`.
+- Options considered: keep Haiku at `medium`; Haiku at `high`; Sonnet at `high` (the best recall on both samples, at about 9–14× the cost per bug found).
+- Decision:
+  - `ScanSettings.effort` defaults to `"high"`, so `scan`, `eval` and the Action (which passes no effort) use it. The model stays Haiku, and checker feedback stays on.
+  - Every sample has Haiku `high` recordings with feedback, so a plain `auditor eval` replays all three.
+  - Recordings without feedback stay at `medium` only, so replaying that mode needs `--effort medium`.
+- Consequences:
+  - Default scans and pull-request audits cost about 1.1–1.5× as much (about $0.007–0.019 a scan on samples of this size) and report more findings, mostly true test gaps.
+  - Anyone wanting the old behaviour passes `--effort medium`.
+  - Results quoted before 032 were at `medium` unless they say otherwise.

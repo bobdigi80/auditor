@@ -115,8 +115,12 @@ def replay(
 
 
 @pytest.mark.parametrize(
-    ("args", "feedback", "label"),
-    [([], True, "checker feedback"), (["--no-checker-feedback"], False, "no checker feedback")],
+    ("args", "feedback", "label", "effort"),
+    [
+        ([], True, "checker feedback", "high"),
+        # No-feedback recordings exist at medium only (spec 032, Q1), so that replay names it.
+        (["--no-checker-feedback", "--effort", "medium"], False, "no checker feedback", "medium"),
+    ],
     ids=["default", "off"],
 )
 def test_a_plain_eval_replays_the_committed_recordings_of_its_mode(
@@ -125,12 +129,13 @@ def test_a_plain_eval_replays_the_committed_recordings_of_its_mode(
     args: list[str],
     feedback: bool,
     label: str,
+    effort: str,
 ) -> None:
     result = replay(monkeypatch, tmp_path, *args)
 
     assert result.exit_code == 0, result.output
     assert result.stdout.splitlines()[0] == (
-        f"loans  3 runs (replay, claude-haiku-5-5, medium, {label})"
+        f"loans  3 runs (replay, claude-haiku-5-5, {effort}, {label})"
     )
     [folder] = tmp_path.iterdir()
     evaluated = EvalResult.model_validate_json((folder / "eval.json").read_text(encoding="utf-8"))
@@ -147,7 +152,25 @@ def test_a_plain_eval_replays_the_committed_recordings_of_its_mode(
         assert list(run.score.bugs_hit) == pinned[key]["bugs_hit"]
 
     report = (folder / "eval.md").read_text(encoding="utf-8")
-    assert f"- Mode: replay; model claude-haiku-5-5, effort medium, {label}; caps" in report
+    assert f"- Mode: replay; model claude-haiku-5-5, effort {effort}, {label}; caps" in report
+
+
+def test_a_plain_eval_replays_every_sample(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """With no options, eval replays the default model, effort and mode, and every sample has them
+    (spec 032: Haiku at high effort with feedback)."""
+    monkeypatch.setattr(auditor.cli, "scan_query", refuse_agent)
+    common = ["--samples-dir", str(SAMPLES), "--recordings-dir", str(RECORDINGS)]
+
+    result = runner.invoke(app, ["eval", *common, "--out", str(tmp_path)])
+
+    assert result.exit_code == 0, result.output
+    [folder] = tmp_path.iterdir()
+    evaluated = EvalResult.model_validate_json((folder / "eval.json").read_text(encoding="utf-8"))
+    assert (evaluated.effort, evaluated.checker_feedback) == ("high", True)
+    assert sorted(s.sample for s in evaluated.samples) == ["invoicing", "loans", "rooms"]
+    for sample in evaluated.samples:
+        assert sample.problem == "", sample.problem
+        assert len(sample.runs) == 3, sample.sample
 
 
 @pytest.mark.parametrize(
@@ -161,5 +184,5 @@ def test_the_no_recordings_problem_names_the_mode(
     result = replay(monkeypatch, tmp_path / "out", *args, recordings=tmp_path / "none")
 
     assert result.exit_code == 1
-    expected = f"No recordings of loans with claude-haiku-5-5 at effort medium {wording} in"
+    expected = f"No recordings of loans with claude-haiku-5-5 at effort high {wording} in"
     assert f"loans  PROBLEM: {expected}" in result.stdout

@@ -36,7 +36,7 @@ def resolve_model(name: str) -> str:
 @dataclass(frozen=True)
 class ScanSettings:
     model: str = DEFAULT_MODEL
-    effort: Effort = "medium"
+    effort: Effort = "high"  # since spec 032 (ADR-027); medium before
     max_turns: int = 40
     max_budget_usd: float = 0.50
     checker_feedback: bool = True

@@ -136,7 +136,7 @@ def test_progress_goes_to_stderr(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     result = scan(monkeypatch, completed(), tmp_path)
 
     assert result.stderr.splitlines() == [
-        "Scanning repo with claude-haiku-5-5 (effort medium; caps: 40 turns, $0.50 est.)...",
+        "Scanning repo with claude-haiku-5-5 (effort high; caps: 40 turns, $0.50 est.)...",
         f"  read_file {GOOD['file']}",
         "  report_findings 2 findings",
     ]
