@@ -51,6 +51,10 @@ The B01 credit raises a recording's recall, the more sensitive direction for a k
 - **A wrong finding at either line would now count as a hit or an extra.** For example, "the overdue query should use `<=`" would credit B01. That's the general cost of an `also`, and each place is a single line.
 
 ## Decisions needing approval
+**Answered 2026-12-18 (PR #38 open):**
+1. Deviation 1 is accepted.
+2. Next: (a), a pause and handoff.
+
 1. **Accept deviation 1?** **Recommend yes.** It tests the overlap the spec meant to test.
 2. **Next.** (a) Pause and hand off (recommended: a full day, six specs). (b) Sonnet at `high` on loans (about $0.35), the last effort cell. (c) Category-aware decoy matching.
 

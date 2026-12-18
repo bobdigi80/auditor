@@ -1,5 +1,5 @@
 # 033: Two `also` places: loans B01 and rooms E05
-Status: Built (2026-12-18). Approved (2026-12-18). Q1: recommendation accepted (both `also` places, including the planted bug's). The key changes to loans and rooms are approved.
+Status: Built (2026-12-18); deviation 1 accepted (see the report). Approved (2026-12-18). Q1: recommendation accepted (both `also` places, including the planted bug's). The key changes to loans and rooms are approved.
 
 ## Goal
 Credit two findings that name a known defect from its other side. Spec 018 added `also` places for exactly this. Both were found during today's specs and approved in principle (031, decision 2; 032, decision 2).
