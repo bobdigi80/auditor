@@ -1,5 +1,5 @@
 # 031: Triage 030's unlisted rooms findings into known extras
-Status: Approved (2026-12-18). Q1–Q3: recommendations accepted (leave D01 and backlog category-aware decoys; E07 `low`; E05 one extra with `also`). The key change to rooms is approved.
+Status: Built (2026-12-18). Approved (2026-12-18). Q1–Q3: recommendations accepted (leave D01 and backlog category-aware decoys; E07 `low`; E05 one extra with `also`). The key change to rooms is approved.
 
 ## Goal
 Make rooms' precision fair again. In 030, at `high` effort, both models reported real defects that aren't in rooms' answer key. Each one counted as a false positive, so precision fell to 0.61 for Haiku and 0.73 for Sonnet. Following spec 015's rules (ADR-017), add the proven ones as known extras, then re-score every rooms recording for free and publish the corrected table.
