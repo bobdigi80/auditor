@@ -90,6 +90,11 @@ Each run used Haiku 5.5 at `high` effort, feedback on, the $0.25 cap per run and
 - **The installed tool still has the old default** until `uv tool upgrade auditor`.
 
 ## Decisions needing approval
+**Answered 2026-12-18 (PR #37 merged):**
+1. Deviations 1–2 are accepted.
+2. Yes: an `also` for loans B01 at `lending.py:90`, with 031's `Waitlist.cs:39`, as one key spec (033).
+3. Next: (a), that spec.
+
 1. **Accept deviations 1–2?** **Recommend yes.** 1 corrects the spec's description of a break, and 2 fixes a stale count.
 2. **An `also` for loans B01 at `lending.py:90`?** It would credit Haiku run 2 with B01 and raise one recording's recall. **Recommend yes, together with 031's `Waitlist.cs:39` `also`, as one small key spec.** Both are the same defect cited from the other side, and both change scores, so they belong together and in the open.
 3. **Next.** (a) That `also` spec (no live runs); (b) Sonnet at `high` on loans, the last effort cell (about $0.35); (c) category-aware decoy matching; (d) a pause and handoff. **Recommend (a),** then (d).
