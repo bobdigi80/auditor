@@ -653,3 +653,15 @@ What it found, and didn't, was the interesting bit. Every Haiku run on loans, at
 929 tests, 3 new recordings, $0.02 estimated. Today's live spend in all: about $0.70 estimated, on my subscription.
 
 **Blog angle:** "measure, then change one line": four specs and about $0.70 of runs to justify a single default, and a scratch flip of that default to find the nine tests that cared before planning the change.
+
+## 2026-12-18: The other side of the same bug (spec 033)
+
+The last spec of the day was the smallest. Two findings had named a known defect from the far end. One was Haiku pointing at the overdue query rather than the fine. The other was Sonnet pointing at the waitlist's selection rather than its booking. The key had an `also` mechanism for exactly this since 018, so each got one extra line. I replayed every configuration first and found exactly two findings at those lines, predicted the two recordings and their numbers, and the re-score matched.
+
+Unlike the extras in 015 and 031, this key change raised recall, and I was conscious of it: it's the one direction where "fixing the key" could look like flattering the model. The safeguards are dull and they're the point. It's one line each. It's the same defect, with the finding's own words quoted in the report. And it applies to every run of every model at once.
+
+One break surprised me. I'd planned to prove the loader refuses an `also` that overlaps another bug, but my range also overlapped the entry's own lines, and a different rule caught it first. Right refusal, wrong reason; the narrower range showed the one I meant.
+
+933 tests, no live runs.
+
+**Blog angle:** "a break that passes for the wrong reason isn't a test": the overlap check refused my bad key, but not for the reason I was testing. Reading the error message, not just the exit code, is what told them apart.
