@@ -83,6 +83,10 @@ Each run had one unlisted finding, all of them `test_gap`s: twice "the discount 
 - **The cost estimate ran slightly high.** $0.0439 against an expected $0.05–0.10. Haiku's cost rose by 1.2× from `medium` to `high`, not the 1.5–2.5× allowed for.
 
 ## Decisions needing approval
+**Answered 2026-12-18 (PR #34 merged):**
+1. Haiku's default effort stays `medium`.
+2. Next: (a), both models at `high` on rooms (spec 030).
+
 1. **Should Haiku's default effort change?** **Recommend no.** `high` cost about 18% more for a gain 3 runs can't distinguish from noise. The README now says the default stays at `medium`.
 2. **Next.** (a) Rooms at `high` for both models: 3 Haiku and 3 Sonnet runs (about $0.70 estimated, $3.75 at most at 028's $1.00 and 029's $0.25 caps per run). It answers the question both effort specs left open, on the sample where the rules are only implied and both models have most room to gain. (b) A non-live backlog item, for example scanning `main` for the Security tab, SARIF rule names, or an HTML `eval.md`. (c) A pause. **Recommend (a).** It closes the effort thread in one go.
 
