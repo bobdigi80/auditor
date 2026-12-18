@@ -1,5 +1,5 @@
 # 032: High effort by default
-Status: Approved (2026-12-18). Q1–Q2: recommendations accepted (no-feedback replays need `--effort medium`, documented; the Action follows the default). The live batch approved: about $0.02–0.04 expected, $0.75 at most.
+Status: Built (2026-12-18). Approved (2026-12-18). Q1–Q2: recommendations accepted (no-feedback replays need `--effort medium`, documented; the Action follows the default). The live batch approved: about $0.02–0.04 expected, $0.75 at most.
 
 ## Goal
 Make `high` the default effort for `scan`, `eval` and the Action, as decided after 031. Across specs 029–031, Haiku at `high` matched `medium` on invoicing (0.97 against 0.93, within noise). On rooms, where the rules are only implied, it rose from 0.67 to 0.83 recall. After 031's triage, every precision point it lost there was a true test gap or a correct finding. It costs under a cent more a scan. The model stays Haiku.

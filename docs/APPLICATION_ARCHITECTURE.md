@@ -104,7 +104,7 @@ tests/                   pytest; tests/recordings/<sample>/ holds committed reco
 
 ## Configuration
 - No API key locally: the SDK uses the local Claude Code login. The PR-comment Action is the exception: it scans on an `ANTHROPIC_API_KEY` repository secret (010, ADR-019). A set `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` stops a scan unless `--allow-api-key`.
-- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort medium`, `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--checker-feedback/--no-checker-feedback` (on; 008, default since 013), `--out runs`, `--json`. Every scan default is read from `ScanSettings` (`cli.DEFAULTS`), and `--model`'s from `options.DEFAULT_MODEL_ALIAS`, so the CLI can't drift from them (013, 011).
+- CLI options with defaults: `--model haiku` (`claude-haiku-5-5`; `sonnet` gives `claude-sonnet-5-5`; or a full ID), `--effort high` (since 032, ADR-027; `ScanSettings.effort`), `--max-turns 40`, `--max-budget 0.50` (on the SDK's estimate), `--checker-feedback/--no-checker-feedback` (on; 008, default since 013), `--out runs`, `--json`. Every scan default is read from `ScanSettings` (`cli.DEFAULTS`), and `--model`'s from `options.DEFAULT_MODEL_ALIAS`, so the CLI can't drift from them (013, 011).
 
 ## Build and CI (built, 001)
 - uv project, `src/` layout, built with `uv_build`; `uv.lock` committed. Python 3.13 managed by uv.

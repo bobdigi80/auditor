@@ -641,3 +641,15 @@ I nearly widened one extra to catch a fourth report of the waitlist hole, cited 
 925 tests, no live runs, $0.
 
 **Blog angle:** "write the prediction down first": predicting exactly which five recordings would move, and by how much, turned a re-score from "the numbers look better" into a check that could have failed.
+
+## 2026-12-18: Flipping the default (spec 032)
+
+Four specs of measuring, one line of code: Haiku now runs at `high` effort by default. Before writing the spec I flipped the default on a scratch copy and ran the suite to see what leaned on it. Exactly nine tests failed, all pinning `medium` in a header or a settings check, and nothing else in the code held the value. Knowing the blast radius before writing the plan made the plan short.
+
+The catch was the eval. A plain `auditor eval` replays the recordings for the default settings, and loans had none at `high`. So, three more runs on loans: 0.90 recall against 0.87, for a tenth of a cent more. Like invoicing, the textbook sample barely moved. Haiku had already found almost everything it was going to find.
+
+What it found, and didn't, was the interesting bit. Every Haiku run on loans, at either effort, misses B01, a fine that's a day short. One run this time reported the same bug from the other end: the overdue list and the fine disagree about the first late day. True, and arguably B01, but cited a few lines away from where the key looks, so it scored as a miss. That's the second "same defect, other side" case today, after the waitlist in rooms, and both now wait for one small key spec.
+
+929 tests, 3 new recordings, $0.02 estimated. Today's live spend in all: about $0.70 estimated, on my subscription.
+
+**Blog angle:** "measure, then change one line": four specs and about $0.70 of runs to justify a single default, and a scratch flip of that default to find the nine tests that cared before planning the change.
