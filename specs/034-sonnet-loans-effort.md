@@ -1,5 +1,5 @@
 # 034: Sonnet at high effort on loans
-Status: Approved (2026-12-20). Q1 (a): $0.50 cap a run, $1.50 at most. Q2 (a): new unlisted findings are listed in the report, with a backlog item for a triage spec. The live batch approved.
+Status: Built (2026-12-20). Approved (2026-12-20). Q1 (a): $0.50 cap a run, $1.50 at most. Q2 (a): new unlisted findings are listed in the report, with a backlog item for a triage spec. The live batch approved.
 
 ## Goal
 Fill the last empty cell of the effort study. Sonnet 5.5 has been run at `high` on invoicing (028: 0.77 → 1.00) and rooms (030: 0.87 → 0.97), but not on loans, the textbook sample. Loans is also the one sample where Sonnet at `medium` did worst and Haiku best: Sonnet scored 0.67 recall against Haiku's 0.87. Does `high` close that gap on textbook bugs, and what does it cost per bug found against Haiku `high` (0.93 for $0.0198 for 3 runs)?

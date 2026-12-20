@@ -675,3 +675,17 @@ The bigger lesson was about the answer key. Every time recall went up, precision
 Total live spend: about $0.70 estimated, on my subscription.
 
 **Blog angle:** "the benchmark is under test too": when a model gets better, the first thing it exposes is what the answer key missed. A measured project has to budget for going back to the key, and has to do it in the open: one line, one quote, one predicted number at a time.
+
+## 2026-12-20: The last cell (spec 034)
+
+One empty square was left in the effort grid: Sonnet at `high` on loans, the textbook sample. It was also the oddest result in the whole study. At `medium`, Sonnet scored 0.67 on the easiest code we have, below Haiku, and never once found a mutable default argument, which is about as textbook as Python bugs get.
+
+Three runs at `high` for $0.36 estimated: 0.93 recall, precision still 1.00, and the mutable default and the check that can't fail found in every run. At `medium` it had stopped after nine turns. At `high` it took thirteen in every run and wrote twice as much. Same story as invoicing: the misses were the model not looking, not the model not knowing.
+
+So the grid is full. At `high`, Sonnet is level with or ahead of Haiku on every sample. On loans that's level, at about 18 times the cost per bug found, which is why Haiku stays the default. The two models even miss different things: Sonnet finds the fine's off-by-one that Haiku never has, and Haiku catches the bare `except` every time.
+
+The free checks did their job. Both baselines replayed to the penny before I used them, the snapshot diff was exactly the three new runs I predicted, and none of the 29 kept findings needed triage. I also caught myself writing that Sonnet at `medium` "found less than Haiku at `high` on every sample" for the README. It's false on rooms, where it's the other way round, so the sentence got narrower.
+
+936 tests, 3 new recordings, $0.36 estimated.
+
+**Blog angle:** "the easy sample was the hard one": the bigger model's worst score came on the simplest code, and the fix wasn't a better model but letting it think for four more turns.
