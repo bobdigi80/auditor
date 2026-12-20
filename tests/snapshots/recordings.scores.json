@@ -907,6 +907,88 @@
     },
     "invented_dropped": 0
   },
+  "loans/claude-sonnet-5-5-fb-20261220-0853-1.json": {
+    "status": "completed",
+    "recall": 1.0,
+    "precision": 1.0,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [],
+    "outcomes": {
+      "hit": 10,
+      "duplicate": 1,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 0,
+      "extra": 0
+    },
+    "invented_dropped": 0
+  },
+  "loans/claude-sonnet-5-5-fb-20261220-0854-1.json": {
+    "status": "completed",
+    "recall": 1.0,
+    "precision": 1.0,
+    "bugs_hit": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [],
+    "outcomes": {
+      "hit": 10,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 0,
+      "extra": 0
+    },
+    "invented_dropped": 0
+  },
+  "loans/claude-sonnet-5-5-fb-20261220-0855-1.json": {
+    "status": "completed",
+    "recall": 0.8,
+    "precision": 1.0,
+    "bugs_hit": [
+      "B02",
+      "B03",
+      "B04",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "decoys_hit": [],
+    "extras_hit": [],
+    "outcomes": {
+      "hit": 8,
+      "duplicate": 0,
+      "decoy": 0,
+      "near_miss": 0,
+      "unlisted": 0,
+      "extra": 0
+    },
+    "invented_dropped": 0
+  },
   "rooms/claude-haiku-5-5-20261209-1616-1.json": {
     "status": "completed",
     "recall": 0.7,
