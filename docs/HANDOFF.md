@@ -12,7 +12,7 @@ Updated: 2026-12-20 10:00 (034 merged in PR #39; 035–039 approved for an unatt
 - Spec 018's status line said "Approved" although it was built (report 018 exists); corrected to "Built" on `main`.
 
 ## Current state
-- `main` has 034 merged. **One open PR: #32** (the 027 demo; leave it open).
+- `main` has 034 merged. **No open PRs** (#32, the 027 demo, is closed).
 - **The spec branches stack:** `main` (034 merged) ← `spec/035-sarif-names-results-grid` ← `spec/036-eval-html` ← `spec/037-rebuild-reports` ← `spec/038-reanchor` ← `spec/039-repo-config`. Each holds its spec (Approved) and PLAN row, and has merged the branch before it. The approvals went in by merging, not rebasing, because force pushes are refused.
 - 27 ADRs (039 adds ADR-028). 936 passed, 10 skipped at 034.
 - The installed tool is behind (`uv tool upgrade auditor`). The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label. Two empty untracked `TestResults/` folders are in `samples/rooms/` (Ian's call).
