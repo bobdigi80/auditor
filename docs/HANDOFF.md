@@ -1,8 +1,8 @@
 # Handoff
-Updated: 2026-12-20 09:55 (034 built in PR #39; 035–039 approved for an unattended build run)
+Updated: 2026-12-20 10:00 (034 merged in PR #39; 035–039 approved for an unattended build run)
 
 ## Just completed
-- **Spec 034, Sonnet at `high` on loans** (PR #39, open, CI green): recall 0.67 → 0.93, precision 1.00, $0.3636 estimated (live). It's the same as Haiku `high` at about 18× the cost per bug found. No unlisted findings. The effort grid is now complete (report 034 has it).
+- **Spec 034, Sonnet at `high` on loans** (PR #39, merged): recall 0.67 → 0.93, precision 1.00, $0.3636 estimated (live). It's the same as Haiku `high` at about 18× the cost per bug found. No unlisted findings. The effort grid is now complete (report 034 has it).
 - **Specs 035–039 drafted and approved (2026-12-20), all recommendations accepted.** None makes live runs or adds packages:
   - 035: SARIF rule names (`LogicBug`, ...) and README's results table → the full effort grid, pinned by a replay test. This settles PR #39's decision 2.
   - 036: `eval.html` beside `eval.md`, no script; `eval --open`; shared HTML pieces in `html_common.py`, with `report.html`'s snapshot unchanged.
@@ -12,16 +12,16 @@ Updated: 2026-12-20 09:55 (034 built in PR #39; 035–039 approved for an unatte
 - Spec 018's status line said "Approved" although it was built (report 018 exists); corrected to "Built" on `main`.
 
 ## Current state
-- `main` is unchanged since 033 apart from this handoff. **Open PRs: #32** (the 027 demo; leave it open) **and #39** (034).
-- **The spec branches stack:** `spec/034-sonnet-loans-effort` ← `spec/035-sarif-names-results-grid` ← `spec/036-eval-html` ← `spec/037-rebuild-reports` ← `spec/038-reanchor` ← `spec/039-repo-config`. Each holds its spec (Approved) and PLAN row, and has merged the branch before it. The approvals went in by merging, not rebasing, because force pushes are refused.
-- 27 ADRs (039 adds ADR-028). 936 passed, 10 skipped on `spec/034`.
+- `main` has 034 merged. **One open PR: #32** (the 027 demo; leave it open).
+- **The spec branches stack:** `main` (034 merged) ← `spec/035-sarif-names-results-grid` ← `spec/036-eval-html` ← `spec/037-rebuild-reports` ← `spec/038-reanchor` ← `spec/039-repo-config`. Each holds its spec (Approved) and PLAN row, and has merged the branch before it. The approvals went in by merging, not rebasing, because force pushes are refused.
+- 27 ADRs (039 adds ADR-028). 936 passed, 10 skipped at 034.
 - The installed tool is behind (`uv tool upgrade auditor`). The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label. Two empty untracked `TestResults/` folders are in `samples/rooms/` (Ian's call).
 
 ## Next step
 Build 035 → 039 in order, one at a time, per the playbook:
 1. Check out the spec's branch. If the branch before it has new commits (its build), merge that branch in first.
 2. Build, test, run the deliberate breaks, write the report, update the living docs and the journal, and push after each step.
-3. Open a PR to `main` with `gh pr create`, linking the spec and report and listing the decisions needing approval. Never merge it. Each PR shows the earlier specs' commits until those merge.
+3. Open a PR to `main` with `gh pr create`, linking the spec and report and listing the decisions needing approval. Never merge it. Each PR shows the earlier specs' commits until those merge. Before pushing to a PR branch, test its state (`[ "$(gh pr view N --json state --jq .state)" = OPEN ]`).
 4. Stop and raise it (don't improvise) if a spec turns out to be wrong. In particular:
    - 035's grid numbers don't match a fresh replay;
    - 036's shared-code move can't keep `report.html` byte-for-byte;
