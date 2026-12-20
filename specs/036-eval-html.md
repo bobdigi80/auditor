@@ -1,5 +1,5 @@
 # 036: An HTML eval report
-Status: Draft
+Status: Approved (2026-12-20). All open questions: recommendations accepted.
 
 ## Goal
 `auditor eval` writes `eval.md`, a set of Markdown tables that are hard to read in a terminal and plain in a viewer. Write an `eval.html` beside it, styled like `report.html`, so one eval run can be read at a glance: recall and precision per sample, which bugs were found in how many runs, each run's numbers, and the findings to review.

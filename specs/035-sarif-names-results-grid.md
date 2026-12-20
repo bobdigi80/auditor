@@ -1,5 +1,5 @@
 # 035: SARIF rule names and the results grid
-Status: Draft
+Status: Approved (2026-12-20). All open questions: recommendations accepted.
 
 ## Goal
 Two small tidy-ups with no live runs. First, give every SARIF rule a Pascal-case `name`, which clears Sarif.Multitool's last advisory note (SARIF2012) and gives viewers a readable rule name. Second, replace README's "Results so far" table, still spec 008's `medium` numbers, with the full effort grid that 028–034 completed.
