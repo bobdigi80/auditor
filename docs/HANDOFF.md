@@ -1,5 +1,5 @@
 # Handoff
-Updated: 2026-12-20 10:00 (034 merged in PR #39; 035–039 approved for an unattended build run)
+Updated: 2026-12-20 10:10 (end of session: 034 merged; 035–039 approved and ready for a goal run)
 
 ## Just completed
 - **Spec 034, Sonnet at `high` on loans** (PR #39, merged): recall 0.67 → 0.93, precision 1.00, $0.3636 estimated (live). It's the same as Haiku `high` at about 18× the cost per bug found. No unlisted findings. The effort grid is now complete (report 034 has it).
@@ -13,7 +13,7 @@ Updated: 2026-12-20 10:00 (034 merged in PR #39; 035–039 approved for an unatt
 
 ## Current state
 - `main` has 034 merged. **No open PRs** (#32, the 027 demo, is closed).
-- **The spec branches stack:** `main` (034 merged) ← `spec/035-sarif-names-results-grid` ← `spec/036-eval-html` ← `spec/037-rebuild-reports` ← `spec/038-reanchor` ← `spec/039-repo-config`. Each holds its spec (Approved) and PLAN row, and has merged the branch before it. The approvals went in by merging, not rebasing, because force pushes are refused.
+- **The spec branches stack, each up to date with `main` at the end of this session:** `main` (034 merged) ← `spec/035-sarif-names-results-grid` ← `spec/036-eval-html` ← `spec/037-rebuild-reports` ← `spec/038-reanchor` ← `spec/039-repo-config`. Each holds its spec (Approved) and PLAN row, and has merged the branch before it. The approvals went in by merging, not rebasing, because force pushes are refused.
 - 27 ADRs (039 adds ADR-028). 936 passed, 10 skipped at 034.
 - The installed tool is behind (`uv tool upgrade auditor`). The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label. Two empty untracked `TestResults/` folders are in `samples/rooms/` (Ian's call).
 
@@ -32,6 +32,8 @@ Build 035 → 039 in order, one at a time, per the playbook:
 - Category-aware decoy matching is deliberately not drafted (scorer questions to settle with Ian).
 
 ## Gotchas discovered
+- **Keep stacked spec branches up to date with `main`.** At the end of this session, `main` was merged into `spec/035`, then each branch into the next, so today's journal and handoff are on every branch. A journal entry added only on `main` would conflict with a build's own entry at the end of the same file. If `main` moves again before a build, merge it into the branch being built first.
+- **Ian merged and closed PRs while the handoff was being written, a third time** (#39 and #32). The first handoff push described both as open. Run `git fetch` and check each PR's state just before committing a handoff.
 - **Never start a shell command with a bare `cat > /dev/null`** (or anything else that reads stdin): it waits forever and the tool times out. A stray one hung the handoff edit; stop it with TaskStop.
 - **`auditor compare` needs the run folders, not the `--out` folder.** `eval --out X` writes `X/<stamp>-eval/`; pass `X/<stamp>-eval` (or `X/*/`) to `compare`, or it writes nothing.
 - **The C# proofs must be run from their own folder.** `dotnet test samples/rooms/proofs` from the repo root fails with "Testing with VSTest target is no longer supported". The proofs' `global.json` selects Microsoft Testing Platform only when `dotnet test` runs in that folder (as `tests/dotnet.py` does with `cwd=`).
