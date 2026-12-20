@@ -1,5 +1,5 @@
 # 039: A per-repo config file
-Status: Draft
+Status: Approved (2026-12-20). All open questions: recommendations accepted.
 
 ## Goal
 Let a repo keep its scan defaults in a committed `auditor.toml`, so `auditor scan` in that repo needs no options. One example is `model = "sonnet"` for a repo whose rules are written down. The file lives in the repo being scanned, so it's untrusted input: it may choose settings within limits, but it can never raise Auditor's caps or switch off its safety checks.
