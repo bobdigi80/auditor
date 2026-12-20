@@ -1,5 +1,5 @@
 # 037: Rebuild a past run's reports
-Status: Draft
+Status: Approved (2026-12-20). All open questions: recommendations accepted.
 
 ## Goal
 Runs from before spec 022 have no `report.html`, and runs from before 024 have no `report.sarif`. Every run since has its reports in the form of the day it ran. Add `auditor rebuild`, which writes a past run's reports again from its `result.json`, with today's renderers and the repo's code as it is now, so any past run can be opened in the browser or a SARIF viewer.

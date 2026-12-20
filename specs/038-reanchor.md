@@ -1,5 +1,5 @@
 # 038: A re-anchor helper for answer keys
-Status: Draft
+Status: Approved (2026-12-20). All open questions: recommendations accepted.
 
 ## Goal
 Every answer-key entry names a line range and an `anchor`, a one-line quote of the range's first line. When a sample's code is edited, the ranges go stale and `test_each_anchor_is_on_the_first_line_of_its_range` fails, but it doesn't say where each anchor has gone. Add `auditor anchors`, which checks every place in a sample's key and proposes updated line ranges. It never edits a key: changing an answer key after its spec is built needs my approval (CLAUDE.md), so the helper only reports.
