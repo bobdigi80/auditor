@@ -73,6 +73,7 @@ Every package beyond these is approved per spec, with its licence.
 | 031 | Triage 030's unlisted rooms findings | E05–E07 added to rooms' key with C# proofs; every recording re-scored (free); `docs/results/031-rooms-rescored.md` (from the 030 report) **Built 2026-12-18:** 5 recordings' precision up, recall unchanged; rooms at `high`: Haiku 0.70, Sonnet 0.76 precision; every remaining `high` false positive is a true test gap or a correct finding on a decoy's lines |
 | 032 | High effort by default | `ScanSettings.effort` is `high` for `scan`, `eval` and the Action (ADR-027); 3 live Haiku `high` runs of loans so a plain `eval` replays every sample (from the 031 report) **Built 2026-12-18:** loans 0.90 recall at `high` (0.87 at `medium`), $0.02 est.; no-feedback replays need `--effort medium` |
 | 033 | Two `also` places | Loans B01 gains `lending.py:90` (the overdue query) and rooms E05 gains `Waitlist.cs:39` (`WaitingFor`); re-scored free (from the 031 and 032 reports) **Built 2026-12-18:** exactly the 2 predicted recordings moved; loans Haiku `high` 0.93 recall, 1.00 precision |
+| 034 | Sonnet at high effort on loans | 3 live Sonnet runs at `high` with feedback, recorded; `docs/results/034-loans-effort.md` compares Sonnet `medium`, Sonnet `high` and Haiku `high` (backlog, from 028 and 030) |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
