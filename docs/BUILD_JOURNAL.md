@@ -689,3 +689,17 @@ The free checks did their job. Both baselines replayed to the penny before I use
 936 tests, 3 new recordings, $0.36 estimated.
 
 **Blog angle:** "the easy sample was the hard one": the bigger model's worst score came on the simplest code, and the fix wasn't a better model but letting it think for four more turns.
+
+## 2026-12-20: End of session
+
+A short session with two halves. The first closed the effort study: one live batch, $0.36 estimated, and the grid is full. At `high`, Sonnet is level with or ahead of Haiku on every sample, and Haiku stays the default because "level" on textbook code costs about 18 times as much per bug.
+
+The second half was about working differently. I want to set a goal running over approved specs and come back to pull requests, rather than steering each build. That only works if every decision is made before the build starts, so I had Claude sort the backlog into what can run unattended and what can't. Anything that costs money, touches secrets or repo settings, changes the findings schema or gives the agent a new kind of tool needs me in the loop. Five small specs didn't, and I approved them in one pass with every recommendation accepted: SARIF rule names and a pinned results grid, an HTML eval report, rebuilding old runs' reports, a re-anchor helper for answer keys, and a per-repo config file.
+
+The config file was the interesting one to design. It lives in the repo being scanned, so on a pull request it's written by whoever opened the PR. The spec treats it as untrusted: it can lower the caps but never raise them, it can only name Haiku or Sonnet, and the GitHub Action ignores it altogether.
+
+Two small catches. While drafting, I'd claimed README's results table had gone stale twice; a replay showed it hadn't, so the claim came out. And I merged #39 while the handoff was being written, so the first version described a pull request that no longer existed. That's the third time that's happened, which is why the handoff now checks for it.
+
+Live spend this session: $0.36 estimated, on my subscription.
+
+**Blog angle:** "decide first, then let it run": an unattended build is only as safe as the decisions written into its specs, so every open question got answered on paper before anything was built.
