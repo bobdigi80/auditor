@@ -76,6 +76,7 @@ Every package beyond these is approved per spec, with its licence.
 | 034 | Sonnet at high effort on loans | 3 live Sonnet runs at `high` with feedback, recorded; `docs/results/034-loans-effort.md` compares Sonnet `medium`, Sonnet `high` and Haiku `high` (backlog, from 028 and 030) **Built 2026-12-20:** Sonnet 0.67 → 0.93 recall at precision 1.00 (B02 and B10 from 0 to 3 of 3), the same as Haiku `high` for about 18× the cost per bug found; $0.36 est.; no unlisted findings |
 | 035 | SARIF rule names and the results grid | Pascal-case `name` per SARIF rule (`LogicBug`, ...); README's results table becomes the full effort grid, pinned by a replay test (backlog) |
 | 036 | An HTML eval report | `eval.html` beside `eval.md`, styled like `report.html`, no script; `eval --open` (backlog) |
+| 037 | Rebuild a past run's reports | `auditor rebuild`: writes a run's missing reports from `result.json` (`--force` replaces); moved code shows the quote alone; linked targets refused (backlog) |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
