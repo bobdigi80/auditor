@@ -77,6 +77,7 @@ Every package beyond these is approved per spec, with its licence.
 | 035 | SARIF rule names and the results grid | Pascal-case `name` per SARIF rule (`LogicBug`, ...); README's results table becomes the full effort grid, pinned by a replay test (backlog) |
 | 036 | An HTML eval report | `eval.html` beside `eval.md`, styled like `report.html`, no script; `eval --open` (backlog) |
 | 037 | Rebuild a past run's reports | `auditor rebuild`: writes a run's missing reports from `result.json` (`--force` replaces); moved code shows the quote alone; linked targets refused (backlog) |
+| 038 | A re-anchor helper for answer keys | `auditor anchors`: ok, moved (with a proposed range), ambiguous or missing for every key place; never writes a key (backlog) |
 
 ## 6. Safety
 - Tools are read-only, confined to the target root, and have no network access. When tests are run by the agent (later), it's in Docker with networking off.
