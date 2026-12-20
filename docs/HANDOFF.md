@@ -1,40 +1,35 @@
 # Handoff
-Updated: 2026-12-18 11:40 (end of session: 028–033 decided and merged)
+Updated: 2026-12-20 09:55 (034 built in PR #39; 035–039 approved for an unattended build run)
 
 ## Just completed
-Six specs, all on effort and the answer keys. Live spend this session: **about $0.70 estimated**, all on Ian's subscription: $0.0439 (029) + $0.6358 (030) + $0.0198 (032).
-- **028's decisions recorded:** the deviation accepted; defaults kept; README advice to use `--model sonnet --effort high` where the rules are written down.
-- **Spec 029, Haiku at `high` on invoicing** (PR #34, merged): 0.93 → 0.97 recall, within noise. Still about 14× cheaper per bug than Sonnet `high`.
-- **Spec 030, both models at `high` on rooms** (PR #35, merged):
-  - Haiku 0.67 → 0.83 (B04 and B07 from 1 to 3 of 3);
-  - Sonnet 0.87 → 0.97 (B10 found for the first time, 2 of 3);
-  - precision fell (0.61 and 0.73), mostly true test gaps and untriaged real defects.
-- **Spec 031, rooms triage** (PR #36, merged): extras E05 (waitlist promotion skips `Book`'s checks), E06 (one failed reminder aborts the rest) and E07 (`Book` ignores closures), each with a C# proof. Rooms `high` precision is now 0.70 (Haiku) and 0.76 (Sonnet). `Closures.Covering` (true dead code, scored as a hit on decoy D01) was left as is (Q1). Category-aware decoys are in the backlog.
-- **Spec 032, high effort by default** (PR #37, merged; **ADR-027**): `ScanSettings.effort = "high"` for `scan`, `eval` and the Action. Loans got 3 Haiku `high` recordings (0.90), so a plain `auditor eval` replays all three samples. No-feedback recordings exist at `medium` only: replay them with `--no-checker-feedback --effort medium`.
-- **Spec 033, two `also` places** (PR #38, merged; deviation 1 accepted): loans B01 at `lending.py:90` (one Haiku run 0.90 → 1.00 recall) and rooms E05 at `Waitlist.cs:39` (one Sonnet run 0.89 → 1.00 precision). Exactly the two predicted recordings moved.
+- **Spec 034, Sonnet at `high` on loans** (PR #39, open, CI green): recall 0.67 → 0.93, precision 1.00, $0.3636 estimated (live). It's the same as Haiku `high` at about 18× the cost per bug found. No unlisted findings. The effort grid is now complete (report 034 has it).
+- **Specs 035–039 drafted and approved (2026-12-20), all recommendations accepted.** None makes live runs or adds packages:
+  - 035: SARIF rule names (`LogicBug`, ...) and README's results table → the full effort grid, pinned by a replay test. This settles PR #39's decision 2.
+  - 036: `eval.html` beside `eval.md`, no script; `eval --open`; shared HTML pieces in `html_common.py`, with `report.html`'s snapshot unchanged.
+  - 037: `auditor rebuild` (missing reports only, `--force` replaces; moved code shows the quote alone; linked targets refused).
+  - 038: `auditor anchors` (report only, never writes a key).
+  - 039: `auditor.toml` (within the built-in caps, aliases only; the command line wins; the Action passes `--no-config`; ADR-028).
+- Spec 018's status line said "Approved" although it was built (report 018 exists); corrected to "Built" on `main`.
 
 ## Current state
-- `main` is green, with 033 merged. **One open PR: #32** (the 027 code-scanning demo; leave it open).
-- 27 ADRs. 933 passed, 10 skipped.
-- **The installed tool is behind:** it's at `fc6b05b`, so it still defaults to `medium`. Run `uv tool upgrade auditor`.
-- **The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label,** so the `audit-pr` workflow has never run end to end.
-- Two empty, untracked `TestResults/` folders sit in `samples/rooms/repo/` and `samples/rooms/proofs/`, left over from 2026-12-09. They're harmless. Deleting them is Ian's call.
+- `main` is unchanged since 033 apart from this handoff. **Open PRs: #32** (the 027 demo; leave it open) **and #39** (034).
+- **The spec branches stack:** `spec/034-sonnet-loans-effort` ← `spec/035-sarif-names-results-grid` ← `spec/036-eval-html` ← `spec/037-rebuild-reports` ← `spec/038-reanchor` ← `spec/039-repo-config`. Each holds its spec (Approved) and PLAN row, and has merged the branch before it. The approvals went in by merging, not rebasing, because force pushes are refused.
+- 27 ADRs (039 adds ADR-028). 936 passed, 10 skipped on `spec/034`.
+- The installed tool is behind (`uv tool upgrade auditor`). The repo still has no `ANTHROPIC_API_KEY` secret and no `audit` label. Two empty untracked `TestResults/` folders are in `samples/rooms/` (Ian's call).
 
 ## Next step
-1. `uv tool upgrade auditor` (optional).
-2. Backlog candidates (PLAN "Later / maybe"):
-   - Sonnet at `high` on loans, the last effort cell (about $0.35, live);
-   - category-aware decoy matching (a scorer change with an ADR; touches every sample's scores);
-   - the Action's API key and a real workflow run (Ian; at least $5 in credits);
-   - scanning `main` for the Security tab;
-   - SARIF rule names;
-   - a per-repo config file;
-   - an HTML `eval.md`;
-   - rebuilding older reports;
-   - OWASP/CWE tags.
+Build 035 → 039 in order, one at a time, per the playbook:
+1. Check out the spec's branch. If the branch before it has new commits (its build), merge that branch in first.
+2. Build, test, run the deliberate breaks, write the report, update the living docs and the journal, and push after each step.
+3. Open a PR to `main` with `gh pr create`, linking the spec and report and listing the decisions needing approval. Never merge it. Each PR shows the earlier specs' commits until those merge.
+4. Stop and raise it (don't improvise) if a spec turns out to be wrong. In particular:
+   - 035's grid numbers don't match a fresh replay;
+   - 036's shared-code move can't keep `report.html` byte-for-byte;
+   - anything needs a live run, a new package, a key change or a repo setting.
 
 ## Open questions / awaiting approval
-- None. Every decision from 028–033 is answered and recorded.
+- PR #39's decision 1 (what's next) is answered: build 035–039. Decision 2 is answered by approving 035.
+- Category-aware decoy matching is deliberately not drafted (scorer questions to settle with Ian).
 
 ## Gotchas discovered
 - **Never start a shell command with a bare `cat > /dev/null`** (or anything else that reads stdin): it waits forever and the tool times out. A stray one hung the handoff edit; stop it with TaskStop.
